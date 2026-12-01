@@ -36,3 +36,4 @@ bootstrap/cache/*.php
 database-backups
 # Local database exports / working SQL files
 *.sql
+.env.testing
