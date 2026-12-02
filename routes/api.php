@@ -1,0 +1,52 @@
+<?php
+
+use App\Http\Controllers\Api\V1\Client\AuthController;
+use App\Http\Middleware\EnsureClientMobileAccess;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1/client')
+    ->name('api.v1.client.')
+    ->group(function (): void {
+
+        Route::get('/health', function () {
+            return response()->json([
+                'success' => true,
+                'message' =>
+                    'My Ravion Client API is available.',
+                'data' => [
+                    'application' => 'My Ravion',
+                    'api_version' => 'v1',
+                    'status' => 'available',
+                ],
+            ]);
+        })
+            ->middleware('throttle:60,1')
+            ->name('health');
+
+        Route::post(
+            '/login',
+            [AuthController::class, 'login']
+        )
+            ->middleware('throttle:5,1')
+            ->name('login');
+
+        Route::middleware([
+            'auth:client_mobile',
+            EnsureClientMobileAccess::class
+                . ':password-pending',
+            'throttle:60,1',
+        ])->group(function (): void {
+
+            Route::get(
+                '/me',
+                [AuthController::class, 'me']
+            )->name('me');
+
+            Route::post(
+                '/logout',
+                [AuthController::class, 'logout']
+            )->name('logout');
+
+        });
+
+    });
