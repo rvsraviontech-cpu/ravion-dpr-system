@@ -51,7 +51,17 @@ class ClientSessionController extends Controller
             'password' => ['required', 'confirmed', Password::min(12)->mixedCase()->numbers()->symbols()],
         ]);
         $client = Auth::guard('client')->user();
-        $client->forceFill(['password' => $data['password'], 'must_change_password' => false])->save();
+        DB::transaction(function () use ($client, $data) {
+            $locked = \App\Models\ClientUser::whereKey($client->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'Active' && $locked->deactivated_at === null, 403);
+            if (!Hash::check($data['current_password'], $locked->password)) {
+                throw ValidationException::withMessages(['current_password' => 'Current password is incorrect.']);
+            }
+            $locked->forceFill(['password' => $data['password'], 'must_change_password' => false])->save();
+            if (\Illuminate\Support\Facades\Schema::hasTable('personal_access_tokens')) {
+                $locked->tokens()->delete();
+            }
+        });
         $request->session()->regenerate();
         return redirect()->route('client.projects.index');
     }

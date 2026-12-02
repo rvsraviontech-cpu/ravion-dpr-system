@@ -47,6 +47,12 @@ Route::prefix('v1/client')
                 [AuthController::class, 'logout']
             )->name('logout');
 
+            Route::put('/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:5,1')->name('change-password');
+            Route::post('/logout-all', [AuthController::class, 'logoutAll'])->name('logout-all');
         });
 
+        Route::middleware(['auth:client_mobile', EnsureClientMobileAccess::class, 'throttle:60,1'])->group(function (): void {
+            Route::get('/devices', [AuthController::class, 'devices'])->name('devices');
+            Route::delete('/devices/{device}', [AuthController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
+        });
     });

@@ -8,6 +8,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -184,6 +186,87 @@ class AuthController extends Controller
             'Cache-Control',
             'no-store, private'
         );
+    }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string', 'max:1024'],
+            'password' => ['required', 'string', 'confirmed', 'different:current_password', 'max:72', Password::min(12)->mixedCase()->numbers()->symbols()],
+        ]);
+        if (strlen($data['password']) > 72) {
+            throw ValidationException::withMessages(['password' => 'Password must not exceed 72 bytes.']);
+        }
+        return DB::transaction(function () use ($request, $data) {
+            $client = $this->lockedClient($request);
+            if (!Hash::check($data['current_password'], $client->password)) {
+                throw ValidationException::withMessages(['current_password' => 'Current password is incorrect.']);
+            }
+            $client->forceFill(['password' => $data['password'], 'must_change_password' => false])->save();
+            $count = $client->tokens()->delete();
+            $this->audit($request, $client, 'client.mobile_password_changed', ['revoked_tokens' => $count]);
+            return $this->success('Password changed. Please sign in again.');
+        });
+    }
+
+    public function devices(Request $request): JsonResponse
+    {
+        return DB::transaction(function () use ($request) {
+            $client = $this->lockedClient($request);
+            $current = $request->user('client_mobile')->currentAccessToken()->id;
+            $devices = $client->tokens()->where('expires_at', '>', now())
+                ->where('created_at', '>', now()->subMinutes((int) config('sanctum.expiration', 43200)))
+                ->orderByDesc('created_at')->get()->filter(fn ($token) => in_array('client-mobile', $token->abilities ?? [], true))
+                ->map(fn ($token) => [
+                    'id' => $token->id, 'name' => $token->name,
+                    'created_at' => $token->created_at->toIso8601String(),
+                    'last_used_at' => $token->last_used_at?->toIso8601String(),
+                    'expires_at' => $token->expires_at?->toIso8601String(),
+                    'current' => $token->id === $current,
+                ])->values();
+            return $this->success('Device sessions retrieved.', ['devices' => $devices]);
+        });
+    }
+
+    public function revokeDevice(Request $request, int $device): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $device) {
+            $client = $this->lockedClient($request);
+            $token = $client->tokens()->whereKey($device)->firstOrFail();
+            abort_unless(in_array('client-mobile', $token->abilities ?? [], true), 404);
+            $token->delete();
+            $this->audit($request, $client, 'client.mobile_device_revoked', ['token_id' => $device]);
+            return $this->success('Device session revoked.');
+        });
+    }
+
+    public function logoutAll(Request $request): JsonResponse
+    {
+        return DB::transaction(function () use ($request) {
+            $client = $this->lockedClient($request);
+            $count = $client->tokens()->delete();
+            $this->audit($request, $client, 'client.mobile_logout_all', ['revoked_tokens' => $count]);
+            return $this->success('Signed out from all mobile devices.');
+        });
+    }
+
+    private function lockedClient(Request $request): ClientUser
+    {
+        $authenticated = $request->user('client_mobile');
+        $client = ClientUser::whereKey($authenticated->id)->lockForUpdate()->firstOrFail();
+        $token = $client->tokens()->whereKey($authenticated->currentAccessToken()->id)->first();
+        abort_unless($client->status === 'Active' && $client->deactivated_at === null, 403);
+        $ability = 'credentials:' . hash_hmac('sha256', $client->getAuthPassword(), (string) config('app.key'));
+        abort_unless($token && $token->expires_at && $token->expires_at->isFuture()
+            && in_array('client-mobile', $token->abilities ?? [], true)
+            && in_array($ability, $token->abilities ?? [], true), 401);
+        return $client;
+    }
+
+    private function success(string $message, array $data = []): JsonResponse
+    {
+        return response()->json(['success' => true, 'message' => $message, 'data' => $data])
+            ->header('Cache-Control', 'no-store, private');
     }
 
     private function profile(ClientUser $client): array

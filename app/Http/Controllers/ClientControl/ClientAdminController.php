@@ -99,6 +99,9 @@ class ClientAdminController extends Controller
                 'must_change_password' => true,
                 'updated_at' => now(),
             ]);
+            if (\Illuminate\Support\Facades\Schema::hasTable('personal_access_tokens')) {
+                $clientUser->tokens()->delete();
+            }
             $this->audit($request, 'client.password_reset', 'ClientUser', $clientUser->id,
                 null, ['must_change_password' => true]);
         });
@@ -117,7 +120,11 @@ class ClientAdminController extends Controller
     public function deactivate(Request $request, ClientUser $clientUser)
     {
         DB::transaction(function () use ($request,$clientUser) {
+            $clientUser = ClientUser::whereKey($clientUser->id)->lockForUpdate()->firstOrFail();
             $clientUser->update(['status'=>'Inactive','deactivated_at'=>now()]);
+            if (\Illuminate\Support\Facades\Schema::hasTable('personal_access_tokens')) {
+                $clientUser->tokens()->delete();
+            }
             $this->audit($request,'client.deactivated','ClientUser',$clientUser->id);
         });
         return back()->with('success','Client deactivated.');
