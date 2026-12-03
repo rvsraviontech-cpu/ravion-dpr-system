@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Client\AuthController;
 use App\Http\Controllers\Api\V1\Client\ProjectController;
+use App\Http\Controllers\Api\V1\Client\WorkProgressController;
 use App\Http\Middleware\EnsureClientMobileAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +57,7 @@ Route::prefix('v1/client')
             Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
             Route::get('/projects/{project}', [ProjectController::class, 'show'])->whereNumber('project')->name('projects.show');
             Route::get('/projects/{project}/dashboard', [ProjectController::class, 'dashboard'])->whereNumber('project')->name('projects.dashboard');
+            Route::get('/projects/{project}/work-progress', [WorkProgressController::class, 'show'])->whereNumber('project')->name('projects.work-progress');
             Route::get('/devices', [AuthController::class, 'devices'])->name('devices');
             Route::delete('/devices/{device}', [AuthController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
         });
