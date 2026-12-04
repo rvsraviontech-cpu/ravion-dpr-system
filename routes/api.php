@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Client\AuthController;
 use App\Http\Controllers\Api\V1\Client\ProjectController;
 use App\Http\Controllers\Api\V1\Client\WorkProgressController;
 use App\Http\Controllers\Api\V1\Client\PaymentController;
+use App\Http\Controllers\Api\V1\Client\QualityController;
 use App\Http\Middleware\EnsureClientMobileAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +61,9 @@ Route::prefix('v1/client')
             Route::get('/projects/{project}/dashboard', [ProjectController::class, 'dashboard'])->whereNumber('project')->name('projects.dashboard');
             Route::get('/projects/{project}/work-progress', [WorkProgressController::class, 'show'])->whereNumber('project')->name('projects.work-progress');
             Route::get('/projects/{project}/payments', [PaymentController::class, 'show'])->whereNumber('project')->name('projects.payments');
+            Route::get('/projects/{project}/quality', [QualityController::class, 'index'])->whereNumber('project')->name('projects.quality.index');
+            Route::get('/projects/{project}/quality/{result}', [QualityController::class, 'show'])->whereNumber(['project', 'result'])->name('projects.quality.show');
+            Route::get('/projects/{project}/quality/{result}/evidence/{evidence}', [QualityController::class, 'evidence'])->whereNumber(['project', 'result', 'evidence'])->name('projects.quality.evidence');
             Route::get('/devices', [AuthController::class, 'devices'])->name('devices');
             Route::delete('/devices/{device}', [AuthController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
         });
