@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Client\WorkProgressController;
 use App\Http\Controllers\Api\V1\Client\PaymentController;
 use App\Http\Controllers\Api\V1\Client\QualityController;
 use App\Http\Controllers\Api\V1\Client\DrawingController;
+use App\Http\Controllers\Api\V1\Client\DocumentController;
 use App\Http\Middleware\EnsureClientMobileAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -70,6 +71,10 @@ Route::prefix('v1/client')
             Route::get('/projects/{project}/drawings/{publication}/preview', [DrawingController::class, 'preview'])->whereNumber(['project', 'publication'])->name('projects.drawings.preview');
             Route::get('/projects/{project}/drawings/{publication}/download', [DrawingController::class, 'download'])->whereNumber(['project', 'publication'])->name('projects.drawings.download');
             Route::post('/projects/{project}/drawings/{publication}/respond', [DrawingController::class, 'respond'])->whereNumber(['project', 'publication'])->middleware('throttle:5,1')->name('projects.drawings.respond');
+            Route::get('/projects/{project}/documents', [DocumentController::class, 'index'])->whereNumber('project')->name('projects.documents.index');
+            Route::get('/projects/{project}/documents/{document}', [DocumentController::class, 'show'])->whereNumber(['project', 'document'])->name('projects.documents.show');
+            Route::get('/projects/{project}/documents/{document}/preview', [DocumentController::class, 'preview'])->whereNumber(['project', 'document'])->name('projects.documents.preview');
+            Route::get('/projects/{project}/documents/{document}/download', [DocumentController::class, 'download'])->whereNumber(['project', 'document'])->name('projects.documents.download');
             Route::get('/devices', [AuthController::class, 'devices'])->name('devices');
             Route::delete('/devices/{device}', [AuthController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
         });
