@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Client\DrawingController;
 use App\Http\Controllers\Api\V1\Client\DocumentController;
 use App\Http\Controllers\Api\V1\Client\DecisionController;
 use App\Http\Controllers\Api\V1\Client\ContactController;
+use App\Http\Controllers\Api\V1\Client\SupportController;
 use App\Http\Middleware\EnsureClientMobileAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -83,6 +84,11 @@ Route::prefix('v1/client')
             Route::get('/projects/{project}/decisions/{decision}/files/{file}/preview', [DecisionController::class, 'preview'])->whereNumber(['project', 'decision', 'file'])->name('projects.decisions.preview');
             Route::get('/projects/{project}/decisions/{decision}/files/{file}/download', [DecisionController::class, 'download'])->whereNumber(['project', 'decision', 'file'])->name('projects.decisions.download');
             Route::get('/projects/{project}/contacts', [ContactController::class, 'index'])->whereNumber('project')->name('projects.contacts.index');
+            Route::get('/projects/{project}/support', [SupportController::class, 'index'])->whereNumber(['project'])->name('projects.support.index');
+            Route::post('/projects/{project}/support', [SupportController::class, 'store'])->whereNumber(['project'])->middleware('throttle:5,1')->name('projects.support.store');
+            Route::get('/projects/{project}/support/{ticket}', [SupportController::class, 'show'])->whereNumber(['project', 'ticket'])->name('projects.support.show');
+            Route::post('/projects/{project}/support/{ticket}/reply', [SupportController::class, 'reply'])->whereNumber(['project', 'ticket'])->middleware('throttle:5,1')->name('projects.support.reply');
+            Route::get('/projects/{project}/support/{ticket}/attachments/{attachment}/download', [SupportController::class, 'attachment'])->whereNumber(['project', 'ticket', 'attachment'])->name('projects.support.attachment');
             Route::get('/devices', [AuthController::class, 'devices'])->name('devices');
             Route::delete('/devices/{device}', [AuthController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
         });
