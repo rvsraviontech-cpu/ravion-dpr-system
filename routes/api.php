@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Client\ProjectController;
 use App\Http\Controllers\Api\V1\Client\WorkProgressController;
 use App\Http\Controllers\Api\V1\Client\PaymentController;
 use App\Http\Controllers\Api\V1\Client\QualityController;
+use App\Http\Controllers\Api\V1\Client\DrawingController;
 use App\Http\Middleware\EnsureClientMobileAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,11 @@ Route::prefix('v1/client')
             Route::get('/projects/{project}/quality', [QualityController::class, 'index'])->whereNumber('project')->name('projects.quality.index');
             Route::get('/projects/{project}/quality/{result}', [QualityController::class, 'show'])->whereNumber(['project', 'result'])->name('projects.quality.show');
             Route::get('/projects/{project}/quality/{result}/evidence/{evidence}', [QualityController::class, 'evidence'])->whereNumber(['project', 'result', 'evidence'])->name('projects.quality.evidence');
+            Route::get('/projects/{project}/drawings', [DrawingController::class, 'index'])->whereNumber('project')->name('projects.drawings.index');
+            Route::get('/projects/{project}/drawings/{publication}', [DrawingController::class, 'show'])->whereNumber(['project', 'publication'])->name('projects.drawings.show');
+            Route::get('/projects/{project}/drawings/{publication}/preview', [DrawingController::class, 'preview'])->whereNumber(['project', 'publication'])->name('projects.drawings.preview');
+            Route::get('/projects/{project}/drawings/{publication}/download', [DrawingController::class, 'download'])->whereNumber(['project', 'publication'])->name('projects.drawings.download');
+            Route::post('/projects/{project}/drawings/{publication}/respond', [DrawingController::class, 'respond'])->whereNumber(['project', 'publication'])->middleware('throttle:5,1')->name('projects.drawings.respond');
             Route::get('/devices', [AuthController::class, 'devices'])->name('devices');
             Route::delete('/devices/{device}', [AuthController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
         });
