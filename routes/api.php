@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Client\DocumentController;
 use App\Http\Controllers\Api\V1\Client\DecisionController;
 use App\Http\Controllers\Api\V1\Client\ContactController;
 use App\Http\Controllers\Api\V1\Client\SupportController;
+use App\Http\Controllers\Api\V1\Client\NotificationController;
 use App\Http\Middleware\EnsureClientMobileAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -89,6 +90,10 @@ Route::prefix('v1/client')
             Route::get('/projects/{project}/support/{ticket}', [SupportController::class, 'show'])->whereNumber(['project', 'ticket'])->name('projects.support.show');
             Route::post('/projects/{project}/support/{ticket}/reply', [SupportController::class, 'reply'])->whereNumber(['project', 'ticket'])->middleware('throttle:5,1')->name('projects.support.reply');
             Route::get('/projects/{project}/support/{ticket}/attachments/{attachment}/download', [SupportController::class, 'attachment'])->whereNumber(['project', 'ticket', 'attachment'])->name('projects.support.attachment');
+            Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+            Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+            Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+            Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
             Route::get('/devices', [AuthController::class, 'devices'])->name('devices');
             Route::delete('/devices/{device}', [AuthController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
         });
