@@ -247,6 +247,7 @@ class ClientDecisionAdminController extends Controller
             if($action==='withdraw')$update['withdrawn_at']=now();
             if($action==='close')$update['closed_at']=now();
             DB::table('client_decisions')->where('id',$decision)->update($update);$this->event($decision,$action);
+            if ($action === 'publish') \App\Services\ClientControl\ClientNotifications::record((int) $d->project_id, 'decisions', $decision, 'publish');
         });
         return back()->with('success','Decision updated.');
     }
@@ -268,6 +269,7 @@ class ClientDecisionAdminController extends Controller
                 'reply_ip_address' => $request->ip(), 'replied_at' => now(), 'updated_at' => now(),
             ]);
             $this->event($decision, 'clarification_replied', ['clarification_id' => $clarification]);
+            \App\Services\ClientControl\ClientNotifications::record((int) $d->project_id, 'decisions', $decision, 'clarification:'.$clarification);
         });
         return back()->with('success', 'Clarification reply recorded. The client may now respond.');
     }

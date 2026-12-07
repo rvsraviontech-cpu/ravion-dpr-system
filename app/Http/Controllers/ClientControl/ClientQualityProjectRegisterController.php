@@ -169,6 +169,11 @@ class ClientQualityProjectRegisterController extends Controller
             }
             DB::table('client_quality_test_results')->where('id', $result)->update($changes);
             $this->event($result, $action, $v['note'] ?? null);
+            if ($action === 'publish') {
+                $projectId = DB::table('client_quality_project_tests')->where('id', $r->project_test_id)->value('project_id');
+                $eventId = DB::table('client_quality_result_events')->where('result_id', $result)->where('action', 'publish')->max('id');
+                \App\Services\ClientControl\ClientNotifications::record((int) $projectId, 'quality', $result, 'publish:'.$eventId);
+            }
         });
         return back()->with('success', 'Review action completed.');
     }

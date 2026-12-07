@@ -127,6 +127,7 @@ class ClientProgressSnapshotController extends Controller
             DB::table('client_work_progress_snapshots')->where('id', $snapshot)
                 ->update(array_merge(['status' => $to, 'updated_at' => now()], $extra));
             $this->audit($request, $project, $action, ['snapshot_id' => $snapshot, 'revision' => $record->revision, 'from' => $from, 'to' => $to]);
+            if ($to === 'published') \App\Services\ClientControl\ClientNotifications::record($project, 'work-progress', $snapshot, 'publish');
         });
     }
 }

@@ -170,6 +170,7 @@ class ClientVaultController extends Controller
             $docUpdate['status']=($action==='publish'||($doc->published_version_id && !$doc->withdrawn_at))?'Published':$to;
             DB::table('client_vault_documents')->where('id',$document)->update($docUpdate);
             $this->audit($request,$action,$document,(int)$doc->project_id,['revision'=>$v->revision,'notes'=>$data['notes']??null]);
+            if ($action === 'publish') \App\Services\ClientControl\ClientNotifications::record((int) $doc->project_id, 'documents', (int) $v->id, 'publish', $doc->visibility_role);
         });
         return back()->with('success',ucfirst($action).' completed.');
     }

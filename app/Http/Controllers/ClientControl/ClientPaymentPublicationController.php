@@ -53,13 +53,14 @@ class ClientPaymentPublicationController extends Controller
             $previous = DB::table('client_payment_publications')->where('contract_id', $contract->id)
                 ->orderByDesc('revision')->first();
             $revision = ($previous ? (int) $previous->revision : 0) + 1;
-            DB::table('client_payment_publications')->insert([
+            $publicationId = DB::table('client_payment_publications')->insertGetId([
                 'contract_id' => $contract->id, 'revision' => $revision,
                 'client_safe_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
                 'status' => 'published', 'approved_by' => $user->id, 'approved_at' => now(),
                 'published_by' => $user->id, 'published_at' => now(),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            \App\Services\ClientControl\ClientNotifications::record($project, 'payments', $publicationId, 'publish');
             DB::table('client_payment_events')->insert([
                 'contract_id' => $contract->id, 'actor_guard' => 'web', 'actor_id' => $user->id,
                 'action' => 'client_payment_statement_published',
