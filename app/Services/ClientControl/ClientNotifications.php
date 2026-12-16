@@ -6,6 +6,8 @@ use App\Models\ClientUser;
 use Illuminate\Support\Facades\DB;
 use App\Models\ClientProjectGrant;
 use App\Notifications\ClientProjectNotification;
+use App\Services\ClientControl\Push\ClientPushDelivery;
+use Illuminate\Support\Facades\Log;
 
 final class ClientNotifications
 {
@@ -70,6 +72,24 @@ final class ClientNotifications
                 'data' => json_encode(['project_id'=>$projectId,'module'=>$module,'roles'=>$roles,'record_id'=>$recordId,'event'=>$event], JSON_THROW_ON_ERROR),
                 'read_at' => null, 'created_at' => now(), 'updated_at' => now(),
             ]], ['id'], ['id']);
+
+            // Push is optional and must never run for a rolled-back publication.
+            if (config('my_ravion_push.enabled')) {
+                $clientId = (int) $client->getKey();
+                DB::afterCommit(static function () use ($id, $clientId): void {
+                    try {
+                        app(ClientPushDelivery::class)->enqueue($id, $clientId);
+                    } catch (\Throwable) {
+                        // The publication and in-app notification are already committed.
+                        // Avoid logging credentials, device tokens or exception payloads.
+                        try {
+                            Log::warning('My Ravion push enqueue failed.', ['notification_id' => $id]);
+                        } catch (\Throwable) {
+                            // Logging failure must not affect the publication response.
+                        }
+                    }
+                });
+            }
         }
     }
 
