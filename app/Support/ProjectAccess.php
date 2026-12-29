@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\LabourAttendanceDetail;
 use App\Models\Project;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,27 @@ class ProjectAccess
     public static function isLimitedToAssignedProjects(): bool
     {
         return in_array(auth()->user()?->role?->name, self::ASSIGNED_ONLY_ROLES, true);
+    }
+
+    /**
+     * OT rate is the daily wage divided by 8, and OT amount divided by hours gives
+     * the same figure, so site engineers see OT hours only.
+     */
+    public static function canSeeLabourRates(): bool
+    {
+        return ! self::isLimitedToAssignedProjects();
+    }
+
+    /**
+     * The saved OT amount, when a user who cannot see it leaves the OT hours unchanged.
+     * Null means the amount has to be worked out from the hours.
+     */
+    public static function keptOtAmount(?LabourAttendanceDetail $stored, mixed $submittedHours): ?float
+    {
+        return $stored?->ot_amount !== null
+            && round((float) $stored->ot_hours, 2) === round((float) $submittedHours, 2)
+                ? (float) $stored->ot_amount
+                : null;
     }
 
     /**

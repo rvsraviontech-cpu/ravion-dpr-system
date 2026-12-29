@@ -1008,8 +1008,7 @@ public function reopen(
                         'default_shift_id' => $labour->default_shift_id,
                         'default_shift_name' => $labour->defaultShift?->name,
                         'normal_shift_hours' => (float) ($labour->normal_shift_hours ?? 0),
-                        'current_daily_rate' => (float) ($labour->current_daily_rate ?? 0),
-                        'ot_rate' => round(((float) ($labour->current_daily_rate ?? 0)) / 8, 2),
+                        ...$this->visibleRates($labour),
                         'attendance_status_id' => $detail?->attendance_status_id,
                         'attendance_status_name' => $detail?->attendanceStatus?->name,
                         'working_status_id' => $detail?->working_status_id,
@@ -1018,7 +1017,7 @@ public function reopen(
                         'check_out_time' => $this->formatAttendanceTime($detail?->check_out_time),
                         'normal_hours' => (float) ($detail?->normal_hours ?? 0),
                         'ot_hours' => (float) ($detail?->ot_hours ?? 0),
-                        'ot_amount' => $detail?->ot_amount !== null
+                        'ot_amount' => $detail?->ot_amount !== null && ProjectAccess::canSeeLabourRates()
                             ? (float) $detail->ot_amount
                             : null,
                         'attendance_source' => $detail?->attendance_source ?? 'manual',
@@ -1188,16 +1187,7 @@ public function reopen(
                             ?? 0
                         ),
 
-                    'current_daily_rate' =>
-                        (float) (
-                            $labour->current_daily_rate
-                            ?? 0
-                        ),
-
-                    'ot_rate' => round(
-                        ((float) ($labour->current_daily_rate ?? 0)) / 8,
-                        2
-                    ),
+                    ...$this->visibleRates($labour),
 
                     'assignment_group' => $assignmentGroup,
 
@@ -1470,7 +1460,8 @@ public function reopen(
 
             $otValues = $this->resolveAttendanceOtValues(
                 $existingDetail->labour ?? Labour::findOrFail($labourId),
-                $detail
+                $detail,
+                $existingDetail
             );
 
             $existingDetail->update([
@@ -1983,6 +1974,23 @@ private function getFormOptions(): array
 
 
     /**
+     * Rate fields for the attendance form, left out for users who may not see wages.
+     */
+    private function visibleRates(Labour $labour): array
+    {
+        if (! ProjectAccess::canSeeLabourRates()) {
+            return [];
+        }
+
+        $dailyRate = (float) ($labour->current_daily_rate ?? 0);
+
+        return [
+            'current_daily_rate' => $dailyRate,
+            'ot_rate' => round($dailyRate / 8, 2),
+        ];
+    }
+
+    /**
      * OT business rule:
      * OT Rate = Daily Wage Rate / 8.
      *
@@ -1991,8 +1999,21 @@ private function getFormOptions(): array
      */
     private function resolveAttendanceOtValues(
         Labour $labour,
-        array $detail
+        array $detail,
+        ?LabourAttendanceDetail $stored = null
     ): array {
+        if (! ProjectAccess::canSeeLabourRates()) {
+            $detail['ot_amount'] = ProjectAccess::keptOtAmount($stored, $detail['ot_hours'] ?? 0);
+
+            if ($detail['ot_amount'] !== null) {
+                return [
+                    'ot_rate' => 0.0,
+                    'ot_hours' => (float) $stored->ot_hours,
+                    'ot_amount' => $detail['ot_amount'],
+                ];
+            }
+        }
+
         $dailyRate = (float) ($labour->current_daily_rate ?? 0);
         $otRate = $dailyRate > 0
             ? $dailyRate / 8
@@ -2177,7 +2198,8 @@ private function getFormOptions(): array
 
         $otValues = $this->resolveAttendanceOtValues(
             $labour,
-            $detailData
+            $detailData,
+            $isNewOrRestored ? null : $attendanceDetail
         );
 
         $attendanceDetail->attendance_status_id =

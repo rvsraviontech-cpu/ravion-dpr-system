@@ -3,6 +3,10 @@
 @section('content')
 
 @php
+    $showRates = \App\Support\ProjectAccess::canSeeLabourRates();
+@endphp
+
+@php
     $isEdit = isset($attendanceCorrection) && $attendanceCorrection;
 @endphp
 
@@ -213,7 +217,7 @@
                     'new_ot_hours' => $row->new_ot_hours !== null
                         ? number_format((float) $row->new_ot_hours, 2, '.', '')
                         : '0.00',
-                    'new_ot_amount' => $row->new_ot_amount !== null
+                    'new_ot_amount' => $showRates && $row->new_ot_amount !== null
                         ? number_format((float) $row->new_ot_amount, 2, '.', '')
                         : '',
                     'new_remarks' => $row->new_remarks ?? '',
@@ -258,8 +262,8 @@
                         'mobile' => $labour->mobile,
                         'group_name' => $labour->labourGroup?->name
                             ?? 'Un-grouped Labour',
-                        'daily_rate' => (float) ($labour->current_daily_rate ?? 0),
-                        'ot_rate' => round(((float) ($labour->current_daily_rate ?? 0)) / 8, 2),
+                        'daily_rate' => $showRates ? (float) ($labour->current_daily_rate ?? 0) : 0,
+                        'ot_rate' => $showRates ? round(((float) ($labour->current_daily_rate ?? 0)) / 8, 2) : 0,
                         'assignment_type' => $labour->current_project_id === null
                             ? 'unassigned'
                             : (
@@ -607,12 +611,14 @@
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                                 OT Hours
                             </th>
+                            @if($showRates)
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                                 OT Rate
                             </th>
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                                 OT Amount
                             </th>
+                            @endif
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                                 Reason for Correction
                             </th>
@@ -693,7 +699,7 @@
 
                                     dailyRate: @js(
                                         number_format(
-                                            (float) ($detail->labour?->current_daily_rate ?? 0),
+                                            $showRates ? (float) ($detail->labour?->current_daily_rate ?? 0) : 0,
                                             2,
                                             '.',
                                             ''
@@ -713,7 +719,7 @@
                                         )
                                     ),
 
-                                    otAmount: @js(
+                                    otAmount: @js(! $showRates ? '' :
                                         $oldRow['new_ot_amount']
                                         ?? ($savedCorrectionRow?->new_ot_amount !== null
                                             ? number_format((float) $savedCorrectionRow->new_ot_amount, 2, '.', '')
@@ -944,6 +950,7 @@
                                     >
                                 </td>
 
+                                @if($showRates)
                                 <td class="px-3 py-4">
                                     <input
                                         type="number"
@@ -966,6 +973,7 @@
                                         class="block w-full rounded-lg border border-gray-300 px-2 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
                                     >
                                 </td>
+                                @endif
 
                                 <td class="px-3 py-4">
                                     <textarea
@@ -981,7 +989,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="12" class="px-4 py-12 text-center text-sm text-gray-600">
+                                <td colspan="{{ $showRates ? 12 : 10 }}" class="px-4 py-12 text-center text-sm text-gray-600">
                                     No active attendance rows were found.
                                 </td>
                             </tr>
@@ -1060,8 +1068,10 @@
                             <th class="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Logout</th>
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Normal</th>
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">OT Hours</th>
+                            @if($showRates)
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">OT Rate</th>
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">OT Amount</th>
+                            @endif
                             <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Reason for Addition</th>
                             <th class="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Remove</th>
                         </tr>
@@ -1320,6 +1330,7 @@
                                     >
                                 </td>
 
+                                @if($showRates)
                                 <td class="px-3 py-4">
                                     <input
                                         type="number"
@@ -1341,6 +1352,7 @@
                                         class="block w-full rounded-lg border border-gray-300 px-2 py-2 text-sm shadow-sm"
                                     >
                                 </td>
+                                @endif
 
                                 <td class="px-3 py-4">
                                     <input

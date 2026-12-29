@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\PermissionMiddleware;
+use App\Models\LabourAttendanceDetail;
 use App\Models\LabourReport;
 use App\Models\MachineryDailyUsage;
 use App\Models\MaterialConsumed;
@@ -15,6 +16,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Role;
 use App\Models\TomorrowPlan;
 use App\Models\User;
+use App\Support\ProjectAccess;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -134,5 +136,23 @@ class EngineerProjectLimitTest extends TestCase
 
         $this->get('/admin-dashboard')->assertForbidden();
         $this->get('/product-search-test')->assertForbidden();
+    }
+
+    public function test_only_engineers_are_kept_from_labour_rates(): void
+    {
+        $this->signInAs('Engineer');
+        $this->assertFalse(ProjectAccess::canSeeLabourRates());
+
+        $this->signInAs('Admin');
+        $this->assertTrue(ProjectAccess::canSeeLabourRates());
+    }
+
+    public function test_a_saved_ot_amount_is_kept_only_while_the_hours_stay_the_same(): void
+    {
+        $stored = (new LabourAttendanceDetail)->forceFill(['ot_hours' => 3, 'ot_amount' => 350]);
+
+        $this->assertSame(350.0, ProjectAccess::keptOtAmount($stored, '3.00'));
+        $this->assertNull(ProjectAccess::keptOtAmount($stored, '4'));
+        $this->assertNull(ProjectAccess::keptOtAmount(null, '3'));
     }
 }

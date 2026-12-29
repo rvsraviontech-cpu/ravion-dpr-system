@@ -1,4 +1,5 @@
 @php
+    $showRates = \App\Support\ProjectAccess::canSeeLabourRates();
     $editingAttendance = isset($labourAttendance);
     $selectedProjectId = old('project_id', $labourAttendance->project_id ?? '');
     $selectedShiftId = old('shift_id', $labourAttendance->shift_id ?? '');
@@ -75,7 +76,7 @@
         'check_out_time' => $detail['check_out_time'] ?? '',
         'normal_hours' => $detail['normal_hours'] ?? 0,
         'ot_hours' => $detail['ot_hours'] ?? 0,
-        'ot_amount' => $detail['ot_amount'] ?? null,
+        'ot_amount' => $showRates ? ($detail['ot_amount'] ?? null) : null,
         'attendance_source' => $detail['attendance_source'] ?? 'manual',
         'remarks' => $detail['remarks'] ?? '',
     ]);
@@ -650,11 +651,11 @@
                         <table class="w-full min-w-0 table-fixed lg:min-w-[1500px]">
                             <colgroup>
                                 <col class="w-[205px]"><col class="w-[170px]"><col class="w-[58px]"><col class="w-[58px]"><col class="w-[150px]">
-                                <col class="w-[160px]"><col class="w-[130px]"><col class="w-[130px]"><col class="w-[100px]"><col class="w-[95px]"><col class="w-[100px]"><col class="w-[110px]"><col class="w-[220px]">
+                                <col class="w-[160px]"><col class="w-[130px]"><col class="w-[130px]"><col class="w-[100px]"><col class="w-[95px]">@if($showRates)<col class="w-[100px]"><col class="w-[110px]">@endif<col class="w-[220px]">
                             </colgroup>
                             <thead class="sticky top-0 z-10 bg-gray-50 shadow-sm">
                                 <tr>
-                                    @foreach(['Name', 'Designation', 'P', 'A', 'Status', 'Working Status', 'Check In', 'Check Out', 'Normal', 'OT Hours', 'OT Rate', 'OT Amount', 'Remarks'] as $heading)
+                                    @foreach(['Name', 'Designation', 'P', 'A', 'Status', 'Working Status', 'Check In', 'Check Out', 'Normal', 'OT Hours', ...($showRates ? ['OT Rate', 'OT Amount'] : []), 'Remarks'] as $heading)
                                         <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">{{ $heading }}</th>
                                     @endforeach
                                 </tr>
@@ -916,11 +917,11 @@
                 <td class="px-3 py-3"><input type="time" class="check-out block w-full rounded-md border border-gray-300 px-2 py-2 text-sm" name="details[${index}][check_out_time]" value="${esc(checkOut)}"></td>
                 <td class="px-3 py-3"><input type="number" class="normal block w-full rounded-md border border-gray-300 px-2 py-2 text-sm" name="details[${index}][normal_hours]" value="${Number(normal || 0).toFixed(2)}" min="0" max="24" step="0.25"></td>
                 <td class="px-3 py-3"><input type="number" class="ot block w-full rounded-md border border-gray-300 px-2 py-2 text-sm" name="details[${index}][ot_hours]" value="${Number(ot || 0).toFixed(2)}" min="0" max="24" step="0.01"></td>
-                <td class="px-3 py-3">
+                <td class="px-3 py-3" @unless($showRates) hidden style="display: none !important" @endunless>
                     <input type="number" class="ot-rate block w-full rounded-md border border-gray-200 bg-gray-100 px-2 py-2 text-sm text-gray-700" value="${otRate.toFixed(2)}" readonly tabindex="-1">
                     <input type="hidden" class="daily-rate" value="${dailyRate.toFixed(2)}">
                 </td>
-                <td class="px-3 py-3"><input type="number" class="ot-amount block w-full rounded-md border border-gray-300 px-2 py-2 text-sm" name="details[${index}][ot_amount]" value="${otAmount === '' || otAmount === null ? (Number(ot || 0) > 0 && otRate > 0 ? (Number(ot) * otRate).toFixed(2) : '') : Number(otAmount).toFixed(2)}" min="0" step="0.01" placeholder="0.00"></td>
+                <td class="px-3 py-3" @unless($showRates) hidden style="display: none !important" @endunless><input type="number" class="ot-amount block w-full rounded-md border border-gray-300 px-2 py-2 text-sm" @if($showRates) name="details[${index}][ot_amount]" @endif value="${otAmount === '' || otAmount === null ? (Number(ot || 0) > 0 && otRate > 0 ? (Number(ot) * otRate).toFixed(2) : '') : Number(otAmount).toFixed(2)}" min="0" step="0.01" placeholder="0.00"></td>
                 <td class="px-3 py-3"><input type="text" class="block w-full rounded-md border border-gray-300 px-2 py-2 text-sm" name="details[${index}][remarks]" value="${esc(remarks)}" maxlength="1000" placeholder="Optional remarks"></td>
             </tr>`;
         }
@@ -1869,11 +1870,11 @@
                         || 'Selected labour';
 
                     showClientError(
-                        `${labourName}: enter OT Hours or OT Amount for Additional Work.`
+                        `${labourName}: enter OT Hours{{ $showRates ? ' or OT Amount' : '' }} for Additional Work.`
                     );
 
                     invalidAdditionalRow
-                        .querySelector('.ot-amount')
+                        .querySelector('{{ $showRates ? '.ot-amount' : '.ot' }}')
                         ?.focus();
 
                     return false;

@@ -2,6 +2,10 @@
 
 @section('content')
 
+@php
+    $showRates = \App\Support\ProjectAccess::canSeeLabourRates();
+@endphp
+
 <x-rds.page-header
     title="Attendance Correction"
     subtitle="Review the attendance correction request and its proposed changes."
@@ -353,9 +357,11 @@
                             OT Hours
                         </th>
 
+                        @if($showRates)
                         <th>
                             OT Amount
                         </th>
+                        @endif
 
                         <th>
                             Reason
@@ -414,11 +420,13 @@
                                     : '—' }}
                             </td>
 
+                            @if($showRates)
                             <td>
                                 {{ $detail->new_ot_amount !== null
                                     ? '₹' . number_format((float) $detail->new_ot_amount, 2)
                                     : '—' }}
                             </td>
+                            @endif
 
                             <td>
                                 {{ $detail->line_reason }}
@@ -429,7 +437,7 @@
 
                         <tr>
                             <td
-                                colspan="10"
+                                colspan="{{ $showRates ? 10 : 9 }}"
                                 class="sheet-mid"
                             >
                                 {{ ($hasDateChange || $hasTypeChange || $hasSessionChange)

@@ -2378,7 +2378,8 @@ class AttendanceCorrectionController extends Controller
 
             $otValues = $this->resolveCorrectionOtValues(
                 $labourForOt,
-                $rowForOt
+                $rowForOt,
+                $originalDetail
             );
 
             $otHours = $otValues['ot_hours'];
@@ -2620,7 +2621,8 @@ class AttendanceCorrectionController extends Controller
 
         $otValues = $this->resolveCorrectionOtValues(
             $labour,
-            $row
+            $row,
+            $originalDetail
         );
 
         return [
@@ -2784,8 +2786,21 @@ class AttendanceCorrectionController extends Controller
      */
     private function resolveCorrectionOtValues(
         Labour $labour,
-        array $row
+        array $row,
+        ?LabourAttendanceDetail $originalDetail = null
     ): array {
+        if (! ProjectAccess::canSeeLabourRates()) {
+            $row['new_ot_amount'] = ProjectAccess::keptOtAmount($originalDetail, $row['new_ot_hours'] ?? 0);
+
+            if ($row['new_ot_amount'] !== null) {
+                return [
+                    'ot_rate' => 0.0,
+                    'ot_hours' => (float) $originalDetail->ot_hours,
+                    'ot_amount' => $row['new_ot_amount'],
+                ];
+            }
+        }
+
         $dailyRate = (float) ($labour->current_daily_rate ?? 0);
         $otRate = $dailyRate > 0
             ? $dailyRate / 8

@@ -1,6 +1,10 @@
 @extends('layouts.app')
 
 @section('content')
+
+@php
+    $showRates = \App\Support\ProjectAccess::canSeeLabourRates();
+@endphp
 <div class="mx-auto space-y-6">
 
     {{-- Page Header --}}
@@ -305,9 +309,11 @@
                             OT Hours
                         </th>
 
+                        @if($showRates)
                         <th class="sheet-num whitespace-nowrap">
                             OT Amount
                         </th>
+                        @endif
 
                         <th>
                             Remarks
@@ -387,9 +393,11 @@
                                 {{ number_format((float) $detail->ot_hours, 2) }}
                             </td>
 
+                            @if($showRates)
                             <td class="sheet-num whitespace-nowrap">
                                 ₹{{ number_format((float) ($detail->ot_amount ?? 0), 2) }}
                             </td>
+                            @endif
 
                             <td>
                                 {{ $detail->remarks ?: '—' }}
@@ -397,7 +405,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="sheet-mid">
+                            <td colspan="{{ $showRates ? 11 : 10 }}" class="sheet-mid">
                                 <p>
                                     No labour attendance details found.
                                 </p>
@@ -421,9 +429,11 @@
                                 {{ number_format((float) $labourAttendance->total_ot_hours, 2) }}
                             </td>
 
+                            @if($showRates)
                             <td class="sheet-num whitespace-nowrap font-semibold">
                                 ₹{{ number_format((float) $labourAttendance->details->sum('ot_amount'), 2) }}
                             </td>
+                            @endif
 
                             <td></td>
                         </tr>
