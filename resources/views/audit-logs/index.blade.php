@@ -2,203 +2,133 @@
 
 @section('content')
 
-<h1 class="mb-6 text-2xl font-bold text-gray-900">
-    Audit Trail
-</h1>
+<x-rds.page-header
+    title="Audit Trail"
+    subtitle="Who did what, and when. Newest first."
+/>
 
-<form method="GET"
-      action="{{ route('audit-logs.index') }}"
-      class="bg-white p-4 rounded shadow mb-6">
+<form
+    method="GET"
+    action="{{ route('audit-logs.index') }}"
+    class="mb-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
 
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <x-rds.input name="from_date" label="From Date" type="date" :value="request('from_date')" />
 
-        <div>
-            <label class="block text-sm font-medium mb-1">
-                From Date
-            </label>
+        <x-rds.input name="to_date" label="To Date" type="date" :value="request('to_date')" />
 
-            <input type="date"
-                   name="from_date"
-                   value="{{ request('from_date') }}"
-                   class="w-full border rounded px-3 py-2">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium mb-1">
-                To Date
-            </label>
-
-            <input type="date"
-                   name="to_date"
-                   value="{{ request('to_date') }}"
-                   class="w-full border rounded px-3 py-2">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium mb-1">
-                User
-            </label>
-
-            <select name="user_id"
-                    class="w-full border rounded px-3 py-2">
-
-                <option value="">
-                    All Users
+        <x-rds.select name="user_id" label="User">
+            <option value="">All Users</option>
+            @foreach($users as $user)
+                <option value="{{ $user->id }}" @selected((string) request('user_id') === (string) $user->id)>
+                    {{ $user->name }}
                 </option>
+            @endforeach
+        </x-rds.select>
 
-                @foreach($users as $user)
-
-                    <option value="{{ $user->id }}"
-                        {{ request('user_id') == $user->id ? 'selected' : '' }}>
-
-                        {{ $user->name }}
-
-                    </option>
-
-                @endforeach
-
-            </select>
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium mb-1">
-                Module
-            </label>
-
-            <select name="module"
-                    class="w-full border rounded px-3 py-2">
-
-                <option value="">
-                    All Modules
+        <x-rds.select name="module" label="Module">
+            <option value="">All Modules</option>
+            @foreach($modules as $module)
+                <option value="{{ $module }}" @selected((string) request('module') === (string) $module)>
+                    {{ $module }}
                 </option>
+            @endforeach
+        </x-rds.select>
 
-                @foreach($modules as $module)
-
-                    <option value="{{ $module }}"
-                        {{ request('module') == $module ? 'selected' : '' }}>
-
-                        {{ $module }}
-
-                    </option>
-
-                @endforeach
-
-            </select>
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium mb-1">
-                Action
-            </label>
-
-            <select name="action"
-                    class="w-full border rounded px-3 py-2">
-
-                <option value="">
-                    All Actions
+        <x-rds.select name="action" label="Action">
+            <option value="">All Actions</option>
+            @foreach($actions as $action)
+                <option value="{{ $action }}" @selected((string) request('action') === (string) $action)>
+                    {{ $action }}
                 </option>
-
-                @foreach($actions as $action)
-
-                    <option value="{{ $action }}"
-                        {{ request('action') == $action ? 'selected' : '' }}>
-
-                        {{ $action }}
-
-                    </option>
-
-                @endforeach
-
-            </select>
-        </div>
+            @endforeach
+        </x-rds.select>
 
     </div>
 
-    <div class="mt-4 flex gap-2">
-
-        <button type="submit"
-                class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
-
-            Filter
-
-        </button>
-
-        <a href="{{ route('audit-logs.index') }}"
-           class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-
+    <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <x-rds.button href="{{ route('audit-logs.index') }}" variant="secondary" class="!px-4 !py-2 !text-sm">
             Reset
+        </x-rds.button>
 
-        </a>
-
+        <x-rds.button type="submit" variant="primary" class="!px-4 !py-2 !text-sm">
+            Filter
+        </x-rds.button>
     </div>
-
 </form>
 
-<div class="bg-white rounded shadow overflow-hidden">
+<x-rds.card :padding="false">
 
-    <table class="w-full">
+    <div class="overflow-x-auto">
 
-        <thead class="bg-gray-100">
-            <tr>
-                <th class="p-4 text-left">Date</th>
-                <th class="p-4 text-left">User</th>
-                <th class="p-4 text-left">Module</th>
-                <th class="p-4 text-left">Action</th>
-                <th class="p-4 text-left">Description</th>
-                <th class="p-4 text-left">Details</th>
-            </tr>
-        </thead>
+        <table class="table-sticky-actions w-full min-w-[1000px] border-collapse text-left text-sm">
 
-        <tbody>
-
-            @forelse($auditLogs as $log)
-
-                <tr class="border-t">
-
-                    <td class="p-4">
-                        {{ $log->created_at->format('d M Y, h:i A') }}
-                    </td>
-
-                    <td class="p-4">
-                        {{ optional($log->user)->name ?? 'System' }}
-                    </td>
-
-                    <td class="p-4">
-                        {{ $log->module }}
-                    </td>
-
-                    <td class="p-4">
-                        {{ $log->action }}
-                    </td>
-
-                    <td class="p-4">
-                        {{ $log->description }}
-                    </td>
-
-                    <td class="p-4">
-                        <a href="{{ route('audit-logs.show', $log) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
-                    </td>
-
-                </tr>
-
-            @empty
-
+            <thead class="bg-gray-50">
                 <tr>
-                    <td colspan="6" class="p-4 text-center">
-                        No Audit Logs Found
-                    </td>
+                    <th class="border-b border-gray-200 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600">Date</th>
+                    <th class="border-b border-gray-200 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600">User</th>
+                    <th class="border-b border-gray-200 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600">Module</th>
+                    <th class="border-b border-gray-200 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600">Action</th>
+                    <th class="border-b border-gray-200 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600">Description</th>
+                    <th class="border-b border-gray-200 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-600 text-center">Details</th>
                 </tr>
+            </thead>
 
-            @endforelse
+            <tbody class="bg-white">
 
-        </tbody>
+                @forelse($auditLogs as $log)
 
-    </table>
+                    <tr class="transition hover:bg-gray-50">
 
-</div>
+                        <td class="border-b border-gray-100 px-3 py-2 whitespace-nowrap text-gray-700">
+                            {{ $log->created_at->format('d M Y, h:i A') }}
+                        </td>
 
-<div class="mt-4">
-    {{ $auditLogs->links() }}
-</div>
+                        <td class="border-b border-gray-100 px-3 py-2 whitespace-nowrap font-medium text-gray-900">
+                            {{ $log->user?->name ?? 'System' }}
+                        </td>
+
+                        <td class="border-b border-gray-100 px-3 py-2 whitespace-nowrap text-gray-700">
+                            {{ $log->module }}
+                        </td>
+
+                        <td class="border-b border-gray-100 px-3 py-2 text-gray-700">
+                            {{ $log->action }}
+                        </td>
+
+                        <td class="border-b border-gray-100 px-3 py-2 text-gray-700">
+                            {{ $log->description }}
+                        </td>
+
+                        <td class="border-b border-gray-100 px-3 py-2 text-center">
+                            <a href="{{ route('audit-logs.show', $log) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
+                        </td>
+
+                    </tr>
+
+                @empty
+
+                    <tr>
+                        <td colspan="6" class="px-4 py-12 text-center text-sm text-gray-500">
+                            No audit entries found.
+                        </td>
+                    </tr>
+
+                @endforelse
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    @if($auditLogs->hasPages())
+        <div class="border-t border-gray-200 px-4 py-3">
+            {{ $auditLogs->links() }}
+        </div>
+    @endif
+
+</x-rds.card>
 
 @endsection
