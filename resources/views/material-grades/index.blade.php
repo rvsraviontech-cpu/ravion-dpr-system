@@ -224,10 +224,7 @@
                             <div class="flex flex-wrap justify-center gap-2">
 
                                 @if(auth()->user()->hasPermission('material_grades.manage'))
-                                <a href="{{ route('material-grades.edit', $grade) }}"
-                                   class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                    Edit
-                                </a>
+                                <a href="{{ route('material-grades.edit', $grade) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                 <form method="POST"
                                       action="{{ route('material-grades.destroy', $grade) }}"

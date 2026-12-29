@@ -140,12 +140,7 @@ Inactive
 
 <td class="text-center space-x-2">
 
-<a href="{{ route('labour-categories.edit',$category) }}"
-class="px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-
-Edit
-
-</a>
+<a href="{{ route('labour-categories.edit',$category) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
 <form
 action="{{ route('labour-categories.toggle-status',$category) }}"

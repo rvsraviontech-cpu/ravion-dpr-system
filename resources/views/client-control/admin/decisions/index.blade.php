@@ -111,7 +111,7 @@
                                 <span class="inline-flex rounded-full bg-rose-100 text-rose-800 px-3 py-1 text-xs font-semibold mt-1">Overdue</span>
                             @endif
                         </td>
-                        <td class="p-4"><a class="font-semibold text-teal-700 hover:underline" href="{{ route('client-control.admin.decisions.show', $d->id) }}">View</a></td>
+                        <td class="p-4"><a href="{{ route('client-control.admin.decisions.show', $d->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a></td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="p-8 text-center text-slate-500">No decisions match the selected filters.</td></tr>

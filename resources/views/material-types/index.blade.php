@@ -259,15 +259,9 @@
 
                         <td class="px-3 py-3">
                             <div class="flex flex-wrap justify-center gap-2">
-                                <a href="{{ route('material-types.show', $type) }}"
-                                   class="rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
-                                    View
-                                </a>
+                                <a href="{{ route('material-types.show', $type) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
-                                <a href="{{ route('material-types.edit', $type) }}"
-                                   class="rounded px-2.5 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                    Edit
-                                </a>
+                                <a href="{{ route('material-types.edit', $type) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                 <form method="POST"
                                       action="{{ route('material-types.destroy', $type) }}"

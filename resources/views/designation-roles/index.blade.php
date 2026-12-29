@@ -105,17 +105,17 @@
 
     <div class="w-full overflow-x-auto">
 
-        <table class="table-sticky-actions w-full min-w-[980px] table-fixed divide-y divide-gray-200">
+        <table class="table-sticky-actions w-full min-w-[950px] table-fixed divide-y divide-gray-200">
 
             <colgroup>
-                <col class="w-[52px]">
-                <col class="w-[125px]">
-                <col class="w-[220px]">
-                <col class="w-[220px]">
-                <col class="w-[125px]">
-                <col class="w-[95px]">
-                <col class="w-[85px]">
-                <col class="w-[250px]">
+                <col class="w-[44px]">
+                <col class="w-[128px]">
+                <col class="w-[170px]">
+                <col class="w-[170px]">
+                <col class="w-[105px]">
+                <col class="w-[90px]">
+                <col class="w-[80px]">
+                <col class="w-[190px]">
             </colgroup>
 
             <thead class="bg-gray-50">
@@ -210,27 +210,16 @@
 
                             <div class="flex flex-nowrap items-center justify-end gap-1.5">
 
-                                <x-rds.button
-    href="{{ route('designation-roles.show', $designationRole) }}"
-    variant="secondary"
-    size="sm"
-    class="!px-3 !py-1.5 !text-xs"
->
-    View
-</x-rds.button>
+                                <a
+    href="{{ route('designation-roles.show', $designationRole) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                 @if(
                                     auth()->user()->hasPermission('labour_master_data.manage')
                                     && ! $designationRole->is_system
                                 )
 
-                                    <x-rds.button
-                                        href="{{ route('designation-roles.edit', $designationRole) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                    >
-                                        Edit
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('designation-roles.edit', $designationRole) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                     <form
     method="POST"

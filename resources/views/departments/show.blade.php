@@ -208,10 +208,7 @@
                             </td>
 
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('employee-designations.show', $designation->id) }}"
-                                   class="text-xs font-semibold text-blue-700 hover:text-blue-800">
-                                    View
-                                </a>
+                                <a href="{{ route('employee-designations.show', $designation->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                             </td>
                         </tr>
                     @empty
@@ -286,10 +283,7 @@
                             </td>
 
                             <td class="px-4 py-3 text-right">
-                                <a href="{{ route('users.show', $user->id) }}"
-                                   class="text-xs font-semibold text-blue-700 hover:text-blue-800">
-                                    View
-                                </a>
+                                <a href="{{ route('users.show', $user->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                             </td>
                         </tr>
                     @empty

@@ -196,24 +196,14 @@
 
                             <div class="flex items-center justify-end gap-2">
 
-                                <x-rds.button
-                                    href="{{ route('manpower-sources.show', $manpowerSource) }}"
-                                    variant="secondary"
-                                    size="sm"
-                                >
-                                    View
-                                </x-rds.button>
+                                <a
+                                    href="{{ route('manpower-sources.show', $manpowerSource) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                 @if(auth()->user()->hasPermission('labour_master_data.manage'))
 
                                     @if(! $manpowerSource->is_system)
-    <x-rds.button
-        href="{{ route('manpower-sources.edit', $manpowerSource) }}"
-        variant="secondary"
-        size="sm"
-    >
-        Edit
-    </x-rds.button>
+    <a
+        href="{{ route('manpower-sources.edit', $manpowerSource) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 @endif
 
                                     @if($manpowerSource->canBeDeactivated() || ! $manpowerSource->is_active)

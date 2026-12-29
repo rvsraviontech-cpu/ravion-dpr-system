@@ -354,7 +354,7 @@
                         <tr class="hover:bg-gray-50">
                             <td class="px-2 py-3">{{ $tomorrowPlans->firstItem() + $index }}</td>
                             <td class="whitespace-nowrap px-2 py-3">{{ formatDate($plan->planned_date) }}</td>
-                            <td class="whitespace-nowrap px-2 py-3">{{ $plan->project?->project_name ?? '-' }}</td>
+                            <td class="px-2 py-3">{{ $plan->project?->project_name ?? '-' }}</td>
 
                             <td class="px-2 py-3">
                                 <span class="rounded px-2 py-1 text-xs
@@ -395,16 +395,10 @@
 
                             <td class="whitespace-nowrap px-2 py-3">
                                 <div class="flex gap-2">
-                                    <a href="{{ route('tomorrow-plans.show', $plan) }}"
-                                       class="rounded px-3 py-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                        View
-                                    </a>
+                                    <a href="{{ route('tomorrow-plans.show', $plan) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if($plan->status === 'Draft')
-                                        <a href="{{ route('tomorrow-plans.edit', $plan) }}"
-                                           class="rounded px-3 py-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                            Edit
-                                        </a>
+                                        <a href="{{ route('tomorrow-plans.edit', $plan) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                         <form method="POST" action="{{ route('tomorrow-plans.submit', $plan) }}" class="inline">
                                             @csrf

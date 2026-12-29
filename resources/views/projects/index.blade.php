@@ -108,8 +108,7 @@
                     <td class="px-3 py-2">
                         <div class="flex gap-2">
                             @if(auth()->user()->hasPermission('projects.manage') && auth()->user()->hasProjectAccess($project->id))
-                                <a href="{{ route('projects.edit', $project->id) }}"
-                                   class="px-2 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Edit</a>
+                                <a href="{{ route('projects.edit', $project->id) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                             @else
                                 <span class="text-gray-400">View only</span>
                             @endif

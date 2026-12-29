@@ -106,35 +106,35 @@
 
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                             Code
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                             Equipment
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                             Category
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                             Tracking
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                             Meter
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                             Fuel / Power
                         </th>
 
-                        <th class="px-4 py-3 text-center text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-center text-xs font-bold uppercase tracking-wide text-gray-500">
                             Status
                         </th>
 
-                        <th class="px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-gray-500">
+                        <th class="px-3 py-3 text-right text-xs font-bold uppercase tracking-wide text-gray-500">
                             Actions
                         </th>
                     </tr>
@@ -146,11 +146,11 @@
 
                         <tr class="hover:bg-gray-50">
 
-                            <td class="px-4 py-3 text-sm font-mono text-gray-600 whitespace-nowrap">
+                            <td class="px-3 py-3 text-sm font-mono text-gray-600 whitespace-nowrap">
                                 {{ $machinery->code }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <a
                                     href="{{ route('machinery-tools.show', $machinery) }}"
                                     class="text-sm font-semibold text-[#0F2A52] hover:underline"
@@ -163,25 +163,25 @@
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                            <td class="px-3 py-3 text-sm text-gray-600 whitespace-nowrap">
                                 {{ $machinery->category }}
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                            <td class="px-3 py-3 text-sm text-gray-600 whitespace-nowrap">
                                 {{ $machinery->tracking_mode === 'individual'
                                     ? 'Individual'
                                     : 'Pooled' }}
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                            <td class="px-3 py-3 text-sm text-gray-600 whitespace-nowrap">
                                 {{ ucwords(str_replace('_', ' ', $machinery->meter_type)) }}
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                            <td class="px-3 py-3 text-sm text-gray-600 whitespace-nowrap">
                                 {{ ucfirst($machinery->fuel_type) }}
                             </td>
 
-                            <td class="px-4 py-3 text-center">
+                            <td class="px-3 py-3 text-center">
 
                                 @if($machinery->is_active)
                                     <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700">
@@ -195,23 +195,15 @@
 
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
 
                                 <div class="flex justify-end gap-2">
 
                                     <a
-                                        href="{{ route('machinery-tools.show', $machinery) }}"
-                                        class="text-sm font-semibold text-gray-600 hover:text-gray-900"
-                                    >
-                                        View
-                                    </a>
+                                        href="{{ route('machinery-tools.show', $machinery) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     <a
-                                        href="{{ route('machinery-tools.edit', $machinery) }}"
-                                        class="text-sm font-semibold text-blue-600 hover:text-blue-800"
-                                    >
-                                        Edit
-                                    </a>
+                                        href="{{ route('machinery-tools.edit', $machinery) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                 </div>
 

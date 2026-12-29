@@ -40,7 +40,7 @@
                             <td class="px-4 py-3 text-center tabular-nums">{{ $rfq->items_count }}</td>
                             <td class="px-4 py-3 text-center tabular-nums">{{ $rfq->invitations_count }}</td>
                             <td class="px-4 py-3"><span class="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-700">{{ $rfq->status }}</span></td>
-                            <td class="px-4 py-3 text-right"><a href="{{ route('rfqs.show', $rfq) }}" class="font-medium text-blue-700 hover:underline">View</a></td>
+                            <td class="px-4 py-3 text-right"><a href="{{ route('rfqs.show', $rfq) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a></td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="px-4 py-10 text-center text-gray-500">No RFQs yet. Create your first request for quotation.</td></tr>

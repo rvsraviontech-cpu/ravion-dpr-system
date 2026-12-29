@@ -115,17 +115,17 @@
 
     <div class="w-full overflow-x-auto">
 
-        <table class="table-sticky-actions w-full min-w-[920px] table-fixed divide-y divide-gray-200">
+        <table class="table-sticky-actions w-full min-w-[950px] table-fixed divide-y divide-gray-200">
 
             <colgroup>
-                <col class="w-[50px]">
-                <col class="w-[150px]">
-                <col class="w-[240px]">
-                <col class="w-[130px]">
-                <col class="w-[145px]">
-                <col class="w-[100px]">
-                <col class="w-[90px]">
-                <col class="w-[220px]">
+                <col class="w-[44px]">
+                <col class="w-[120px]">
+                <col class="w-[185px]">
+                <col class="w-[110px]">
+                <col class="w-[125px]">
+                <col class="w-[95px]">
+                <col class="w-[80px]">
+                <col class="w-[190px]">
             </colgroup>
 
             <thead class="bg-gray-50">
@@ -236,28 +236,16 @@
 
                             <div class="flex flex-nowrap items-center justify-end gap-1.5">
 
-                                <x-rds.button
-                                    href="{{ route('working-statuses.show', $workingStatus) }}"
-                                    variant="secondary"
-                                    size="sm"
-                                    class="!px-3 !py-1.5 !text-xs"
-                                >
-                                    View
-                                </x-rds.button>
+                                <a
+                                    href="{{ route('working-statuses.show', $workingStatus) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                 @if(
                                     auth()->user()->hasPermission('labour_master_data.manage')
                                     && ! $workingStatus->is_system
                                 )
 
-                                    <x-rds.button
-                                        href="{{ route('working-statuses.edit', $workingStatus) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                        class="!px-3 !py-1.5 !text-xs"
-                                    >
-                                        Edit
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('working-statuses.edit', $workingStatus) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                     <form
                                         method="POST"

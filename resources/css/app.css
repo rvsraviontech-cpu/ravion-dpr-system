@@ -18,6 +18,11 @@
     display: none !important;
 }
 
+/* Filtered-out permissions: the flex utilities would otherwise win over the hidden attribute. */
+:is([data-item], [data-row], [data-area])[hidden] {
+    display: none;
+}
+
 @layer base {
     body {
         @apply font-sans text-gray-800 antialiased;
@@ -62,6 +67,16 @@
 
     .btn-danger {
         @apply border-red-200 bg-white text-red-700 hover:bg-red-50;
+    }
+
+    /* Icon-only row action (View, PDF, Edit, Delete). Always give it title and aria-label. */
+    .action-icon {
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white
+               text-gray-600 transition-colors hover:border-gray-400 hover:bg-gray-50 hover:text-brand;
+    }
+
+    .action-icon-danger {
+        @apply border-red-200 text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-800;
     }
 }
 
@@ -135,5 +150,12 @@ input[type='number'] {
 
     .app-shell {
         margin-left: 0 !important;
+    }
+}
+
+/* Fingers need a bigger target than a mouse. */
+@media (pointer: coarse) {
+    .action-icon {
+        @apply h-10 w-10;
     }
 }

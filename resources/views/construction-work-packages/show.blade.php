@@ -451,11 +451,7 @@
                                     <td class="px-4 py-2.5 text-center">
 
                                         <a
-                                            href="{{ route('construction-work-packages.show', $child) }}"
-                                            class="text-xs font-semibold text-blue-700 hover:text-blue-900"
-                                        >
-                                            View
-                                        </a>
+                                            href="{{ route('construction-work-packages.show', $child) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     </td>
 

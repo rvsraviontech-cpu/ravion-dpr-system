@@ -278,51 +278,51 @@
                 <thead class="bg-gray-50">
                     <tr>
 
-                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Date
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Project
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Equipment
                         </th>
 
-                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Qty
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Shift
                         </th>
 
-                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Site Hrs
                         </th>
 
-                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Operating
                         </th>
 
-                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Idle
                         </th>
 
-                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Breakdown
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Condition
                         </th>
 
-                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Status
                         </th>
 
-                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Action
                         </th>
 
@@ -365,7 +365,7 @@
                         <tr class="hover:bg-gray-50">
 
                             {{-- Date --}}
-                            <td class="whitespace-nowrap px-4 py-4 align-top">
+                            <td class="whitespace-nowrap px-3 py-4 align-top">
 
                                 <div class="text-sm font-semibold text-gray-900">
                                     {{ $usage->usage_date?->format('d M Y') }}
@@ -379,7 +379,7 @@
 
 
                             {{-- Project --}}
-                            <td class="px-4 py-4 align-top">
+                            <td class="px-3 py-4 align-top">
 
                                 <div class="text-sm font-medium text-gray-900">
                                     {{ $usage->project?->project_name ?? '—' }}
@@ -393,7 +393,7 @@
 
 
                             {{-- Equipment --}}
-                            <td class="px-4 py-4 align-top">
+                            <td class="px-3 py-4 align-top">
 
                                 <div class="text-sm font-semibold text-gray-900">
                                     {{ $equipmentName }}
@@ -407,7 +407,7 @@
 
 
                             {{-- Quantity --}}
-                            <td class="whitespace-nowrap px-4 py-4 text-right align-top text-sm text-gray-900">
+                            <td class="whitespace-nowrap px-3 py-4 text-right align-top text-sm text-gray-900">
 
                                 {{ $formatNumber($usage->quantity_used, 3) }}
 
@@ -419,19 +419,19 @@
 
 
                             {{-- Shift --}}
-                            <td class="whitespace-nowrap px-4 py-4 align-top text-sm text-gray-700">
+                            <td class="whitespace-nowrap px-3 py-4 align-top text-sm text-gray-700">
                                 {{ ucfirst(str_replace('_', ' ', $usage->shift)) }}
                             </td>
 
 
                             {{-- Site Hours --}}
-                            <td class="whitespace-nowrap px-4 py-4 text-right align-top text-sm text-gray-700">
+                            <td class="whitespace-nowrap px-3 py-4 text-right align-top text-sm text-gray-700">
                                 {{ $formatNumber($usage->site_hours) }}
                             </td>
 
 
                             {{-- Operating --}}
-                            <td class="whitespace-nowrap px-4 py-4 text-right align-top">
+                            <td class="whitespace-nowrap px-3 py-4 text-right align-top">
 
                                 <span class="text-sm font-semibold text-gray-900">
                                     {{ $formatNumber($usage->final_operating_hours) }}
@@ -441,13 +441,13 @@
 
 
                             {{-- Idle --}}
-                            <td class="whitespace-nowrap px-4 py-4 text-right align-top text-sm text-gray-700">
+                            <td class="whitespace-nowrap px-3 py-4 text-right align-top text-sm text-gray-700">
                                 {{ $formatNumber($usage->idle_hours) }}
                             </td>
 
 
                             {{-- Breakdown --}}
-                            <td class="whitespace-nowrap px-4 py-4 text-right align-top">
+                            <td class="whitespace-nowrap px-3 py-4 text-right align-top">
 
                                 @if ((float) $usage->breakdown_hours > 0)
                                     <span class="font-semibold text-red-700">
@@ -463,7 +463,7 @@
 
 
                             {{-- Condition --}}
-                            <td class="whitespace-nowrap px-4 py-4 align-top">
+                            <td class="whitespace-nowrap px-3 py-4 align-top">
 
                                 @if ($usage->working_condition === 'working')
 
@@ -495,7 +495,7 @@
 
 
                             {{-- Status --}}
-                            <td class="whitespace-nowrap px-4 py-4 align-top">
+                            <td class="whitespace-nowrap px-3 py-4 align-top">
 
                                 @if ($usage->status === 'submitted')
 
@@ -527,12 +527,9 @@
 
 
                             {{-- Action --}}
-                            <td class="whitespace-nowrap px-4 py-4 text-right align-top">
+                            <td class="whitespace-nowrap px-3 py-4 text-right align-top">
 
-                                <a href="{{ route('machinery-daily-usages.show', $usage) }}"
-                                   class="text-sm font-semibold text-blue-700 hover:text-blue-900">
-                                    View
-                                </a>
+                                <a href="{{ route('machinery-daily-usages.show', $usage) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                             </td>
 

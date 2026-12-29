@@ -80,17 +80,17 @@
 
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-            <table class="table-sticky-actions w-full min-w-[1050px] text-sm">
+            <table class="table-sticky-actions w-full text-sm">
                 <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
-                        <th class="w-14 px-4 py-3 text-center">#</th>
-                        <th class="min-w-[160px] px-4 py-3 text-left">Dispatch No.</th>
-                        <th class="min-w-[250px] px-4 py-3 text-left">Project</th>
-                        <th class="w-32 px-4 py-3 text-left">Date</th>
-                        <th class="min-w-[160px] px-4 py-3 text-left">Vehicle / Challan</th>
-                        <th class="w-24 px-4 py-3 text-center">Items</th>
-                        <th class="w-40 px-4 py-3 text-left">Status</th>
-                        <th class="w-44 px-4 py-3 text-center">Actions</th>
+                        <th class="w-14 px-3 py-3 text-center">#</th>
+                        <th class="min-w-[160px] px-3 py-3 text-left">Dispatch No.</th>
+                        <th class="min-w-[180px] px-3 py-3 text-left">Project</th>
+                        <th class="w-32 px-3 py-3 text-left">Date</th>
+                        <th class="min-w-[160px] px-3 py-3 text-left">Vehicle / Challan</th>
+                        <th class="w-24 px-3 py-3 text-center">Items</th>
+                        <th class="w-40 px-3 py-3 text-left">Status</th>
+                        <th class="w-44 px-3 py-3 text-center">Actions</th>
                     </tr>
                 </thead>
 
@@ -109,57 +109,51 @@
                         @endphp
 
                         <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-3 text-center text-gray-500">
+                            <td class="px-3 py-3 text-center text-gray-500">
                                 {{ $dispatches->firstItem() + $loop->index }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <a href="{{ route('material-dispatches.show', $dispatch) }}"
                                    class="font-bold text-blue-700 hover:underline">
                                     {{ $dispatch->dispatch_number }}
                                 </a>
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <div class="font-semibold text-gray-800">{{ $dispatch->project_name }}</div>
                                 @if($dispatch->project?->project_code)
                                     <div class="mt-0.5 text-xs text-gray-400">{{ $dispatch->project->project_code }}</div>
                                 @endif
                             </td>
 
-                            <td class="px-4 py-3 text-gray-700">
+                            <td class="px-3 py-3 text-gray-700">
                                 {{ $dispatch->dispatch_date?->format('d M Y') }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <div class="text-gray-700">{{ $dispatch->vehicle_number ?: '-' }}</div>
                                 @if($dispatch->challan_number)
                                     <div class="mt-0.5 text-xs text-gray-400">Challan: {{ $dispatch->challan_number }}</div>
                                 @endif
                             </td>
 
-                            <td class="px-4 py-3 text-center font-semibold text-gray-800">
+                            <td class="px-3 py-3 text-center font-semibold text-gray-800">
                                 {{ $dispatch->items_count }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClass }}">
                                     {{ $dispatch->status }}
                                 </span>
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <div class="flex justify-center gap-2">
-                                    <a href="{{ route('material-dispatches.show', $dispatch) }}"
-                                       class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
-                                        View
-                                    </a>
+                                    <a href="{{ route('material-dispatches.show', $dispatch) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if($dispatch->status === 'Draft' && auth()->user()->hasPermission('material_dispatches.edit'))
-                                        <a href="{{ route('material-dispatches.edit', $dispatch) }}"
-                                           class="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100">
-                                            Edit
-                                        </a>
+                                        <a href="{{ route('material-dispatches.edit', $dispatch) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                     @endif
                                 </div>
                             </td>

@@ -114,7 +114,7 @@
                                     <td class="border-b border-gray-100 px-3 py-2">{{ $row->absent_count }}</td>
                                     <td class="border-b border-gray-100 px-3 py-2">{{ ucfirst($row->status) }}</td>
                                     <td class="border-b border-gray-100 px-3 py-2">
-                                        <a href="{{ route('labour-attendances.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                        <a href="{{ route('labour-attendances.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                     </td>
                                 </tr>
                             @endforeach
@@ -154,7 +154,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->correction_number }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ ucfirst($row->status) }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('attendance-corrections.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('attendance-corrections.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach
@@ -197,7 +197,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->engineer_name ?? '-' }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->status }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('material-received.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('material-received.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach
@@ -238,7 +238,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $fmtQty($row->received_quantity) }} {{ $row->unit }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->status ?: 'Pending' }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('material-verifications.show', $row->material_received_id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('material-verifications.show', $row->material_received_id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach
@@ -281,7 +281,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->engineer_name ?? '-' }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->status }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('material-consumed.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('material-consumed.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach
@@ -324,7 +324,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->priority ?? '-' }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->status }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('material-requirements.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('material-requirements.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach
@@ -365,7 +365,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->location ?? '-' }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->status }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('dprs.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('dprs.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach
@@ -449,7 +449,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->target_closure_date ? \Carbon\Carbon::parse($row->target_closure_date)->format('d M Y') : '-' }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->status }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('site-issues.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('site-issues.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach
@@ -494,7 +494,7 @@
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->priority ?? '-' }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">{{ $row->status }}</td>
                                 <td class="border-b border-gray-100 px-3 py-2">
-                                    <a href="{{ route('tomorrow-plans.show', $row->id) }}" class="font-medium text-blue-700 hover:underline">View</a>
+                                    <a href="{{ route('tomorrow-plans.show', $row->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 </td>
                             </tr>
                         @endforeach

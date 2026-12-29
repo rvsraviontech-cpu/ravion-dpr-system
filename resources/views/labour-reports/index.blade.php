@@ -218,18 +218,12 @@
 
     <div class="flex gap-2">
 
-    <a href="{{ route('labour-reports.show', $report) }}"
-   class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-    View
-</a>
+    <a href="{{ route('labour-reports.show', $report) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
         {{-- Draft --}}
         @if($report->status === 'Draft')
 
-            <a href="{{ route('labour-reports.edit', $report) }}"
-               class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                Edit
-            </a>
+            <a href="{{ route('labour-reports.edit', $report) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
             <form method="POST"
                   action="{{ route('labour-reports.submit', $report) }}">

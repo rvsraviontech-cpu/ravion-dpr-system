@@ -71,10 +71,7 @@
 
                     <td class="p-4 flex gap-2">
 
-                        <a href="{{ route('permissions.edit', $permission) }}"
-                           class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                            Edit
-                        </a>
+                        <a href="{{ route('permissions.edit', $permission) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                         <form method="POST"
                               action="{{ route('permissions.destroy', $permission) }}"
@@ -82,10 +79,7 @@
                             @csrf
                             @method('DELETE')
 
-                            <button type="submit"
-                                    class="px-3 py-1 rounded border border-red-200 bg-white text-red-700 hover:bg-red-50">
-                                Delete
-                            </button>
+                            <button type="submit" class="action-icon action-icon-danger" title="Delete" aria-label="Delete"><x-action-icon name="delete" /></button>
                         </form>
 
                     </td>

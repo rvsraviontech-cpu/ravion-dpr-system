@@ -176,10 +176,7 @@
                     </td>
 
                     <td class="p-4">
-                        <a href="{{ route('audit-logs.show', $log) }}"
-                           class="text-blue-600 hover:underline">
-                            View
-                        </a>
+                        <a href="{{ route('audit-logs.show', $log) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                     </td>
 
                 </tr>

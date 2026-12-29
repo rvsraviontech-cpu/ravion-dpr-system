@@ -517,12 +517,12 @@
                     <col class="w-[48px]">
                     <col class="w-[100px]">
                     <col class="w-[175px]">
-                    <col class="w-[205px]">
+                    <col class="w-[195px]">
                     <col class="w-[90px]">
                     <col class="w-[78px]">
                     <col class="w-[90px]">
                     <col class="w-[105px]">
-                    <col class="w-[150px]">
+                    <col class="w-[130px]">
                 </colgroup>
 
                 <thead class="sticky top-0 z-20 bg-slate-100 text-[11px] font-bold uppercase tracking-wide text-slate-600 shadow-[0_1px_0_rgba(0,0,0,0.08)]">
@@ -658,16 +658,10 @@
                                 <td class="px-3 py-2">
                                     @if($isFirstItem)
                                         <div class="flex items-center justify-start gap-1.5">
-                                            <a href="{{ route('material-consumed.show', $materialConsumed) }}"
-                                               class="inline-flex min-w-[46px] items-center justify-center rounded-md px-2.5 py-1.5 text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                                View
-                                            </a>
+                                            <a href="{{ route('material-consumed.show', $materialConsumed) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                             @if($materialConsumed->status === 'Draft' && $canEdit)
-                                                <a href="{{ route('material-consumed.edit', $materialConsumed) }}"
-                                                   class="inline-flex min-w-[42px] items-center justify-center rounded-md px-2.5 py-1.5 text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                                    Edit
-                                                </a>
+                                                <a href="{{ route('material-consumed.edit', $materialConsumed) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                             @endif
 
                                             @if($materialConsumed->status === 'Submitted' && $canApprove)

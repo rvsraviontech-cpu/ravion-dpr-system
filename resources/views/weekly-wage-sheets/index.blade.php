@@ -269,17 +269,11 @@
                                             'weekly_wage_sheets.view'
                                         )
                                     )
-                                        <x-rds.button
+                                        <a
                                             href="{{ route(
                                                 'weekly-wage-sheets.show',
                                                 $weeklyWageSheet
-                                            ) }}"
-                                            variant="secondary"
-                                            size="sm"
-                                            class="!px-3 !py-1.5 !text-xs"
-                                        >
-                                            View
-                                        </x-rds.button>
+                                            ) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                     @endif
 
                                     @if($canCalculate)
