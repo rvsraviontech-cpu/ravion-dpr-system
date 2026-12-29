@@ -1115,7 +1115,7 @@ private function sitePhotoEntryPayload(
 
         if ($dpr->status !== 'Pending') {
             return redirect()
-                ->route('dprs.pmo-queue')
+                ->route('pmo.dprs')
                 ->with(
                     'error',
                     'Only Pending DPRs can be approved.'
@@ -1153,7 +1153,7 @@ private function sitePhotoEntryPayload(
         );
 
         return redirect()
-            ->route('dprs.pmo-queue')
+            ->route('pmo.dprs')
             ->with(
                 'success',
                 'DPR approved successfully.'
@@ -1181,7 +1181,7 @@ private function sitePhotoEntryPayload(
 
         if ($dpr->status !== 'Pending') {
             return redirect()
-                ->route('dprs.pmo-queue')
+                ->route('pmo.dprs')
                 ->with(
                     'error',
                     'Only Pending DPRs can be returned for correction.'
@@ -1218,7 +1218,7 @@ private function sitePhotoEntryPayload(
         );
 
         return redirect()
-            ->route('dprs.pmo-queue')
+            ->route('pmo.dprs')
             ->with(
                 'success',
                 'DPR returned to Engineer for correction.'
