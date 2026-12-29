@@ -2,15 +2,12 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\LimitedToOwnProjects;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialConsumed extends Model
 {
-    use LimitedToOwnProjects;
-
     protected $fillable = [
         'dpr_id',
         'work_done_item_id',
@@ -47,6 +44,8 @@ class MaterialConsumed extends Model
         'wastage_quantity',
         'wastage_reason',
     ];
+
+    use Concerns\LimitedToOwnProjects;
 
     protected $casts = [
         'dpr_id' => 'integer',

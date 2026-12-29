@@ -2,15 +2,12 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\LimitedToOwnProjects;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialReceived extends Model
 {
-    use LimitedToOwnProjects;
-
     protected $fillable = [
         'dpr_id',
         'receipt_number',
@@ -76,6 +73,8 @@ class MaterialReceived extends Model
         'other_charges',
         'grand_total',
     ];
+
+    use Concerns\LimitedToOwnProjects;
 
     protected $casts = [
         'received_date' => 'date',
