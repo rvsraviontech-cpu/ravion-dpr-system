@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     Add Vendor
 </h1>
 
@@ -257,7 +257,7 @@
     <div class="mt-8 flex gap-3">
 
         <button
-            class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded">
+            class="px-6 py-3 rounded bg-brand text-white hover:bg-brand-hover">
 
             Save Vendor
 
@@ -265,7 +265,7 @@
 
         <a
             href="{{ route('vendors.index') }}"
-            class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded">
+            class="px-6 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
             Back
 

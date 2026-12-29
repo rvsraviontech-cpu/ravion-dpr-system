@@ -2,7 +2,7 @@
 @section('content')
 <div class="p-4 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold">Notifications</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Notifications</h1>
         <form method="POST" action="{{ route('erp.notifications.read-all') }}">
             @csrf
             <button class="border rounded px-3 py-2 bg-white">Mark all as read</button>

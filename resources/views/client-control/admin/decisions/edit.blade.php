@@ -60,7 +60,7 @@
     <label class="block text-sm font-semibold">Add attachments (PDF/images, 10 MB each, 8 total)
       <input type="file" name="files[]" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" class="block mt-2 w-full text-sm">
     </label>
-    <div class="flex justify-end"><button type="submit" class="rounded-xl bg-[#0F2A52] text-white font-semibold px-6 py-3">Save draft changes</button></div>
+    <div class="flex justify-end"><button type="submit" class="rounded-xl font-semibold px-6 py-3 bg-brand text-white hover:bg-brand-hover">Save draft changes</button></div>
   </form>
 </div>
 @endsection

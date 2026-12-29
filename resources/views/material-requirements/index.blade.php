@@ -31,7 +31,7 @@
 
     <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">Material Requirements</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Material Requirements</h1>
             <p class="mt-1 text-sm text-gray-500">
                 Project-wise requirements, approval and fulfilment tracking.
             </p>
@@ -39,7 +39,7 @@
 
         @if($canCreate)
             <a href="{{ route('material-requirements.create') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 + Add Requirement
             </a>
         @endif
@@ -130,7 +130,7 @@
 
             <div class="flex gap-2">
                 <button type="submit"
-                        class="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="flex-1 rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
@@ -166,7 +166,7 @@
                     <div>
                         <div class="text-xs text-gray-500">
                             MR-{{ str_pad($requirement->id, 4, '0', STR_PAD_LEFT) }}
-                            · {{ $requirement->required_date?->format('d/m/Y') ?? '-' }}
+                            · {{ $requirement->required_date?->format('d M Y') ?? '-' }}
                         </div>
 
                         <div class="mt-1 font-bold text-gray-800">
@@ -221,18 +221,18 @@
 
                 <div class="mt-3 grid grid-cols-2 gap-2">
                     <a href="{{ route('material-requirements.show', $requirement) }}"
-                       class="rounded-lg bg-[#10212F] px-3 py-2 text-center text-sm font-semibold text-white">
+                       class="rounded-lg px-3 py-2 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                         View
                     </a>
 
                     @if($requirement->status === 'Draft' && $canEdit)
                         <a href="{{ route('material-requirements.edit', $requirement) }}"
-                           class="rounded-lg bg-amber-500 px-3 py-2 text-center text-sm font-semibold text-white">
+                           class="rounded-lg px-3 py-2 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Edit
                         </a>
                     @else
                         <a href="{{ route('material-requirements.pdf', $requirement) }}"
-                           class="rounded-lg bg-gray-700 px-3 py-2 text-center text-sm font-semibold text-white">
+                           class="rounded-lg px-3 py-2 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             PDF
                         </a>
                     @endif
@@ -254,18 +254,18 @@
     {{-- Desktop compact register --}}
     <div class="hidden lg:block">
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="max-h-[430px] overflow-auto">
-                <table class="min-w-[1080px] w-full text-sm">
+            <div class="overflow-x-auto">
+                <table class="table-sticky-actions min-w-[1080px] w-full text-sm">
                     <thead class="sticky top-0 z-10 bg-gray-100 text-[11px] uppercase tracking-wide text-gray-600">
                         <tr>
                             <th class="w-12 px-2 py-2 text-center">#</th>
                             <th class="w-24 px-2 py-2 text-left">Date</th>
                             <th class="min-w-[180px] px-2 py-2 text-left">Project</th>
-                            <th class="w-20 px-2 py-2 text-left">Priority</th>
-                            <th class="min-w-[360px] px-2 py-2 text-left">Products</th>
-                            <th class="w-32 px-2 py-2 text-center">Qty</th>
                             <th class="w-24 px-2 py-2 text-left">Status</th>
-                            <th class="w-28 px-2 py-2 text-center">Actions</th>
+                            <th class="w-20 px-2 py-2 text-left">Priority</th>
+                            <th class="min-w-[300px] px-2 py-2 text-left">Products</th>
+                            <th class="w-32 px-2 py-2 text-center">Qty</th>
+                            <th class="w-40 px-2 py-2 text-center">Actions</th>
                         </tr>
                     </thead>
 
@@ -293,7 +293,7 @@
                                 </td>
 
                                 <td class="whitespace-nowrap px-2 py-2 text-xs">
-                                    {{ $requirement->required_date?->format('d/m/Y') ?? '-' }}
+                                    {{ $requirement->required_date?->format('d M Y') ?? '-' }}
                                 </td>
 
                                 <td class="px-2 py-2">
@@ -304,6 +304,12 @@
                                     <div class="mt-0.5 text-[11px] text-gray-400">
                                         MR-{{ str_pad($requirement->id, 4, '0', STR_PAD_LEFT) }}
                                     </div>
+                                </td>
+
+                                <td class="px-2 py-2">
+                                    <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $statusClasses }}">
+                                        {{ $requirement->status }}
+                                    </span>
                                 </td>
 
                                 <td class="px-2 py-2">
@@ -338,17 +344,17 @@
 
                                 <td class="px-2 py-2 text-center">
                                     <div class="inline-grid grid-cols-[auto_auto] gap-x-2 gap-y-0.5 text-xs">
-                                        <span class="text-gray-500">Req</span>
+                                        <span class="text-gray-500">Required</span>
                                         <span class="font-semibold text-blue-700">
                                             {{ formatQuantity($requirement->total_required_quantity) }}
                                         </span>
 
-                                        <span class="text-gray-500">Ful</span>
+                                        <span class="text-gray-500">Supplied</span>
                                         <span class="font-semibold text-green-700">
                                             {{ formatQuantity($requirement->total_fulfilled_quantity) }}
                                         </span>
 
-                                        <span class="text-gray-500">Pen</span>
+                                        <span class="text-gray-500">Pending</span>
                                         <span class="font-semibold text-orange-700">
                                             {{ formatQuantity($requirement->total_pending_quantity) }}
                                         </span>
@@ -356,26 +362,20 @@
                                 </td>
 
                                 <td class="px-2 py-2">
-                                    <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $statusClasses }}">
-                                        {{ $requirement->status }}
-                                    </span>
-                                </td>
-
-                                <td class="px-2 py-2">
                                     <div class="grid grid-cols-2 gap-1">
                                         <a href="{{ route('material-requirements.show', $requirement) }}"
-                                           class="rounded bg-slate-700 px-2 py-1.5 text-center text-[11px] font-semibold text-white">
+                                           class="rounded px-2 py-1.5 text-center text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                             View
                                         </a>
 
                                         <a href="{{ route('material-requirements.pdf', $requirement) }}"
-                                           class="rounded bg-gray-700 px-2 py-1.5 text-center text-[11px] font-semibold text-white">
+                                           class="rounded px-2 py-1.5 text-center text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                             PDF
                                         </a>
 
                                         @if($requirement->status === 'Draft' && $canEdit)
                                             <a href="{{ route('material-requirements.edit', $requirement) }}"
-                                               class="rounded bg-amber-500 px-2 py-1.5 text-center text-[11px] font-semibold text-white">
+                                               class="rounded px-2 py-1.5 text-center text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                                 Edit
                                             </a>
                                         @endif
@@ -388,7 +388,7 @@
 
                                                 <button type="submit"
                                                         onclick="return confirm('Submit this material requirement for approval?')"
-                                                        class="w-full rounded bg-blue-600 px-2 py-1.5 text-[11px] font-semibold text-white">
+                                                        class="w-full rounded px-2 py-1.5 text-[11px] font-semibold bg-brand text-white hover:bg-brand-hover">
                                                     Submit
                                                 </button>
                                             </form>
@@ -400,7 +400,7 @@
 
                                                 <button type="submit"
                                                         onclick="return confirm('Approve this material requirement?')"
-                                                        class="w-full rounded bg-green-600 px-2 py-1.5 text-[11px] font-semibold text-white">
+                                                        class="w-full rounded px-2 py-1.5 text-[11px] font-semibold bg-green-700 text-white hover:bg-green-800">
                                                     Approve
                                                 </button>
                                             </form>

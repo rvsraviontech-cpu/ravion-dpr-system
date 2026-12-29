@@ -5,7 +5,7 @@
     <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
             <a href="{{ route('rfqs.show', $header->id) }}" class="text-xs text-blue-700 hover:underline">← Back to RFQ</a>
-            <h1 class="mt-2 text-xl font-semibold text-slate-900">Quotation Comparison</h1>
+            <h1 class="mt-2 text-2xl font-bold text-gray-900">Quotation Comparison</h1>
             <p class="mt-1 text-sm text-slate-500">{{ $header->rfq_number }} · {{ $header->project_name ?? 'Project' }}</p>
         </div>
         <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Submitted quotations only</span>
@@ -76,7 +76,7 @@
                         @endforeach
                     </select>
                 </div>
-                <button type="button" id="bulk-award-apply" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Apply to all materials</button>
+                <button type="button" id="bulk-award-apply" class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Apply to all materials</button>
                 <button type="button" id="bulk-award-clear" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Clear selections</button>
             </div>
             <p id="bulk-award-feedback" class="mt-3 text-xs text-slate-600" role="status" aria-live="polite">Individual material-wise awards remain available below.</p>
@@ -140,7 +140,7 @@
     </div>
     <p class="mt-3 text-xs text-slate-500">Select one submitted vendor quote per material. Review before creating Draft POs. Vendor-level transport and handling charges are not copied automatically.</p>
     @if($submitted->isNotEmpty())
-        <div class="mt-4 flex justify-end"><button type="submit" class="rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white">Review selected awards</button></div>
+        <div class="mt-4 flex justify-end"><button type="submit" class="rounded-lg px-5 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Review selected awards</button></div>
     @endif
     </form>
     <script>

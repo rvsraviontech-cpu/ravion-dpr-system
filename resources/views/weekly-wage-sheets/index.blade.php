@@ -124,7 +124,7 @@
 
         <div class="w-full overflow-x-auto">
 
-            <table class="w-full min-w-[850px] table-fixed border-collapse">
+            <table class="table-sticky-actions w-full min-w-[850px] table-fixed border-collapse">
 
                 <colgroup>
                     <col style="width: 5%;">

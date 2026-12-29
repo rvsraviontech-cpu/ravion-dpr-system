@@ -4,13 +4,13 @@
 
 <div class="flex justify-between items-center mb-4">
     <div>
-        <h1 class="text-xl font-bold text-gray-900">Projects</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Projects</h1>
         <p class="text-xs text-gray-500">Project Master v2.0</p>
     </div>
 
     @if(auth()->user()->hasPermission('projects.manage'))
     <a href="{{ route('projects.create') }}"
-       class="bg-blue-600 text-white px-3 py-2 rounded text-xs">
+       class="px-3 py-2 rounded text-xs bg-brand text-white hover:bg-brand-hover">
         + Create Project
     </a>
     @endif
@@ -40,7 +40,7 @@
         </select>
 
         <div class="flex gap-2">
-            <button class="bg-gray-800 text-white px-3 py-1.5 rounded text-xs">
+            <button class="px-3 py-1.5 rounded text-xs bg-brand text-white hover:bg-brand-hover">
                 Filter
             </button>
 
@@ -53,7 +53,7 @@
 </form>
 
 <div class="bg-white rounded-md shadow-sm overflow-hidden">
-    <table class="w-full text-xs">
+    <table class="table-sticky-actions w-full text-xs">
         <thead class="bg-gray-100 text-gray-700">
             <tr>
                 <th class="px-3 py-2 text-left">Code</th>
@@ -109,7 +109,7 @@
                         <div class="flex gap-2">
                             @if(auth()->user()->hasPermission('projects.manage') && auth()->user()->hasProjectAccess($project->id))
                                 <a href="{{ route('projects.edit', $project->id) }}"
-                                   class="bg-yellow-500 text-white px-2 py-1 rounded">Edit</a>
+                                   class="px-2 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Edit</a>
                             @else
                                 <span class="text-gray-400">View only</span>
                             @endif

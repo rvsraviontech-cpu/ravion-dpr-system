@@ -10,14 +10,14 @@
 
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">DPR Register</h1>
+            <h1 class="text-2xl font-bold text-gray-900">DPR Register</h1>
             <p class="mt-1 text-sm text-gray-500">
                 Review Daily Progress Reports and their approval status.
             </p>
         </div>
 
         <a href="{{ route('dprs.create') }}"
-           class="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto">
+           class="inline-flex w-full items-center justify-center rounded-xl px-5 py-3 font-semibold shadow-sm sm:w-auto bg-brand text-white hover:bg-brand-hover">
             + Create DPR
         </a>
     </div>
@@ -105,11 +105,11 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="submit" class="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">
+                    <button type="submit" class="rounded-xl px-4 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Apply
                     </button>
 
-                    <a href="{{ route('dprs.index') }}" class="rounded-xl bg-gray-500 px-4 py-3 text-center text-sm font-semibold text-white">
+                    <a href="{{ route('dprs.index') }}" class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                         Clear
                     </a>
                 </div>
@@ -166,11 +166,11 @@
                 </div>
 
                 <div class="flex items-end gap-2">
-                    <button type="submit" class="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">
+                    <button type="submit" class="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Apply
                     </button>
 
-                    <a href="{{ route('dprs.index') }}" class="rounded-lg bg-gray-500 px-4 py-2.5 text-sm font-semibold text-white">
+                    <a href="{{ route('dprs.index') }}" class="rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                         Clear
                     </a>
                 </div>
@@ -194,7 +194,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="text-xs font-medium text-blue-100">
-                                DPR #{{ $dpr->id }} · {{ $dpr->dpr_date }}
+                                DPR #{{ $dpr->id }} · {{ formatDate($dpr->dpr_date) }}
                             </div>
                             <h2 class="mt-1 truncate text-base font-bold">
                                 {{ $dpr->project?->project_name ?? '-' }}
@@ -226,13 +226,13 @@
 
                     <div class="mt-4 grid {{ $dpr->status !== 'Approved' ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
                         <a href="{{ route('dprs.show', $dpr) }}"
-                           class="rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white">
+                           class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             View DPR
                         </a>
 
                         @if($dpr->status !== 'Approved')
                             <a href="{{ route('dprs.edit', $dpr) }}"
-                               class="rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-semibold text-white">
+                               class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 Edit
                             </a>
                         @endif
@@ -252,7 +252,7 @@
 
                                 <button type="submit"
                                         onclick="return confirm('Delete this DPR?')"
-                                        class="w-full rounded-lg bg-red-600 px-4 py-3 text-sm font-semibold text-white">
+                                        class="w-full rounded-lg px-4 py-3 text-sm font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                     Confirm Delete
                                 </button>
                             </form>
@@ -277,7 +277,7 @@
     {{-- Desktop DPR Table --}}
     <div class="hidden overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:block">
         <div class="overflow-x-auto">
-            <table class="min-w-full text-sm">
+            <table class="table-sticky-actions min-w-full text-sm">
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
                         <th class="p-4 text-left">ID</th>
@@ -304,7 +304,7 @@
                             <td class="p-4">{{ $dpr->id }}</td>
                             <td class="p-4 font-medium text-gray-800">{{ $dpr->project?->project_name ?? '-' }}</td>
                             <td class="p-4">{{ $dpr->user?->name ?? '-' }}</td>
-                            <td class="whitespace-nowrap p-4">{{ $dpr->dpr_date }}</td>
+                            <td class="whitespace-nowrap p-4">{{ formatDate($dpr->dpr_date) }}</td>
                             <td class="p-4">{{ $dpr->weather ?: '-' }}</td>
                             <td class="p-4">
                                 <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">
@@ -314,13 +314,13 @@
                             <td class="p-4">
                                 <div class="flex flex-wrap gap-2">
                                     <a href="{{ route('dprs.show', $dpr) }}"
-                                       class="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white">
+                                       class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                         View
                                     </a>
 
                                     @if($dpr->status !== 'Approved')
                                         <a href="{{ route('dprs.edit', $dpr) }}"
-                                           class="rounded bg-yellow-500 px-3 py-1.5 text-xs font-semibold text-white">
+                                           class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                             Edit
                                         </a>
 
@@ -329,7 +329,7 @@
                                             @method('DELETE')
                                             <button type="submit"
                                                     onclick="return confirm('Delete this DPR?')"
-                                                    class="rounded bg-red-600 px-3 py-1.5 text-xs font-semibold text-white">
+                                                    class="rounded px-3 py-1.5 text-xs font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                                 Delete
                                             </button>
                                         </form>

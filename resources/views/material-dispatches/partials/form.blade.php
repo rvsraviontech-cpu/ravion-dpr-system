@@ -247,7 +247,7 @@
             </button>
             <button type="button"
                     id="add-direct-item"
-                    class="rounded-lg bg-[#10212F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                    class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 + Add Direct Item
             </button>
         </div>
@@ -265,7 +265,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[1250px] text-sm">
+            <table class="table-sticky-actions w-full min-w-[1250px] text-sm">
                 <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
                         <th class="w-12 px-3 py-3 text-center">#</th>
@@ -386,7 +386,7 @@
                 </a>
 
                 <button type="submit"
-                        class="flex-1 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 sm:flex-none">
+                        class="flex-1 rounded-lg px-6 py-2.5 text-sm font-semibold sm:flex-none border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     {{ $isEdit ? 'Update Draft' : 'Save Draft Dispatch' }}
                 </button>
             </div>

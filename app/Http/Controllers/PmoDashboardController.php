@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -85,6 +86,10 @@ class PmoDashboardController extends Controller
             ->where('tomorrow_plans.status', 'Submitted')
             ->select('tomorrow_plans.id','tomorrow_plans.planned_date as date','tomorrow_plans.status','tomorrow_plans.priority','tomorrow_plans.planned_quantity','tomorrow_plans.unit','projects.project_name','activities.activity_name as activity_name','users.name as engineer_name')
             ->orderBy('tomorrow_plans.planned_date')->orderByDesc('tomorrow_plans.id')->limit(5)->get();
+
+        $this->summariseItems($materialReceived, 'material_received_items', 'material_received_id', 'quantity_received');
+        $this->summariseItems($materialConsumed, 'material_consumed_items', 'material_consumed_id', 'quantity_consumed');
+        $this->summariseItems($materialRequirements, 'material_requirement_items', 'material_requirement_id', 'required_quantity');
 
         // Phase 06: Work Done entries awaiting PMO review.
         $workDonePending = DB::table('work_done_headers as wdh')
@@ -172,5 +177,48 @@ class PmoDashboardController extends Controller
             'weeklyPlans',
             'monthlyPlans'
         ));
+    }
+
+    /**
+     * Describe each material entry by its item rows. Entries saved before items
+     * existed keep the material and quantity stored on the entry itself.
+     */
+    private function summariseItems(Collection $entries, string $table, string $foreignKey, string $quantity): void
+    {
+        $items = DB::table($table)
+            ->leftJoin('material_types', 'material_types.id', '=', $table . '.material_type_id')
+            ->leftJoin('unit_masters', 'unit_masters.id', '=', $table . '.unit_master_id')
+            ->whereIn($table . '.' . $foreignKey, $entries->pluck('id'))
+            ->orderBy($table . '.id')
+            ->get([
+                $table . '.' . $foreignKey . ' as entry_id',
+                $table . '.' . $quantity . ' as quantity',
+                'material_types.material_type_name',
+                'unit_masters.unit_name',
+            ])
+            ->groupBy('entry_id');
+
+        foreach ($entries as $entry) {
+            $rows = $items->get($entry->id);
+
+            if (! $rows) {
+                $entry->material_summary = $entry->material_name;
+                $entry->quantity_summary = $entry->{$quantity} === null
+                    ? null
+                    : trim(formatQuantity($entry->{$quantity}) . ' ' . $entry->unit);
+
+                continue;
+            }
+
+            $first = $rows->first();
+            $entry->material_summary = $first->material_type_name ?? 'Unclassified material';
+
+            if ($rows->count() > 1) {
+                $entry->material_summary .= ' +' . ($rows->count() - 1) . ' more';
+                $entry->quantity_summary = $rows->count() . ' items';
+            } else {
+                $entry->quantity_summary = trim(formatQuantity($first->quantity) . ' ' . $first->unit_name);
+            }
+        }
     }
 }

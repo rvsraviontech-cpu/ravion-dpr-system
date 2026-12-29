@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     Edit Location Block Master
 </h1>
 
@@ -67,12 +67,12 @@
         <div class="mt-6 flex gap-3">
 
             <button type="submit"
-                    class="bg-blue-600 text-white px-4 py-2 rounded">
+                    class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
                 Update
             </button>
 
             <a href="{{ route('location-block-masters.index') }}"
-               class="bg-gray-500 text-white px-4 py-2 rounded">
+               class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back
             </a>
 

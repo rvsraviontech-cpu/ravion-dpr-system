@@ -18,7 +18,7 @@
 
         @if(auth()->user()?->hasPermission('users.manage'))
             <a href="{{ route('users.create') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition bg-brand text-white hover:bg-brand-hover">
                 + Create User
             </a>
         @endif
@@ -155,7 +155,7 @@
 
                 <button
                     type="submit"
-                    class="inline-flex items-center justify-center rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-800"
+                    class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition bg-brand text-white hover:bg-brand-hover"
                 >
                     Apply Filters
                 </button>
@@ -177,7 +177,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
 
                 <thead class="bg-gray-50">
 

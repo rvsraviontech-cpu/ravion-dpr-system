@@ -43,7 +43,7 @@
                     @csrf
                     @method('PATCH')
                     <button type="submit"
-                            class="rounded-lg bg-[#10212F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                            class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Dispatch Materials
                     </button>
                 </form>
@@ -77,7 +77,7 @@
 
                 <div>
                     <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Dispatch Date</div>
-                    <div class="mt-1 text-gray-800">{{ $materialDispatch->dispatch_date?->format('d/m/Y') }}</div>
+                    <div class="mt-1 text-gray-800">{{ $materialDispatch->dispatch_date?->format('d M Y') }}</div>
                 </div>
 
                 <div>
@@ -88,7 +88,7 @@
                 <div>
                     <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Expected Delivery</div>
                     <div class="mt-1 text-gray-800">
-                        {{ $materialDispatch->expected_delivery_date?->format('d/m/Y') ?: '-' }}
+                        {{ $materialDispatch->expected_delivery_date?->format('d M Y') ?: '-' }}
                     </div>
                 </div>
 
@@ -128,7 +128,7 @@
                     <div class="border-t border-gray-100 pt-3">
                         <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Dispatched At</div>
                         <div class="mt-1 text-sm text-gray-700">
-                            {{ $materialDispatch->dispatched_at->format('d/m/Y h:i A') }}
+                            {{ $materialDispatch->dispatched_at->format('d M Y, h:i A') }}
                         </div>
                     </div>
                 @endif

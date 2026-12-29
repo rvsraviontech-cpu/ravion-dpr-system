@@ -2,7 +2,7 @@
     'items' => [],
 ])
 
-<nav aria-label="Breadcrumb" {{ $attributes }}>
+<nav aria-label="Breadcrumb" {{ $attributes->merge(['class' => 'lg:hidden']) }}>
     <ol class="flex flex-wrap items-center gap-2 text-sm text-gray-500">
 
         @foreach($items as $item)

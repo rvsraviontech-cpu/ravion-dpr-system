@@ -24,3 +24,16 @@ if (! function_exists('formatQuantity')) {
         );
     }
 }
+
+if (! function_exists('formatDate')) {
+
+    /**
+     * Format a date for display, e.g. 29 Dec 2026.
+     */
+    function formatDate($value): string
+    {
+        return $value
+            ? \Illuminate\Support\Carbon::parse($value)->format('d M Y')
+            : '-';
+    }
+}

@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     PMO Dashboard
 </h1>
 
@@ -33,7 +33,7 @@
     </h2>
 
     <a href="/pmo/dprs"
-       class="bg-blue-500 text-white px-5 py-3 rounded">
+       class="px-5 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
         Open DPR Review Queue
 

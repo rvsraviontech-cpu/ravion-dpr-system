@@ -5,13 +5,13 @@
 <div class="mx-auto max-w-full">
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">Weekly Labour Payment Register</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Weekly Labour Payment Register</h1>
             <p class="mt-1 text-sm text-gray-500">Consolidated labour payment across all projects for each week.</p>
         </div>
 
         @if(auth()->user()->hasPermission('weekly_labour_payments.create'))
             <a href="{{ route('weekly-labour-payments.create') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-[#0F2A52] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#173C70]">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover">
                 Create Register
             </a>
         @endif
@@ -45,7 +45,7 @@
                 </div>
 
                 <div class="flex items-end gap-2">
-                    <button type="submit" class="flex-1 rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white">Filter</button>
+                    <button type="submit" class="flex-1 rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Filter</button>
                     <a href="{{ route('weekly-labour-payments.index') }}"
                        class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700">Reset</a>
                 </div>
@@ -55,7 +55,7 @@
 
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full border-collapse text-sm">
+            <table class="table-sticky-actions min-w-full border-collapse text-sm">
                 <thead class="bg-[#0F2A52] text-white">
                     <tr>
                         <th class="px-3 py-3 text-left">#</th>

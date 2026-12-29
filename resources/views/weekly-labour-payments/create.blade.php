@@ -4,7 +4,7 @@
 
 <div class="mx-auto max-w-4xl">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">Create Weekly Labour Payment Register</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Create Weekly Labour Payment Register</h1>
         <p class="mt-1 text-sm text-gray-500">
             One register consolidates approved labour attendance across all projects for the selected Sunday–Saturday week.
         </p>
@@ -58,7 +58,7 @@
                     Cancel
                 </a>
                 <button type="submit"
-                        class="inline-flex items-center justify-center rounded-lg bg-[#0F2A52] px-5 py-2.5 text-sm font-semibold text-white">
+                        class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Create Register
                 </button>
             </div>

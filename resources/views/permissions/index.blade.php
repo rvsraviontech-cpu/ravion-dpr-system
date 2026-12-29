@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     Permissions
 </h1>
 
@@ -20,14 +20,14 @@
 
 <div class="mb-4">
     <a href="{{ route('permissions.create') }}"
-       class="bg-blue-600 text-white px-4 py-2 rounded">
+       class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
         Add Permission
     </a>
 </div>
 
 <div class="bg-white rounded shadow overflow-hidden">
 
-    <table class="w-full">
+    <table class="table-sticky-actions w-full">
 
         <thead class="bg-gray-100">
             <tr>
@@ -72,7 +72,7 @@
                     <td class="p-4 flex gap-2">
 
                         <a href="{{ route('permissions.edit', $permission) }}"
-                           class="bg-yellow-500 text-white px-3 py-1 rounded">
+                           class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Edit
                         </a>
 
@@ -83,7 +83,7 @@
                             @method('DELETE')
 
                             <button type="submit"
-                                    class="bg-red-600 text-white px-3 py-1 rounded">
+                                    class="px-3 py-1 rounded border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                 Delete
                             </button>
                         </form>

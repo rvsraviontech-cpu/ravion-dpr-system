@@ -7,12 +7,24 @@ export default {
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
+        './resources/js/**/*.js',
+        './public/js/**/*.js',
+        './app/**/*.php',
+        './config/ravion.php',
     ],
 
     theme: {
         extend: {
+            colors: {
+                brand: {
+                    DEFAULT: '#0F2A52',
+                    hover: '#1B3F73',
+                    soft: '#E8F1FF',
+                },
+                accent: '#2563EB',
+            },
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['"Inter Variable"', 'Inter', ...defaultTheme.fontFamily.sans],
             },
         },
     },

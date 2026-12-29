@@ -3,7 +3,7 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">
+            <h1 class="text-2xl font-bold text-gray-900">
                 DPR Report
             </h1>
 
@@ -17,14 +17,14 @@
             <button
                 type="button"
                 onclick="window.print()"
-                class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
             >
                 Print DPR
             </button>
 
             <a
                 href="{{ route('dprs.pdf', $dpr->id) }}"
-                class="inline-flex items-center justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
+                class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
             >
                 Download PDF
             </a>

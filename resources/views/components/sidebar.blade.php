@@ -1,10 +1,6 @@
 @php
-    $theme = config('ravion.theme');
-
-    $canSee = function ($permission) {
-        return auth()->check()
-            && auth()->user()->hasPermission($permission);
-    };
+    $sections = \App\Support\Navigation::for(auth()->user());
+    $current = \App\Support\Navigation::current();
 
     $icon = function ($name, $class = 'w-4 h-4') {
         $icons = [
@@ -38,6 +34,10 @@
             'key' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 7a4 4 0 11-7 2.65L3 14v3h3l2-2h2l1.35-1.35A4 4 0 0015 7z"/></svg>',
             'lock' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 10V8a6 6 0 1112 0v2M5 10h14v11H5z"/></svg>',
             'history' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9M3 3v6h6M12 7v5l4 2"/></svg>',
+            'calendar' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 3v4m8-4v4M4 9h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>',
+            'camera' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/></svg>',
+            'clock' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/></svg>',
+            'currency' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 4h10M7 8h10M7 4h4a4 4 0 010 8H7l7 8"/></svg>',
             'warning' => '<svg class="'.$class.'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>',
         ];
 
@@ -45,109 +45,75 @@
     };
 @endphp
 
-<aside class="fixed left-0 top-0 w-[272px] h-screen bg-white border-r border-gray-200 z-30 overflow-y-auto">
+<aside
+    class="app-sidebar fixed left-0 top-0 z-30 flex h-screen w-[272px] flex-col border-r border-gray-200 bg-white"
+    x-data="{ openSection: @js($current['section'] ?? null), query: '' }"
+>
+    <div class="border-b border-gray-200 px-5 pb-3 pt-4">
+        <div class="text-lg font-bold tracking-tight text-brand">Ravion ERP</div>
+        <div class="text-xs text-gray-500">DPR &amp; Construction Control</div>
 
-    <div class="px-5 py-5 border-b border-gray-200">
-        <div class="text-xl font-bold tracking-tight text-[#0F2A52]">
-            Ravion ERP
-        </div>
-        <div class="text-xs text-gray-500 mt-1">
-            DPR & Construction Control
-        </div>
+        <input
+            type="search"
+            x-model="query"
+            placeholder="Find a page"
+            aria-label="Find a page"
+            class="mt-3 w-full rounded-lg border-gray-300 px-3 py-1.5 text-sm placeholder:text-gray-400 focus:border-accent focus:ring-accent"
+        >
     </div>
 
-    <nav class="px-3 py-4 space-y-2" x-data="{ openSection: null }">
-
-        @foreach(config('navigation') as $index => $section)
-
+    <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-label="Main menu">
+        @foreach($sections as $section)
             @php
-                $visibleItems = collect($section['items'])
-                    ->filter(function ($item) use ($canSee) {
-    $permission = $item['permission'] ?? null;
-    $route = $item['route'] ?? null;
-
-    return $route
-        && Route::has($route)
-        && $canSee($permission);
-});
-
-                $sectionActive = $visibleItems->contains(function ($item) {
-                    return request()->routeIs($item['route'])
-                        || request()->routeIs(str_replace('.index', '.*', $item['route']));
-                });
-
-                $sectionKey = 'section_' . $index;
+                $sectionActive = ($current['section'] ?? null) === $section['title'];
+                $titles = collect($section['items'])->map(fn ($item) => strtolower($item['title']))->all();
             @endphp
 
-            @if($visibleItems->count())
-
-                <div x-init="@if($sectionActive) openSection = '{{ $sectionKey }}' @endif">
-
-                    <button type="button"
-                            @click="openSection = openSection === '{{ $sectionKey }}' ? null : '{{ $sectionKey }}'"
-                            class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition
-                                   {{ $sectionActive ? 'bg-[#E8F1FF] text-[#0F2A52]' : 'text-gray-700 hover:bg-gray-100' }}">
-
-                        <span class="flex items-center gap-3 min-w-0">
-                            <span class="{{ $sectionActive ? config('ravion.theme.sidebar_icon_active_color', 
-                            'text-blue-700') : config('ravion.theme.sidebar_icon_color', 'text-sky-500') }}">
-
-                                {!! $icon($section['icon'] ?? 'square', 'w-4 h-4') !!}
-                            </span>
-
-                            <span class="text-sm font-bold truncate">
-                                {{ $section['title'] }}
-                            </span>
+            <div x-show="query === '' || @js($titles).some(title => title.includes(query.trim().toLowerCase()))">
+                <button
+                    type="button"
+                    @click="openSection = openSection === @js($section['title']) ? null : @js($section['title'])"
+                    :aria-expanded="query !== '' || openSection === @js($section['title'])"
+                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-gray-100 {{ $sectionActive ? 'text-brand' : 'text-gray-700' }}"
+                >
+                    <span class="flex min-w-0 items-center gap-3">
+                        <span class="{{ $sectionActive ? 'text-accent' : 'text-gray-400' }}">
+                            {!! $icon($section['icon'] ?? 'square', 'h-4 w-4') !!}
                         </span>
+                        <span class="truncate text-sm font-semibold">{{ $section['title'] }}</span>
+                    </span>
 
-                        <svg class="w-4 h-4 text-gray-400 transition-transform"
-                             :class="openSection === '{{ $sectionKey }}' ? 'rotate-90' : ''"
-                             fill="none"
-                             stroke="currentColor"
-                             viewBox="0 0 24 24">
-                            <path stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M9 5l7 7-7 7"/>
-                        </svg>
-                    </button>
+                    <svg
+                        class="h-4 w-4 shrink-0 text-gray-400 transition-transform"
+                        :class="(query !== '' || openSection === @js($section['title'])) && 'rotate-90'"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"
+                    >
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
 
-                    <div x-show="openSection === '{{ $sectionKey }}'" x-cloak
-                    class="mt-1 ml-7 pl-2 space-y-1">
+                <div
+                    x-show="query !== '' || openSection === @js($section['title'])"
+                    @unless($sectionActive) x-cloak @endunless
+                    class="mb-2 mt-0.5 space-y-0.5 pl-4"
+                >
+                    @foreach($section['items'] as $item)
+                        @php($active = ($current['route'] ?? null) === $item['route'])
 
-                        @foreach($visibleItems as $item)
-
-                            @php
-                                $active = request()->routeIs($item['route'])
-                                    || request()->routeIs(str_replace('.index', '.*', $item['route']));
-                            @endphp
-
-                            <a href="{{ route($item['route']) }}"
-                               class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition duration-200 ease-in-out
-                                      {{ $active
-                                            ? 'bg-[#E8F1FF] text-[#0F2A52] font-semibold'
-                                            : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100' }}">
-
-                                <span class="{{ $active ? config('ravion.theme.sidebar_icon_active_color', 
-                                'text-blue-700') : config('ravion.theme.sidebar_icon_color', 'text-sky-500') }}">
-                                    {!! $icon($item['icon'] ?? 'square', 'w-3.5 h-3.5') !!}
-                                </span>
-
-                                <span class="truncate">
-                                    {{ $item['title'] }}
-                                </span>
-                            </a>
-
-                        @endforeach
-
-                    </div>
-
+                        <a
+                            href="{{ route($item['route']) }}"
+                            x-show="query === '' || @js(strtolower($item['title'])).includes(query.trim().toLowerCase())"
+                            @if($active) aria-current="page" x-init="$el.scrollIntoView({ block: 'nearest' })" @endif
+                            class="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm {{ $active ? 'bg-brand-soft font-semibold text-brand' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}"
+                        >
+                            <span class="{{ $active ? 'text-accent' : 'text-gray-400' }}">
+                                {!! $icon($item['icon'] ?? 'square', 'h-3.5 w-3.5') !!}
+                            </span>
+                            <span class="truncate" title="{{ $item['title'] }}">{{ $item['title'] }}</span>
+                        </a>
+                    @endforeach
                 </div>
-
-            @endif
-
+            </div>
         @endforeach
-
     </nav>
-
 </aside>

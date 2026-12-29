@@ -7,7 +7,7 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+                <h1 class="tracking-tight text-2xl font-bold text-gray-900">
                     Labour Attendance
                 </h1>
 
@@ -55,7 +55,7 @@
             @if ($labourAttendance->canBeEdited())
                 <a
                     href="{{ route('labour-attendances.edit', $labourAttendance) }}"
-                    class="inline-flex items-center justify-center rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+                    class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                 >
                     Edit Attendance
                 </a>
@@ -577,7 +577,7 @@
                     <button
                         type="submit"
                         onclick="return confirm('Submit this attendance sheet for approval?');"
-                        class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                        class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover"
                     >
                         Submit for Approval
                     </button>
@@ -595,7 +595,7 @@
                     <button
                         type="submit"
                         onclick="return confirm('Approve this attendance sheet?');"
-                        class="inline-flex items-center justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
+                        class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition bg-green-700 text-white hover:bg-green-800"
                     >
                         Approve Attendance
                     </button>
@@ -636,7 +636,7 @@
                     <button
                         type="submit"
                         onclick="return confirm('Reject this attendance sheet?');"
-                        class="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+                        class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition border border-red-200 bg-white text-red-700 hover:bg-red-50"
                     >
                         Reject Attendance
                     </button>
@@ -677,7 +677,7 @@
                     <button
                         type="submit"
                         onclick="return confirm('Reopen this approved attendance sheet for correction?');"
-                        class="inline-flex items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700"
+                        class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover"
                     >
                         Reopen for Correction
                     </button>

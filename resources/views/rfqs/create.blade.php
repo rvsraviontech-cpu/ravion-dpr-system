@@ -4,7 +4,7 @@
 <div class="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8" x-data="rfqForm()" x-init="if (project) loadItems()">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-gray-900">Create Request for Quotation</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Create Request for Quotation</h1>
             <p class="mt-1 text-sm text-gray-500">Choose approved requirement items and assign vendors to all materials together or individually.</p>
         </div>
         <a href="{{ route('rfqs.index') }}" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700">← RFQ Register</a>
@@ -75,7 +75,7 @@
                         <p x-show="filteredCommonVendors.length===0" class="text-xs text-gray-500">No matching vendors.</p>
                     </div>
                 </div>
-                <button type="button" @click="applyCommonVendors()" class="rounded-lg bg-[#10212F] px-4 py-2.5 text-sm font-medium text-white">Apply to selected materials</button>
+                <button type="button" @click="applyCommonVendors()" class="rounded-lg px-4 py-2.5 text-sm font-medium bg-brand text-white hover:bg-brand-hover">Apply to selected materials</button>
             </div>
             <p x-show="vendorMode==='common'" class="mt-2 text-xs text-gray-500">
                 <span x-text="commonVendorIds.length"></span> vendor(s) chosen · <span x-text="selectedItems.length"></span> material(s) selected. Click Apply to assign them. You may then adjust individual rows if necessary.
@@ -147,7 +147,7 @@
 
         <div class="flex justify-end gap-3">
             <a href="{{ route('rfqs.index') }}" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm">Cancel</a>
-            <button type="submit" class="rounded-lg bg-[#10212F] px-5 py-2.5 text-sm font-medium text-white">Save RFQ Draft</button>
+            <button type="submit" class="rounded-lg px-5 py-2.5 text-sm font-medium bg-brand text-white hover:bg-brand-hover">Save RFQ Draft</button>
         </div>
     </form>
 </div>

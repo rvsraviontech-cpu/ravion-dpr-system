@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
 
-    <title>Ravion DPR</title>
+    @php($currentPage = \App\Support\Navigation::current())
+
+    <title>@hasSection('title')@yield('title') · @elseif($currentPage){{ $currentPage['title'] }} · @endif Ravion DPR</title>
 
     <meta
         name="viewport"
@@ -60,6 +62,12 @@
         'resources/js/app.js',
     ])
 
+    <script>
+        if (localStorage.getItem('ravion.sidebar') === 'collapsed') {
+            document.documentElement.classList.add('sidebar-collapsed');
+        }
+    </script>
+
     @stack('styles')
 </head>
 
@@ -79,21 +87,12 @@
     {{-- Mobile Header --}}
     <x-mobile-header />
 
-    <main
-        class="
-            min-h-screen
-            overflow-x-auto
-            pb-24
-            lg:ml-[272px]
-            lg:p-6
-            lg:pb-6
-        "
-    >
+    {{-- Desktop Topbar --}}
+    <div class="app-shell app-topbar sticky top-0 z-20 hidden lg:block">
+        <x-topbar />
+    </div>
 
-        {{-- Desktop Topbar --}}
-        <div class="hidden lg:block">
-            <x-topbar />
-        </div>
+    <main class="app-shell min-h-screen overflow-x-auto pb-24 lg:px-6 lg:py-6">
 
         {{-- Mobile Content Padding --}}
         <div class="px-4 py-4 lg:p-0">
@@ -289,8 +288,6 @@
     </div>
 
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 @stack('scripts')
 

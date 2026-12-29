@@ -2,14 +2,14 @@
 
 @section('content')
     <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        <div><h1 class="text-2xl font-bold text-slate-900">Work Done Bible · Project Type Assignment</h1>
+        <div><h1 class="text-2xl font-bold text-gray-900">Work Done Bible · Project Type Assignment</h1>
             <p class="text-sm text-slate-600 mt-1">Admin / PMO configuration · Bible V5 PT01–PT09 · Does not activate WD operations</p></div>
         @if(session('success'))<div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-emerald-900">{{ session('success') }}</div>@endif
         @if($errors->any())<div class="rounded-lg bg-red-50 border border-red-200 p-3 text-red-900"><ul class="list-disc ml-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4">
             <form method="GET" action="{{ route('work-done-bible.project-types.index') }}" class="flex flex-wrap gap-2 mb-4">
                 <input name="search" value="{{ $search }}" placeholder="Search project name or code" class="rounded-lg border-slate-300 flex-1 min-w-48" />
-                <button class="rounded-lg bg-slate-800 text-white px-4 py-2">Search</button>
+                <button class="rounded-lg px-4 py-2 bg-brand text-white hover:bg-brand-hover">Search</button>
                 <a class="rounded-lg border px-4 py-2" href="{{ route('work-done-bible.project-types.index') }}">Clear</a>
             </form>
             <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">Project</th><th class="p-3">Existing Project Type (unchanged)</th><th class="p-3">Bible Type</th><th class="p-3">Assignment / Change</th></tr></thead><tbody class="divide-y">
@@ -22,7 +22,7 @@
                     <select name="bible_project_type_id" required class="rounded-lg border-slate-300 w-full text-sm"><option value="">Select Bible project type</option>
                     @foreach($types as $type)<option value="{{ $type->id }}" @selected((int)$project->bible_project_type_id === (int)$type->id)>{{ $type->code }} — {{ $type->project_type }}</option>@endforeach</select>
                     <textarea name="reason" rows="2" placeholder="Reason (required when changing existing type)" class="rounded-lg border-slate-300 w-full text-sm"></textarea>
-                    <button class="rounded-lg bg-slate-800 text-white px-3 py-2 text-sm">Save assignment</button></form></td></tr>
+                    <button class="rounded-lg px-3 py-2 text-sm bg-brand text-white hover:bg-brand-hover">Save assignment</button></form></td></tr>
             @empty<tr><td colspan="4" class="p-6 text-center text-slate-500">No matching projects.</td></tr>@endforelse
             </tbody></table></div><div class="mt-4">{{ $projects->links() }}</div>
         </div>

@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     Mapping Pending Queue
 </h1>
 
@@ -14,7 +14,7 @@
 
 <div class="bg-white rounded shadow overflow-hidden">
 
-    <table class="w-full">
+    <table class="table-sticky-actions w-full">
 
         <thead class="bg-gray-100">
             <tr>
@@ -76,7 +76,7 @@
 
                 <td class="p-4">
                     <a href="{{ route('mapping-pending-queue.edit', $item->id) }}"
-                       class="bg-blue-600 text-white px-4 py-2 rounded">
+                       class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
                         Map Activity
                     </a>
                 </td>

@@ -3,10 +3,10 @@
 <div class="max-w-6xl mx-auto space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-3xl font-bold">Room Designer — {{ $projectRoom->name }}</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Room Designer — {{ $projectRoom->name }}</h1>
             <p class="text-sm text-gray-600 mt-1">{{ $projectRoom->floor?->block?->name }} / {{ $projectRoom->floor?->name }} / {{ $projectRoom->unit?->name ?? 'Floor Common Space' }} · Room ID {{ $projectRoom->id }}</p>
         </div>
-        <a class="bg-gray-600 text-white rounded px-4 py-2" href="{{ route('project-locations.rooms.edit', $projectRoom) }}">← Edit Room</a>
+        <a class="rounded px-4 py-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50" href="{{ route('project-locations.rooms.edit', $projectRoom) }}">← Edit Room</a>
     </div>
     @if(session('success'))<div class="bg-green-100 text-green-900 p-3 rounded">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="bg-red-100 text-red-900 p-4 rounded"><strong>Please correct:</strong><ul class="list-disc ml-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -25,7 +25,7 @@
             </div>
             <label class="flex gap-2 items-center"><input type="hidden" name="use_manual_floor_area" value="0"><input type="checkbox" name="use_manual_floor_area" value="1" @checked(old('use_manual_floor_area', $g?->use_manual_floor_area))> Use manual floor area instead of calculated area</label>
             <label class="block">Geometry notes<textarea name="geometry_notes" rows="2" class="border rounded p-2 w-full">{{ old('geometry_notes', $g?->geometry_notes) }}</textarea></label>
-            <button class="bg-blue-700 text-white rounded px-4 py-2">Save Measurements</button>
+            <button class="rounded px-4 py-2 bg-brand text-white hover:bg-brand-hover">Save Measurements</button>
         </form>
         @if($g)<div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm bg-gray-50 rounded p-3"><div><strong>Calculated area</strong><br>{{ $g->calculated_floor_area ?? '—' }} {{ $g->area_unit }}</div><div><strong>Effective floor / ceiling area</strong><br>{{ $g->use_manual_floor_area ? $g->manual_floor_area : $g->calculated_floor_area }} {{ $g->area_unit }}</div><div><strong>Perimeter</strong><br>{{ $g->perimeter ?? '—' }} {{ $g->dimension_unit }}</div><div><strong>Volume</strong><br>{{ $g->volume ?? '—' }} {{ $g->dimension_unit }}³</div></div>@endif
     </section>
@@ -48,7 +48,7 @@
                 <label class="flex gap-2 items-center"><input type="checkbox" name="is_shared" value="1" id="designer-wall-shared"> Shared wall</label>
             </div>
             <label class="block">Remarks<textarea name="remarks" id="designer-wall-remarks" rows="2" class="border rounded p-2 w-full">{{ old('remarks') }}</textarea></label>
-            <button class="bg-blue-700 text-white rounded px-4 py-2">Save Wall</button>
+            <button class="rounded px-4 py-2 bg-brand text-white hover:bg-brand-hover">Save Wall</button>
             <button type="button" id="designer-wall-reset" class="bg-gray-200 rounded px-4 py-2">Clear / New Wall</button>
         </form>
         <div class="overflow-x-auto"><table class="w-full text-sm border-collapse"><thead><tr class="bg-gray-100 text-left"><th class="p-2">Code</th><th class="p-2">Name</th><th class="p-2">Length × Height</th><th class="p-2">Gross</th><th class="p-2">Openings</th><th class="p-2">Net</th><th class="p-2">Status</th></tr></thead><tbody>@forelse($projectRoom->walls as $wall)<tr class="border-t"><td class="p-2">{{ $wall->wall_code }}</td><td class="p-2">{{ $wall->name }}</td><td class="p-2">{{ $wall->length ?? '—' }} × {{ $wall->height ?? '—' }} {{ $wall->dimension_unit }}</td><td class="p-2">{{ $wall->gross_area ?? '—' }} {{ $wall->area_unit }}</td><td class="p-2">{{ $wall->openings_area ?? '—' }}</td><td class="p-2">{{ $wall->net_area ?? '—' }}</td><td class="p-2">{{ $wall->is_active ? 'Active' : 'Inactive' }}</td></tr>@empty<tr><td colspan="7" class="p-3 text-gray-500">No walls configured yet.</td></tr>@endforelse</tbody></table></div>
@@ -74,7 +74,7 @@
                 <label>Deduct from wall<select name="deduct_from_wall_area" id="designer-opening-deduct" class="border rounded p-2 w-full"><option value="1">Yes</option><option value="0">No</option></select></label>
             </div>
             <label class="block">Remarks<textarea name="remarks" id="designer-opening-remarks" class="border rounded p-2 w-full" rows="2"></textarea></label>
-            <button class="bg-blue-700 text-white rounded px-4 py-2">Save Opening</button><button type="button" id="designer-opening-reset" class="bg-gray-200 rounded px-4 py-2">Clear / New</button>
+            <button class="rounded px-4 py-2 bg-brand text-white hover:bg-brand-hover">Save Opening</button><button type="button" id="designer-opening-reset" class="bg-gray-200 rounded px-4 py-2">Clear / New</button>
         </form>
         <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="bg-gray-100 text-left"><th class="p-2">Wall</th><th class="p-2">Opening</th><th class="p-2">Size × Qty</th><th class="p-2">Area</th><th class="p-2">Connection</th><th class="p-2">Deduct</th><th class="p-2">Status</th></tr></thead><tbody>@forelse($projectRoom->walls as $wall)@foreach($wall->openings as $opening)<tr class="border-t"><td class="p-2">{{ $wall->wall_code }}</td><td class="p-2">{{ $opening->opening_code }} — {{ $opening->name }}</td><td class="p-2">{{ $opening->width }} × {{ $opening->height }} × {{ $opening->quantity }} {{ $opening->dimension_unit }}</td><td class="p-2">{{ $opening->calculated_area }} {{ $opening->area_unit }}</td><td class="p-2">{{ $opening->connectedRoom?->name ?? $opening->connectedSubspace?->name ?? '—' }}</td><td class="p-2">{{ $opening->deduct_from_wall_area ? 'Yes' : 'No' }}</td><td class="p-2">{{ $opening->is_active ? 'Active' : 'Inactive' }}</td></tr>@endforeach @empty<tr><td colspan="7" class="p-3 text-gray-500">No walls yet.</td></tr>@endforelse</tbody></table></div>
     </section>
@@ -98,7 +98,7 @@
                 <label>Status<select name="is_active" id="designer-zone-active" class="border rounded p-2 w-full"><option value="1">Active</option><option value="0">Inactive</option></select></label>
             </div>
             <label>Remarks<textarea name="remarks" id="designer-zone-remarks" rows="2" class="border rounded p-2 w-full"></textarea></label>
-            <div><button class="bg-blue-700 text-white rounded px-4 py-2">Save Zone</button> <button type="button" id="designer-zone-reset" class="bg-gray-200 rounded px-4 py-2">Clear / New</button></div>
+            <div><button class="rounded px-4 py-2 bg-brand text-white hover:bg-brand-hover">Save Zone</button> <button type="button" id="designer-zone-reset" class="bg-gray-200 rounded px-4 py-2">Clear / New</button></div>
         </form>
         <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="bg-gray-100 text-left"><th class="p-2">Zone</th><th class="p-2">Basis</th><th class="p-2">Calculated</th><th class="p-2">Effective</th><th class="p-2">Status</th></tr></thead><tbody>@forelse($projectRoom->measurementZones as $zone)<tr class="border-t"><td class="p-2">{{ $zone->name ?: '#'.$zone->id }}</td><td class="p-2">{{ $zone->measurement_basis }}</td><td class="p-2">{{ $zone->calculated_value ?? '—' }} {{ $zone->unit }}</td><td class="p-2">{{ $zone->use_manual_value ? $zone->manual_value : $zone->calculated_value }} {{ $zone->unit }}</td><td class="p-2">{{ $zone->is_active ? 'Active' : 'Inactive' }}</td></tr>@empty<tr><td colspan="5" class="p-3 text-gray-500">No measurement zones yet.</td></tr>@endforelse</tbody></table></div>
     </section>

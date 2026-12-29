@@ -5,8 +5,8 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
             <a href="{{ route('rfqs.index') }}" class="text-sm font-medium text-blue-700 hover:underline">← RFQ Register</a>
-            <h1 class="mt-2 text-xl font-semibold text-gray-900">{{ $rfq->rfq_number }}</h1>
-            <p class="mt-1 text-sm text-gray-500">Project: {{ $rfq->project?->project_name ?? '-' }} · Deadline: {{ $rfq->submission_deadline ? \Illuminate\Support\Carbon::parse($rfq->submission_deadline)->format('d/m/Y h:i A') : '-' }}</p>
+            <h1 class="mt-2 text-2xl font-bold text-gray-900">{{ $rfq->rfq_number }}</h1>
+            <p class="mt-1 text-sm text-gray-500">Project: {{ $rfq->project?->project_name ?? '-' }} · Deadline: {{ $rfq->submission_deadline ? \Illuminate\Support\Carbon::parse($rfq->submission_deadline)->format('d M Y, h:i A') : '-' }}</p>
         </div>
         <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">{{ $rfq->status }}</span>
     </div>

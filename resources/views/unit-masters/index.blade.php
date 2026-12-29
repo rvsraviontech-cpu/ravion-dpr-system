@@ -5,14 +5,14 @@
 <div class="flex justify-between items-center mb-6">
 
     <div>
-        <h1 class="text-3xl font-bold">Unit Masters</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Unit Masters</h1>
         <p class="text-gray-500 mt-1">
             Manage standard units used across DPR, BOQ, materials, billing and reports.
         </p>
     </div>
 
     <button onclick="document.getElementById('addModal').classList.remove('hidden')"
-            class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded">
+            class="px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
         + Add Unit
     </button>
 
@@ -60,9 +60,9 @@
             </div>
 
             <div class="flex items-end gap-2">
-                <button class="bg-blue-600 text-white px-5 py-3 rounded">Filter</button>
+                <button class="px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">Filter</button>
                 <a href="{{ route('unit-masters.index') }}"
-                   class="bg-gray-500 text-white px-5 py-3 rounded">Clear</a>
+                   class="px-5 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Clear</a>
             </div>
 
         </div>
@@ -72,7 +72,7 @@
 
 <div class="bg-white rounded shadow overflow-hidden">
 
-    <table class="w-full text-sm">
+    <table class="table-sticky-actions w-full text-sm">
 
         <thead class="bg-gray-100">
             <tr>
@@ -125,7 +125,7 @@
 
                     <td class="p-4 text-center">
                         <a href="{{ route('unit-masters.edit', $unit) }}"
-                           class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded">
+                           class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Edit
                         </a>
 
@@ -136,7 +136,7 @@
                             @method('PATCH')
 
                             <button onclick="return confirm('Change unit status?')"
-                                    class="ml-2 px-4 py-2 rounded text-white {{ $unit->is_active ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700' }}">
+                                    class="ml-2 px-4 py-2 rounded {{ $unit->is_active ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                                 {{ $unit->is_active ? 'Deactivate' : 'Activate' }}
                             </button>
                         </form>
@@ -216,11 +216,11 @@
             <div class="border-t px-6 py-4 flex justify-end gap-3">
                 <button type="button"
                         onclick="document.getElementById('addModal').classList.add('hidden')"
-                        class="bg-gray-500 text-white px-5 py-2 rounded">
+                        class="px-5 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Cancel
                 </button>
 
-                <button class="bg-blue-600 text-white px-5 py-2 rounded">
+                <button class="px-5 py-2 rounded bg-brand text-white hover:bg-brand-hover">
                     Save
                 </button>
             </div>

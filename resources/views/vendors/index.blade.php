@@ -5,7 +5,7 @@
 <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
 
     <div>
-        <h1 class="text-3xl font-bold">
+        <h1 class="text-2xl font-bold text-gray-900">
             Vendor Masters
         </h1>
 
@@ -15,7 +15,7 @@
     </div>
 
     <a href="{{ route('vendors.create') }}"
-       class="mt-4 md:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded">
+       class="mt-4 md:mt-0 px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
 
         + Add Vendor
 
@@ -171,7 +171,7 @@ class="border rounded w-full p-3">
 <div class="flex items-end gap-2">
 
 <button
-class="bg-blue-600 text-white px-5 py-3 rounded">
+class="px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
 
 Filter
 
@@ -179,7 +179,7 @@ Filter
 
 <a
 href="{{ route('vendors.index') }}"
-class="bg-gray-500 text-white px-5 py-3 rounded">
+class="px-5 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
 Clear
 
@@ -195,7 +195,7 @@ Clear
 
 <div class="bg-white rounded shadow overflow-hidden">
 
-<table class="w-full">
+<table class="table-sticky-actions w-full">
 
 <thead class="bg-gray-100">
 
@@ -309,7 +309,7 @@ Inactive
 
 <a
 href="{{ route('vendors.edit',$vendor) }}"
-class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded">
+class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
 Edit
 
@@ -325,10 +325,9 @@ class="inline">
 
 <button
 onclick="return confirm('Change vendor status?')"
-class="ml-2 px-4 py-2 rounded text-white
+class="ml-2 px-4 py-2 rounded
 {{ $vendor->is_active
-? 'bg-red-600 hover:bg-red-700'
-: 'bg-green-600 hover:bg-green-700' }}">
+? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
 
 {{ $vendor->is_active ? 'Deactivate' : 'Activate' }}
 

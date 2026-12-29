@@ -82,7 +82,7 @@
 <div class="wd-view mx-auto max-w-full space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="wd-heading text-2xl font-bold text-slate-800">Daily Work Execution</h1>
+            <h1 class="wd-heading text-2xl font-bold text-gray-900">Daily Work Execution</h1>
             <p class="mt-1 text-sm text-slate-500">Saved work activities and informational resource usage</p>
         </div>
         <div class="flex gap-2">
@@ -99,7 +99,7 @@
     <div class="wd-summary rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="wd-field"><p class="text-xs font-semibold uppercase text-slate-500">Project</p><p class="font-semibold text-slate-800">{{ $workDone->project?->project_name ?? '—' }}</p></div>
-            <div class="wd-field"><p class="text-xs font-semibold uppercase text-slate-500">Work date</p><p class="font-semibold text-slate-800">{{ $workDone->work_date?->format('d/m/Y') ?? '—' }}</p></div>
+            <div class="wd-field"><p class="text-xs font-semibold uppercase text-slate-500">Work date</p><p class="font-semibold text-slate-800">{{ $workDone->work_date?->format('d M Y') ?? '—' }}</p></div>
             <div class="wd-field"><p class="text-xs font-semibold uppercase text-slate-500">Engineer</p><p class="font-semibold text-slate-800">{{ $workDone->engineer?->name ?? '—' }}</p></div>
         </div>
         @if($workDone->remarks)
@@ -123,7 +123,7 @@
     @if($workDone->status === 'Draft' && (int)$workDone->user_id === (int)auth()->id())
   <form method="POST" action="{{ route('work-done.review.submit',$workDone) }}" onsubmit="return confirm('Submit this Work Done entry for PMO review?')">
     @csrf
-    <button class="rounded-lg bg-slate-800 px-4 py-2 text-white">Submit for PMO Review</button>
+    <button class="rounded-lg px-4 py-2 bg-brand text-white hover:bg-brand-hover">Submit for PMO Review</button>
   </form>
 @endif
 @if($workDone->status === 'Returned')<div class="rounded border border-amber-200 bg-amber-50 p-3 text-amber-900">PMO corrections: {{ $workDone->review_remarks }}</div>@endif
@@ -167,20 +167,20 @@
                 @if($isWorkDoneReviewer && $workDoneStatus === 'Submitted' && $itemReviewStatus === 'Submitted')
                     <div class="mt-3 flex flex-wrap gap-3">
                         <form method="POST" action="{{ route('work-done.review.item.verify', [$workDone, $item]) }}" onsubmit="return confirm('Verify this activity?')">@csrf
-                            <button class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">Verify Activity</button>
+                            <button class="rounded-lg px-4 py-2 font-semibold bg-green-700 text-white hover:bg-green-800">Verify Activity</button>
                         </form>
                         <details class="rounded-lg border border-amber-300 bg-amber-50 p-2">
                             <summary class="cursor-pointer font-semibold text-amber-900">Return this Activity</summary>
                             <form method="POST" action="{{ route('work-done.review.item.return', [$workDone, $item]) }}" class="mt-2 space-y-2">@csrf
                                 <textarea name="review_remarks" required minlength="5" maxlength="2000" rows="2" class="w-full rounded border border-amber-300 p-2" placeholder="Required correction reason"></textarea>
-                                <button class="rounded bg-amber-700 px-3 py-2 text-white">Return for Correction</button>
+                                <button class="rounded px-3 py-2 bg-brand text-white hover:bg-brand-hover">Return for Correction</button>
                             </form>
                         </details>
                     </div>
                 @endif
                 @if((int)$workDone->user_id === (int)auth()->id() && $workDoneStatus === 'Returned' && $itemReviewStatus === 'Returned')
                     <form method="POST" action="{{ route('work-done.review.item.resubmit', [$workDone, $item]) }}" class="mt-3" onsubmit="return confirm('Have you saved the corrected activity?')">@csrf
-                        <button class="rounded-lg bg-slate-800 px-4 py-2 text-white">Resubmit Corrected Activity</button>
+                        <button class="rounded-lg px-4 py-2 bg-brand text-white hover:bg-brand-hover">Resubmit Corrected Activity</button>
                     </form>
                 @endif
             </div>

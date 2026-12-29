@@ -37,7 +37,7 @@
         @if($wageSheets->isNotEmpty())
             <a
                 href="{{ route('reports.labour-wages.pdf', request()->query()) }}"
-                class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-900"
+                class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
             >
                 Download PDF
             </a>
@@ -286,7 +286,7 @@
 
                     <button
                         type="submit"
-                        class="rounded-lg bg-[#0F2A52] px-5 py-2 text-sm font-semibold text-white hover:bg-[#173b70]"
+                        class="rounded-lg px-5 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover"
                     >
                         Generate Report
                     </button>
@@ -331,7 +331,7 @@
             @if($wageSheets->isNotEmpty())
                 <a
                     href="{{ route('reports.labour-wages.pdf', request()->query()) }}"
-                    class="rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-900"
+                    class="rounded-lg px-4 py-2 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                 >
                     Download PDF
                 </a>

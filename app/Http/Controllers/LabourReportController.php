@@ -137,16 +137,11 @@ $projectSubspaces = ProjectSubspace::where('is_active', true)
     ->orderBy('sequence')
     ->orderBy('name')
     ->get();
-    $labourTypes = LabourType::orderBy('category')
-    ->orderBy('labour_type_name')
-    ->get()
-    ->groupBy('category');
-
     $labourCategories = LabourCategory::where('is_active', true)
     ->orderBy('category_name')
     ->get();
 
-$labourTypes = LabourType::with('category')
+$labourTypes = LabourType::query()
     ->orderBy('labour_type_name')
     ->get();
 

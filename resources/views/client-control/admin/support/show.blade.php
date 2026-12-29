@@ -16,14 +16,14 @@
 @endif
 @if(session('success'))<p>{{ session('success') }}</p>
 @endif<div class="bg-white border rounded p-4 space-y-3"><h2 class="font-bold">Ticket management</h2>
-@if($ticket->expected_resolution_date)<p>Expected resolution: {{ $ticket->expected_resolution_date }} @if(!in_array($ticket->status,['Resolved','Closed']) && $ticket->expected_resolution_date < now()->toDateString()) <strong class="text-red-700">Overdue</strong>
+@if($ticket->expected_resolution_date)<p>Expected resolution: {{ formatDate($ticket->expected_resolution_date) }} @if(!in_array($ticket->status,['Resolved','Closed']) && $ticket->expected_resolution_date < now()->toDateString()) <strong class="text-red-700">Overdue</strong>
 @endif</p> @endif
 @if(auth()->user()->hasPermission('client_control.support.update') && !in_array($ticket->status,['Resolved','Closed']))
 <form method="POST" action="{{ route('client-control.admin.support.tickets.manage',$ticket->id) }}" class="space-y-2">
 @csrf<input type="hidden" name="action" value="update"><label>Subject<input class="w-full border rounded p-2" name="subject" value="{{ $ticket->subject }}" required maxlength="255"></label><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><label>Priority<select class="w-full border rounded p-2" name="priority">
 @foreach(['Normal','High','Urgent'] as $priority)<option
 @selected($ticket->priority===$priority)>{{ $priority }}</option>
-@endforeach</select></label><label>Expected resolution date<input class="w-full border rounded p-2" type="date" name="expected_resolution_date" value="{{ $ticket->expected_resolution_date }}"></label></div><button class="bg-teal-700 text-white rounded px-4 py-2">Save details</button></form> @endif
+@endforeach</select></label><label>Expected resolution date<input class="w-full border rounded p-2" type="date" name="expected_resolution_date" value="{{ $ticket->expected_resolution_date }}"></label></div><button class="rounded px-4 py-2 bg-brand text-white hover:bg-brand-hover">Save details</button></form> @endif
 @php $actions = in_array($ticket->status,['Resolved','Closed']) ? ($ticket->status==='Resolved'?['close'=>['close','Close ticket'],'reopen'=>['reopen','Reopen ticket']]:['reopen'=>['reopen','Reopen ticket']]) : ['progress'=>['update','In Progress'],'await'=>['update','Awaiting Client'],'resolve'=>['resolve','Resolve ticket']];
 @endphp
 @php
@@ -44,7 +44,7 @@
     <label class="block" for="support-status-remarks" id="support-remarks-label">Internal remarks (optional)</label>
     <textarea id="support-status-remarks" class="w-full border rounded p-2" name="remarks" rows="2" maxlength="5000"></textarea>
     <p id="support-remarks-help" class="text-sm text-gray-600">Internal remarks are not visible to the client.</p>
-    <button id="support-status-submit" class="bg-teal-700 text-white rounded px-4 py-2" disabled>Update status</button>
+    <button id="support-status-submit" class="rounded px-4 py-2 bg-brand text-white hover:bg-brand-hover" disabled>Update status</button>
 </form>
 <script>
 (function () {
@@ -82,7 +82,7 @@
 @if(auth()->user()->hasPermission('client_control.support.reply') && !in_array($ticket->status,['Resolved','Closed']))<option value="Public">Reply to client</option>
 @endif
 @if(auth()->user()->hasPermission('client_control.support.internal_notes'))<option value="Internal">Confidential internal note</option>
-@endif</select></label><textarea class="w-full border rounded p-2" name="body" rows="4" required maxlength="20000">{{ old('body') }}</textarea><label>Attachments (optional, up to 5 PDF/JPG/PNG files, 10 MB each)<input type="file" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png"></label><button class="bg-teal-700 text-white rounded px-4 py-2">Save message</button></form></div><h2 class="font-bold">Activity history</h2>
+@endif</select></label><textarea class="w-full border rounded p-2" name="body" rows="4" required maxlength="20000">{{ old('body') }}</textarea><label>Attachments (optional, up to 5 PDF/JPG/PNG files, 10 MB each)<input type="file" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png"></label><button class="rounded px-4 py-2 bg-brand text-white hover:bg-brand-hover">Save message</button></form></div><h2 class="font-bold">Activity history</h2>
 @foreach($events as $e)<div class="border rounded p-3">{{ $e->action }} · {{ $e->created_at }} · ERP user #{{ $e->user_id }}
     @if($e->details)<pre class="whitespace-pre-wrap break-all text-xs">{{ $e->details }}</pre>
 @endif</div>

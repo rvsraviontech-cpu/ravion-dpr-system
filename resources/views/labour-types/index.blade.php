@@ -5,7 +5,7 @@
 <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
 
     <div>
-        <h1 class="text-3xl font-bold">
+        <h1 class="text-2xl font-bold text-gray-900">
             Labour Types
         </h1>
 
@@ -15,7 +15,7 @@
     </div>
 
     <a href="{{ route('labour-types.create') }}"
-       class="mt-4 md:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded">
+       class="mt-4 md:mt-0 px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
 
         + Add Labour Type
 
@@ -141,7 +141,7 @@ class="border rounded w-full p-3">
 <div class="flex items-end gap-2">
 
 <button
-class="bg-blue-600 text-white px-5 py-3 rounded">
+class="px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
 
 Filter
 
@@ -149,7 +149,7 @@ Filter
 
 <a
 href="{{ route('labour-types.index') }}"
-class="bg-gray-500 text-white px-5 py-3 rounded">
+class="px-5 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
 Clear
 
@@ -222,7 +222,7 @@ Actions
 
 <a
 href="{{ route('labour-types.edit',$type) }}"
-class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded">
+class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
 Edit
 
@@ -236,10 +236,9 @@ Edit
 
     <button
         onclick="return confirm('Change labour type status?')"
-        class="px-3 py-2 rounded text-white
+        class="px-3 py-2 rounded
         {{ $type->status
-            ? 'bg-red-600 hover:bg-red-700'
-            : 'bg-green-600 hover:bg-green-700' }}">
+            ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
 
         {{ $type->status ? 'Deactivate' : 'Activate' }}
 

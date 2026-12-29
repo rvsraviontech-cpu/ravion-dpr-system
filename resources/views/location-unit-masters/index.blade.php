@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     Location Unit Masters
 </h1>
 
@@ -59,7 +59,7 @@
 
             <div class="flex items-end">
                 <button type="submit"
-                        class="bg-blue-600 text-white px-4 py-2 rounded w-full">
+                        class="px-4 py-2 rounded w-full bg-brand text-white hover:bg-brand-hover">
                     Add Master
                 </button>
             </div>
@@ -72,7 +72,7 @@
 
 <div class="bg-white rounded shadow overflow-x-auto">
 
-    <table class="w-full text-sm">
+    <table class="table-sticky-actions w-full text-sm">
 
         <thead class="bg-gray-100">
             <tr>
@@ -117,7 +117,7 @@
                     <td class="p-3 flex gap-2">
 
                         <a href="{{ route('location-unit-masters.edit', $unit) }}"
-                           class="bg-yellow-500 text-white px-3 py-1 rounded">
+                           class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Edit
                         </a>
 
@@ -127,7 +127,7 @@
                             @method('PATCH')
 
                             <button type="submit"
-                                    class="{{ $unit->is_active ? 'bg-red-600' : 'bg-green-600' }} text-white px-3 py-1 rounded">
+                                    class="{{ $unit->is_active ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }} px-3 py-1 rounded">
                                 {{ $unit->is_active ? 'Deactivate' : 'Activate' }}
                             </button>
                         </form>

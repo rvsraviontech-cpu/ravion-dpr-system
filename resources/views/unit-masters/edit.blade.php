@@ -6,14 +6,14 @@
 
     <div class="flex justify-between items-center mb-6">
         <div>
-            <h1 class="text-3xl font-bold">Edit Unit</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Edit Unit</h1>
             <p class="text-gray-500 mt-1">
                 Update unit configuration.
             </p>
         </div>
 
         <a href="{{ route('unit-masters.index') }}"
-           class="bg-gray-600 hover:bg-gray-700 text-white px-5 py-3 rounded">
+           class="px-5 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             ← Back
         </a>
     </div>
@@ -101,12 +101,12 @@
 
             <div class="flex gap-3 mt-6">
                 <button type="submit"
-                        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded">
+                        class="px-6 py-3 rounded bg-brand text-white hover:bg-brand-hover">
                     Update Unit
                 </button>
 
                 <a href="{{ route('unit-masters.index') }}"
-                   class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded">
+                   class="px-6 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Cancel
                 </a>
             </div>

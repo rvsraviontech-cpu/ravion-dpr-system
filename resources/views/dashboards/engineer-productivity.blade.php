@@ -2,11 +2,11 @@
 
 @section('content')
 
-<h1 class="text-4xl font-bold mb-8">
+<h1 class="mb-8 text-2xl font-bold text-gray-900">
     Engineer Productivity Dashboard
 </h1>
 
-<div class="bg-white rounded shadow p-6">
+<div class="overflow-x-auto rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
 
     <table class="w-full">
 

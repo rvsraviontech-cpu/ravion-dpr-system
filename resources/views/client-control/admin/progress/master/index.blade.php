@@ -10,7 +10,7 @@
         <form method="POST" action="{{ route('client-control.admin.progress.master.stages.store') }}" class="grid md:grid-cols-4 gap-3">@csrf
             <input name="name" required maxlength="255" placeholder="Stage name" class="rounded-xl border-slate-300 md:col-span-2">
             <input name="suggested_weightage" type="number" step="0.0001" min="0" max="100" required placeholder="Suggested weight %" onwheel="this.blur()" class="rounded-xl border-slate-300">
-            <button class="rounded-xl bg-teal-700 text-white font-semibold px-4 py-3">Add Stage</button>
+            <button class="rounded-xl font-semibold px-4 py-3 bg-brand text-white hover:bg-brand-hover">Add Stage</button>
             <textarea name="description" rows="2" maxlength="5000" placeholder="Description (optional)" class="rounded-xl border-slate-300 md:col-span-4"></textarea>
         </form>
     </section>
@@ -22,7 +22,7 @@
                 <label class="text-xs text-slate-600">Weight %<input name="suggested_weightage" value="{{ $stage->suggested_weightage }}" type="number" step="0.0001" min="0" max="100" onwheel="this.blur()" required class="block w-full rounded-xl border-slate-300 mt-1"></label>
                 <label class="text-xs text-slate-600">Order<input name="sort_order" value="{{ $stage->sort_order }}" type="number" min="0" onwheel="this.blur()" required class="block w-full rounded-xl border-slate-300 mt-1"></label>
                 <label class="md:col-span-2 text-xs text-slate-600">Description<input name="description" value="{{ $stage->description }}" maxlength="5000" class="block w-full rounded-xl border-slate-300 mt-1"></label>
-                <button class="md:col-span-6 justify-self-start bg-slate-900 text-white px-5 py-2 rounded-xl">Save Stage</button>
+                <button class="md:col-span-6 justify-self-start px-5 py-2 rounded-xl bg-brand text-white hover:bg-brand-hover">Save Stage</button>
             </form>
             <div class="border-t pt-4 space-y-3"><h3 class="font-bold text-slate-800">Common Tasks</h3>
                 @forelse($tasks->get($stage->id, collect()) as $task)
@@ -32,7 +32,7 @@
                             <label class="text-xs">Relative weight<input name="suggested_weightage" value="{{ $task->suggested_weightage }}" type="number" min="0.0001" max="10000" step="0.0001" onwheel="this.blur()" required class="block w-full rounded-lg border-slate-300 mt-1"></label>
                             <label class="text-xs">Order<input name="sort_order" value="{{ $task->sort_order }}" type="number" min="0" onwheel="this.blur()" required class="block w-full rounded-lg border-slate-300 mt-1"></label>
                             <label class="text-xs">Description<input name="description" value="{{ $task->description }}" maxlength="5000" class="block w-full rounded-lg border-slate-300 mt-1"></label>
-                            <button class="bg-teal-700 text-white rounded-lg py-2">Save</button>
+                            <button class="rounded-lg py-2 bg-brand text-white hover:bg-brand-hover">Save</button>
                         </form>
                         <form method="POST" action="{{ route('client-control.admin.progress.master.tasks.archive', [$stage->id, $task->id]) }}" onsubmit="return confirm('Archive this common task? Existing projects will not change.')">@csrf @method('PATCH')<button class="text-xs text-rose-700">Archive task</button></form>
                     </div>

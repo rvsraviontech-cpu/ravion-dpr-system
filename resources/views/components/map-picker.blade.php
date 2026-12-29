@@ -63,7 +63,7 @@
         <div class="md:col-span-4 flex flex-wrap gap-2">
             <button type="button"
                     @click="openPicker()"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-semibold">
+                    class="px-4 py-2 rounded-md text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 Pick Location
             </button>
 
@@ -132,7 +132,7 @@
 
                     <button type="button"
                             @click="searchLocation()"
-                            class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm font-semibold">
+                            class="px-5 py-2 rounded-md text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Search
                     </button>
                 </div>
@@ -160,7 +160,7 @@
                     <div class="text-right">
                         <button type="button"
                                 @click="confirmLocation()"
-                                class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-md text-sm font-semibold">
+                                class="px-5 py-2 rounded-md text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                             Use This Location
                         </button>
                     </div>

@@ -68,7 +68,7 @@
             <a href="{{ route('machinery-equipment-allocations.create', [
                     'equipment_id' => $allocation->machinery_equipment_id
                 ]) }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 + New Movement
             </a>
         </div>
@@ -123,7 +123,7 @@
 
                             <button type="submit"
                                     onclick="return confirm('Dispatch this equipment movement?')"
-                                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                                    class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                                 Dispatch
                             </button>
                         </form>
@@ -138,7 +138,7 @@
 
                         <button type="submit"
                                 onclick="return confirm('Confirm receipt of this equipment movement?')"
-                                class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                                class="rounded-lg px-4 py-2 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                             Receive
                         </button>
                     </form>
@@ -177,7 +177,7 @@
                     <div class="mt-3">
                         <button type="submit"
                                 onclick="return confirm('Cancel this equipment movement?')"
-                                class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                                class="rounded-lg px-4 py-2 text-sm font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
                             Confirm Cancellation
                         </button>
                     </div>

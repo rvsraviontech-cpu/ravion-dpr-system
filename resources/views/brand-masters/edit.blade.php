@@ -17,7 +17,7 @@
     <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
         <div>
-            <h1 class="text-3xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Edit Material Brand
             </h1>
 
@@ -27,7 +27,7 @@
         </div>
 
         <a href="{{ route('brand-masters.index') }}"
-           class="inline-flex items-center justify-center rounded-lg bg-gray-600 px-5 py-2.5 font-semibold text-white hover:bg-gray-700">
+           class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Back
         </a>
 
@@ -266,12 +266,12 @@
         <div class="mt-6 flex flex-wrap gap-3">
 
             <button type="submit"
-                    class="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">
+                    class="rounded-lg px-6 py-3 font-semibold bg-brand text-white hover:bg-brand-hover">
                 Update Brand
             </button>
 
             <a href="{{ route('brand-masters.index') }}"
-               class="rounded-lg bg-gray-500 px-6 py-3 font-semibold text-white hover:bg-gray-600">
+               class="rounded-lg px-6 py-3 font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
 
@@ -294,7 +294,7 @@
 
         <div class="overflow-x-auto rounded-lg border border-gray-200">
 
-            <table class="min-w-full text-sm">
+            <table class="table-sticky-actions min-w-full text-sm">
 
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
 
@@ -458,7 +458,7 @@
                                                    placeholder="Mapping remarks">
 
                                             <button type="submit"
-                                                    class="w-full rounded bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                                                    class="w-full rounded px-3 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                                 Update Association
                                             </button>
 
@@ -472,10 +472,9 @@
 
                                             <button type="submit"
                                                     onclick="return confirm('Change this Product association status?')"
-                                                    class="w-full rounded px-3 py-2 text-xs font-semibold text-white
+                                                    class="w-full rounded px-3 py-2 text-xs font-semibold
                                                     {{ $mapping->is_active
-                                                        ? 'bg-red-600 hover:bg-red-700'
-                                                        : 'bg-green-600 hover:bg-green-700' }}">
+                                                        ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
 
                                                 {{ $mapping->is_active
                                                     ? 'Deactivate Association'
@@ -617,7 +616,7 @@
                         <div class="md:col-span-12">
 
                             <button type="submit"
-                                    class="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700">
+                                    class="rounded-lg px-5 py-2.5 font-semibold bg-brand text-white hover:bg-brand-hover">
                                 + Associate Product
                             </button>
 

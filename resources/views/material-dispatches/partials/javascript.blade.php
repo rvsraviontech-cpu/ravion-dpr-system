@@ -361,7 +361,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ${requirement.items.length} Available Item(s)
                     </span>
                     <button type="button"
-                            class="add-all-requirement rounded-lg bg-[#10212F] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                            class="add-all-requirement rounded-lg px-3 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                         Add All Pending
                     </button>
                 </div>

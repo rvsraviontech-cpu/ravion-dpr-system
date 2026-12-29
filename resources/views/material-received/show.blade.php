@@ -35,7 +35,7 @@
 
         <div>
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+                <h1 class="text-2xl font-bold text-gray-900">
                     Material Receipt {{ $materialReceived->receipt_number ?: '#' . $materialReceived->id }}
                 </h1>
 
@@ -53,7 +53,7 @@
 
             @if($materialReceived->status === 'Draft')
                 <a href="{{ route('material-received.edit', $materialReceived) }}"
-                   class="inline-flex items-center justify-center rounded-lg bg-yellow-500 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-yellow-600 sm:py-2.5">
+                   class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Edit
                 </a>
 
@@ -64,7 +64,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Submit this material receipt for approval?')"
-                            class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700 sm:py-2.5">
+                            class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                         Submit
                     </button>
                 </form>
@@ -95,7 +95,7 @@
 
         <button type="submit"
                 onclick="return confirm('Approve this material receipt?')"
-                class="inline-flex items-center justify-center rounded-lg bg-green-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-green-700 sm:py-2.5">
+                class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 bg-green-700 text-white hover:bg-green-800">
             Approve
         </button>
 
@@ -114,7 +114,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Confirm that Accounts has verified this supplier bill?')"
-                            class="inline-flex items-center justify-center rounded-lg bg-purple-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-purple-700 sm:py-2.5">
+                            class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                         Verify Bill
                     </button>
                 </form>
@@ -122,12 +122,12 @@
 
             <button type="button"
                     onclick="window.print()"
-                    class="inline-flex items-center justify-center rounded-lg bg-slate-700 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-slate-800 sm:py-2.5">
+                    class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Print
             </button>
 
             <a href="{{ route('material-received.index') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-gray-700 sm:py-2.5">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back
             </a>
         </div>
@@ -182,7 +182,7 @@
                         Received Date
                     </dt>
                     <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->received_date?->format('d/m/Y') ?? '-' }}
+                        {{ $materialReceived->received_date?->format('d M Y') ?? '-' }}
                     </dd>
                 </div>
 
@@ -350,7 +350,7 @@
 
                             @if($materialReceived->submitted_at)
                                 <br>
-                                {{ $materialReceived->submitted_at->format('d/m/Y h:i A') }}
+                                {{ $materialReceived->submitted_at->format('d M Y, h:i A') }}
                             @endif
                         </div>
                     @endif
@@ -373,7 +373,7 @@
 
                             @if($materialReceived->approved_at)
                                 <br>
-                                {{ $materialReceived->approved_at->format('d/m/Y h:i A') }}
+                                {{ $materialReceived->approved_at->format('d M Y, h:i A') }}
                             @endif
                         </div>
                     @endif
@@ -396,7 +396,7 @@
 
                             @if($materialReceived->accountant_verified_at)
                                 <br>
-                                {{ $materialReceived->accountant_verified_at->format('d/m/Y h:i A') }}
+                                {{ $materialReceived->accountant_verified_at->format('d M Y, h:i A') }}
                             @endif
                         </div>
                     @endif
@@ -408,21 +408,21 @@
                         <div class="flex justify-between gap-4">
                             <dt class="text-gray-500">Submitted At</dt>
                             <dd class="text-right text-gray-800">
-                                {{ $materialReceived->submitted_at?->format('d/m/Y h:i A') ?? '-' }}
+                                {{ $materialReceived->submitted_at?->format('d M Y, h:i A') ?? '-' }}
                             </dd>
                         </div>
 
                         <div class="flex justify-between gap-4">
                             <dt class="text-gray-500">PMO Approved At</dt>
                             <dd class="text-right text-gray-800">
-                                {{ $materialReceived->approved_at?->format('d/m/Y h:i A') ?? '-' }}
+                                {{ $materialReceived->approved_at?->format('d M Y, h:i A') ?? '-' }}
                             </dd>
                         </div>
 
                         <div class="flex justify-between gap-4">
                             <dt class="text-gray-500">Accounts Verified At</dt>
                             <dd class="text-right text-gray-800">
-                                {{ $materialReceived->accountant_verified_at?->format('d/m/Y h:i A') ?? '-' }}
+                                {{ $materialReceived->accountant_verified_at?->format('d M Y, h:i A') ?? '-' }}
                             </dd>
                         </div>
 
@@ -847,7 +847,7 @@
                                     </dt>
 
                                     <dd class="mt-1 text-gray-800">
-                                        {{ $photo->created_at?->format('d/m/Y h:i A') ?? '-' }}
+                                        {{ $photo->created_at?->format('d M Y, h:i A') ?? '-' }}
                                     </dd>
                                 </div>
 
@@ -877,7 +877,7 @@
                                 <a href="{{ $photo->file_url }}"
                                    target="_blank"
                                    rel="noopener noreferrer"
-                                   class="inline-flex w-full items-center justify-center rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+                                   class="inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                     Open Full Image
                                 </a>
                             </div>
@@ -913,14 +913,14 @@
             <div>
                 <dt class="text-gray-500">Created At</dt>
                 <dd class="mt-1 font-medium text-gray-800">
-                    {{ $materialReceived->created_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $materialReceived->created_at?->format('d M Y, h:i A') ?? '-' }}
                 </dd>
             </div>
 
             <div>
                 <dt class="text-gray-500">Last Updated</dt>
                 <dd class="mt-1 font-medium text-gray-800">
-                    {{ $materialReceived->updated_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $materialReceived->updated_at?->format('d M Y, h:i A') ?? '-' }}
                 </dd>
             </div>
 
@@ -959,7 +959,7 @@
 
             <button type="button"
                     onclick="closeMaterialPhotoModal()"
-                    class="rounded-lg bg-gray-700 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800">
+                    class="rounded-lg px-4 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Close
             </button>
         </div>

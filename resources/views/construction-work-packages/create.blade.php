@@ -30,7 +30,7 @@
                 </a>
 
                 <div>
-                    <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+                    <h1 class="tracking-tight text-2xl font-bold text-gray-900">
                         Add Construction Work Package
                     </h1>
 

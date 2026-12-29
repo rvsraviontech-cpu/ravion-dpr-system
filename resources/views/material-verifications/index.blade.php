@@ -4,7 +4,7 @@
 
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">Material Verification</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Material Verification</h1>
         <p class="text-gray-500 mt-1">
             PMO verification queue for received materials.
         </p>
@@ -20,7 +20,7 @@
 <div class="bg-white rounded shadow overflow-hidden">
     <div class="overflow-x-auto">
 
-        <table class="min-w-full text-sm">
+        <table class="table-sticky-actions min-w-full text-sm">
             <thead class="bg-gray-100 text-gray-700 uppercase text-xs">
                 <tr>
                     <th class="p-3 text-left">#</th>
@@ -41,7 +41,7 @@
 
                 <tr class="hover:bg-gray-50">
                     <td class="p-3">{{ $materialReceiveds->firstItem() + $index }}</td>
-                    <td class="p-3">{{ $entry->received_date ?? '-' }}</td>
+                    <td class="p-3">{{ formatDate($entry->received_date) }}</td>
                     <td class="p-3">{{ $entry->project?->project_name ?? '-' }}</td>
                     <td class="p-3">{{ $entry->block?->name ?? '-' }}</td>
                     <td class="p-3">{{ $entry->material?->material_name ?? $entry->material_name ?? '-' }}</td>
@@ -64,7 +64,7 @@
 
                     <td class="p-3">
                         <a href="{{ route('material-verifications.show', $entry) }}"
-                           class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">
+                           class="px-3 py-1 rounded bg-brand text-white hover:bg-brand-hover">
                             Verify
                         </a>
                     </td>

@@ -29,7 +29,7 @@
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+                <h1 class="text-2xl font-bold text-gray-900">
                     Tomorrow Plan Details
                 </h1>
 
@@ -50,13 +50,13 @@
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             @if($tomorrowPlan->status === 'Draft')
                 <a href="{{ route('tomorrow-plans.edit', $tomorrowPlan) }}"
-                   class="inline-flex items-center justify-center rounded-lg bg-yellow-500 px-4 py-3 text-sm font-semibold text-white hover:bg-yellow-600 sm:py-2.5">
+                   class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Edit
                 </a>
             @endif
 
             <a href="{{ route('tomorrow-plans.index') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-600 px-4 py-3 text-sm font-semibold text-white hover:bg-gray-700 sm:py-2.5">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back
             </a>
         </div>
@@ -78,7 +78,7 @@
 
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Planned Date</dt>
-                    <dd class="mt-1 text-gray-800">{{ $tomorrowPlan->planned_date ?? '-' }}</dd>
+                    <dd class="mt-1 text-gray-800">{{ formatDate($tomorrowPlan->planned_date) }}</dd>
                 </div>
 
                 <div>
