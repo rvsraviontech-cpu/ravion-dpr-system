@@ -21,7 +21,7 @@
             <p class="text-slate-500 mt-1">Manage formal client approvals, clarifications and responses.</p>
         </div>
         @if(auth()->user()?->hasPermission('client_control.decisions.create'))
-            <a href="{{ route('client-control.admin.decisions.create') }}" class="rounded-xl bg-[#0F2A52] text-white px-5 py-3 font-semibold">+ New decision</a>
+            <a href="{{ route('client-control.admin.decisions.create') }}" class="rounded-xl px-5 py-3 font-semibold bg-brand text-white hover:bg-brand-hover">+ New decision</a>
         @endif
     </div>
 
@@ -67,7 +67,7 @@
                 </select>
             </div>
             <div class="flex items-end gap-2">
-                <button type="submit" class="flex-1 rounded-xl bg-teal-700 text-white font-semibold px-4 py-2.5">Apply filters</button>
+                <button type="submit" class="flex-1 rounded-xl font-semibold px-4 py-2.5 bg-brand text-white hover:bg-brand-hover">Apply filters</button>
                 <a href="{{ route('client-control.admin.decisions.index') }}" class="rounded-xl border border-slate-300 text-slate-700 px-4 py-2.5 font-semibold">Reset</a>
             </div>
         </form>
@@ -80,7 +80,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-        <table class="min-w-full text-sm">
+        <table class="table-sticky-actions min-w-full text-sm">
             <thead class="bg-slate-50 text-slate-600">
                 <tr>
                     <th class="p-4 text-left">Reference / Subject</th>

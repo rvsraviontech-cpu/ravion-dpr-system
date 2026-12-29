@@ -5,7 +5,7 @@
 <div class="flex justify-between items-center mb-6">
 
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">
+        <h1 class="text-2xl font-bold text-gray-900">
             Labour Report Details
         </h1>
 
@@ -15,7 +15,7 @@
     </div>
 
     <a href="{{ route('labour-reports.index') }}"
-       class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
+       class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
         Back
     </a>
 
@@ -40,7 +40,7 @@
         <p class="text-gray-500 text-sm">Date</p>
 
         <p class="text-xl font-bold mt-2">
-            {{ $labourReport->entry_date }}
+            {{ formatDate($labourReport->entry_date) }}
         </p>
     </div>
 

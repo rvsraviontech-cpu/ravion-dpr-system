@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     Labour Reports
 </h1>
 
@@ -119,12 +119,12 @@
 
         <div class="flex items-end gap-2">
             <button type="submit"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                    class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
                 Filter
             </button>
 
             <a href="{{ route('labour-reports.index') }}"
-               class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">
+               class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Clear
             </a>
         </div>
@@ -134,13 +134,13 @@
 </div>
 
 <a href="{{ route('labour-reports.create') }}"
-   class="bg-blue-600 text-white px-4 py-2 rounded inline-block mb-4">
+   class="px-4 py-2 rounded inline-block mb-4 bg-brand text-white hover:bg-brand-hover">
     Add Labour Report
 </a>
 
 <div class="bg-white rounded shadow overflow-x-auto">
 
-    <table class="w-full text-sm">
+    <table class="table-sticky-actions w-full text-sm">
         <thead class="bg-gray-100">
             <tr>
                 <th class="p-3 text-left">#</th>
@@ -168,7 +168,7 @@
                     </td>
 
                     <td class="p-3">
-                        {{ $report->entry_date }}
+                        {{ formatDate($report->entry_date) }}
                     </td>
 
                     <td class="p-3">
@@ -219,7 +219,7 @@
     <div class="flex gap-2">
 
     <a href="{{ route('labour-reports.show', $report) }}"
-   class="bg-gray-700 hover:bg-gray-800 text-white px-3 py-1 rounded">
+   class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
     View
 </a>
 
@@ -227,7 +227,7 @@
         @if($report->status === 'Draft')
 
             <a href="{{ route('labour-reports.edit', $report) }}"
-               class="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded">
+               class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Edit
             </a>
 
@@ -237,7 +237,7 @@
                 @method('PATCH')
 
                 <button type="submit"
-                        class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded">
+                        class="px-3 py-1 rounded bg-brand text-white hover:bg-brand-hover">
                     Submit
                 </button>
             </form>
@@ -253,7 +253,7 @@
                     @method('PATCH')
 
                     <button type="submit"
-                            class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">
+                            class="px-3 py-1 rounded bg-green-700 text-white hover:bg-green-800">
                         Approve
                     </button>
                 </form>

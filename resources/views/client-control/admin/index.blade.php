@@ -45,7 +45,7 @@
                 <input id="client-password" name="password" type="password" required autocomplete="new-password" placeholder="12+ strong characters" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100">
             </div>
             <div class="flex items-end">
-                <button type="submit" class="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Create Pending Client</button>
+                <button type="submit" class="w-full rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Create Pending Client</button>
             </div>
         </form>
     </section>
@@ -69,11 +69,11 @@
                             <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $client->status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">{{ $client->status }}</span>
                             @if($client->status !== 'Active')
                                 <form method="POST" action="{{ route('client-control.admin.activate', $client) }}">@csrf
-                                    <button type="submit" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">Activate</button>
+                                    <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">Activate</button>
                                 </form>
                             @else
                                 <form method="POST" action="{{ route('client-control.admin.deactivate', $client) }}">@csrf
-                                    <button type="submit" class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900">Deactivate</button>
+                                    <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Deactivate</button>
                                 </form>
                             @endif
                         </div>
@@ -92,7 +92,7 @@
                                         <input name="email" type="email" required maxlength="255" value="{{ $client->email }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
                                     <div><label class="mb-1 block text-xs font-semibold text-slate-600">Mobile</label>
                                         <input name="mobile" maxlength="30" value="{{ $client->mobile }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
-                                    <button type="submit" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save Client Details</button>
+                                    <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Save Client Details</button>
                                 </form>
                             </details>
                             <details class="rounded-xl border border-slate-200 bg-white p-4">
@@ -104,7 +104,7 @@
                                         <input name="password" type="password" required minlength="12" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
                                     <div><label class="mb-1 block text-xs font-semibold text-slate-600">Confirm temporary password *</label>
                                         <input name="password_confirmation" type="password" required minlength="12" autocomplete="new-password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
-                                    <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Set Temporary Password</button>
+                                    <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Set Temporary Password</button>
                                 </form>
                             </details>
                         </div>
@@ -137,7 +137,7 @@
                                 <input type="datetime-local" name="expires_at" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
                             </div>
                             <div class="flex items-end">
-                                <button type="submit" class="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800">Create Pending Grant</button>
+                                <button type="submit" class="w-full rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Create Pending Grant</button>
                             </div>
                         </form>
 
@@ -154,7 +154,7 @@
                                     <div class="mt-3 flex flex-wrap items-end gap-3">
                                         @if($grant->status === 'Pending')
                                             <form method="POST" action="{{ route('client-control.admin.approve', $grant) }}">@csrf
-                                                <button type="submit" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">Approve Grant</button>
+                                                <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">Approve Grant</button>
                                             </form>
                                         @endif
                                         @if(!$grant->revoked_at)

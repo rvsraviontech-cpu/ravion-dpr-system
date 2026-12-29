@@ -41,7 +41,7 @@
 
                 <div class="flex flex-wrap items-center gap-2">
 
-                    <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+                    <h1 class="tracking-tight text-2xl font-bold text-gray-900">
                         {{ $constructionWorkPackage->name }}
                     </h1>
 
@@ -95,7 +95,7 @@
 
                 <a
                     href="{{ route('construction-work-packages.edit', $constructionWorkPackage) }}"
-                    class="inline-flex items-center justify-center rounded-lg bg-[#10212F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1a3448]"
+                    class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                 >
                     Edit
                 </a>
@@ -371,7 +371,7 @@
 
                 <div class="overflow-x-auto">
 
-                    <table class="min-w-full text-sm">
+                    <table class="table-sticky-actions min-w-full text-sm">
 
                         <thead class="border-b border-gray-200 bg-white text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                             <tr>

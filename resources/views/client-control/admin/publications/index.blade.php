@@ -10,7 +10,7 @@
   @if($errors->any())<div class="p-4 mb-4 rounded-xl border border-red-200 bg-red-50 text-red-900">{{ $errors->first() }}</div>@endif
   <div class="rounded-xl p-4 mb-5 text-sm border" style="background:#eef8fa;border-color:#d8e9ef;color:#45687a"><strong>Release safeguard:</strong> New publication preparation, approval and publishing remain disabled until verified ERP source adapters and departmental signoffs are implemented. Existing withdrawal actions remain available to authorised users.</div>
   <div class="overflow-x-auto bg-white rounded-2xl shadow-sm border border-gray-200">
-    <table class="w-full text-sm text-left" style="min-width:950px">
+    <table class="table-sticky-actions w-full text-sm text-left" style="min-width:950px">
       <thead style="background:#f4f7fb;color:#516c80"><tr><th class="p-4">Project</th><th class="p-4">Source</th><th class="p-4">Revision</th><th class="p-4">Visibility</th><th class="p-4">Approval</th><th class="p-4">Withdrawal</th><th class="p-4">Published</th><th class="p-4">Action</th></tr></thead>
       <tbody>
         @forelse($publications as $publication)

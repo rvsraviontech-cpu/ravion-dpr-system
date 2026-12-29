@@ -6,7 +6,7 @@
       <h1 class="text-2xl font-bold text-slate-900">Client Progress Reports</h1>
       <p class="text-slate-500">Internal drafts only · Nothing on this screen is client-visible</p>
     </div>
-    <a class="rounded-xl bg-teal-700 hover:bg-teal-800 text-white px-5 py-3 font-semibold" href="{{ route('client-control.admin.reports.create') }}">Create weekly report</a>
+    <a class="rounded-xl px-5 py-3 font-semibold bg-brand text-white hover:bg-brand-hover" href="{{ route('client-control.admin.reports.create') }}">Create weekly report</a>
   </div>
   @if(session('success'))
     <div role="status" class="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
@@ -15,7 +15,7 @@
     </div>
   @endif
   <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-    <table class="w-full text-sm">
+    <table class="table-sticky-actions w-full text-sm">
       <thead class="bg-slate-900 text-white"><tr>
         <th scope="col" class="p-4 text-left">Report</th><th scope="col" class="p-4 text-left">Project</th><th scope="col" class="p-4 text-left">Week</th><th scope="col" class="p-4 text-left">Status</th><th scope="col" class="p-4 text-left">Action</th>
       </tr></thead>

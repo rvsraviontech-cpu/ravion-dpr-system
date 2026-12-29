@@ -21,7 +21,7 @@
     <div class="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">Weekly Labour Payment Register</h1>
+                <h1 class="text-2xl font-bold text-gray-900">Weekly Labour Payment Register</h1>
                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">
                     {{ ucfirst($register->status) }}
                 </span>
@@ -46,21 +46,21 @@
             @if(in_array($register->status, ['calculated', 'rejected'], true) && auth()->user()->hasPermission('weekly_labour_payments.submit'))
                 <form method="POST" action="{{ route('weekly-labour-payments.submit', $register) }}">
                     @csrf
-                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Submit</button>
+                    <button type="submit" class="rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Submit</button>
                 </form>
             @endif
 
             @if($register->status === 'submitted' && auth()->user()->hasPermission('weekly_labour_payments.approve'))
                 <form method="POST" action="{{ route('weekly-labour-payments.approve', $register) }}">
                     @csrf
-                    <button type="submit" class="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white">Approve</button>
+                    <button type="submit" class="rounded-lg px-4 py-2.5 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">Approve</button>
                 </form>
             @endif
 
             @if($register->details->isNotEmpty() && auth()->user()->hasPermission('weekly_labour_payments.export'))
     <a
         href="{{ route('weekly-labour-payments.export-pdf', $register) }}"
-        class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-900"
+        class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
     >
         Download PDF
     </a>
@@ -126,7 +126,7 @@
                     </div>
 
                     @if($canAdjust)
-                        <button type="submit" class="rounded-lg bg-[#0F2A52] px-4 py-2 text-sm font-semibold text-white">
+                        <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                             Save Adjustments
                         </button>
                     @endif
@@ -263,7 +263,7 @@
                                class="w-full rounded-lg border border-red-300 px-3 py-2 text-sm"
                                placeholder="Reason for rejection">
                     </div>
-                    <button type="submit" class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white">Reject</button>
+                    <button type="submit" class="rounded-lg px-4 py-2.5 text-sm font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">Reject</button>
                 </div>
             </form>
         </div>
@@ -298,7 +298,7 @@
                            placeholder="Optional">
                 </div>
                 <div class="flex items-end">
-                    <button type="submit" class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white">Mark Paid</button>
+                    <button type="submit" class="w-full rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Mark Paid</button>
                 </div>
             </form>
         </div>

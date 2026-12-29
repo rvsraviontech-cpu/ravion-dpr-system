@@ -246,7 +246,7 @@
 
                 @if($weeklyWageSheet->generated_at)
                     <p class="mt-1 text-xs text-gray-500">
-                        {{ $weeklyWageSheet->generated_at->format('d M Y h:i A') }}
+                        {{ $weeklyWageSheet->generated_at->format('d M Y, h:i A') }}
                     </p>
                 @endif
             </div>
@@ -262,7 +262,7 @@
 
                 @if($weeklyWageSheet->submitted_at)
                     <p class="mt-1 text-xs text-gray-500">
-                        {{ $weeklyWageSheet->submitted_at->format('d M Y h:i A') }}
+                        {{ $weeklyWageSheet->submitted_at->format('d M Y, h:i A') }}
                     </p>
                 @endif
             </div>
@@ -278,7 +278,7 @@
 
                 @if($weeklyWageSheet->approved_at)
                     <p class="mt-1 text-xs text-gray-500">
-                        {{ $weeklyWageSheet->approved_at->format('d M Y h:i A') }}
+                        {{ $weeklyWageSheet->approved_at->format('d M Y, h:i A') }}
                     </p>
                 @endif
             </div>
@@ -829,7 +829,7 @@
 
             @if($weeklyWageSheet->charges->isNotEmpty())
                 <div class="mt-5 overflow-x-auto">
-                    <table class="w-full min-w-[700px] divide-y divide-gray-200">
+                    <table class="table-sticky-actions w-full min-w-[700px] divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-600">

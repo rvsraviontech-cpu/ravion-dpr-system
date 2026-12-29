@@ -1,17 +1,139 @@
+@font-face {
+    font-family: 'Inter Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+        U+2215, U+FEFF, U+FFFD;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-/* RAVION ERP — Hide numeric input increment/decrement controls */
 
-/* Chrome, Edge, Safari and other WebKit-based browsers */
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
+/* Elements Alpine has not initialised yet stay hidden instead of flashing. */
+[x-cloak] {
+    display: none !important;
+}
+
+@layer base {
+    body {
+        @apply font-sans text-gray-800 antialiased;
+    }
+
+    /* Keyboard users can always see where they are. */
+    :is(a, button, summary, [tabindex]):focus-visible {
+        @apply outline outline-2 outline-offset-2 outline-accent;
+    }
+
+    /* The forms plugin draws grey-500 borders; fields without a border colour get the shared one. */
+    [type='text'], input:where(:not([type])), [type='email'], [type='password'], [type='number'], [type='date'],
+    [type='time'], [type='month'], [type='search'], [type='tel'], [type='url'], [multiple], textarea, select {
+        @apply border-gray-300;
+    }
+
+    /* Figures line up in registers. */
+    table {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+@layer components {
+    /* Buttons: one primary action per area, everything else secondary. */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent
+               px-4 py-2 text-sm font-semibold shadow-sm transition-colors
+               disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply bg-brand text-white hover:bg-brand-hover;
+    }
+
+    .btn-secondary {
+        @apply border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+    }
+
+    .btn-success {
+        @apply bg-green-700 text-white hover:bg-green-800;
+    }
+
+    .btn-danger {
+        @apply border-red-200 bg-white text-red-700 hover:bg-red-50;
+    }
+}
+
+/* The Actions column stays in view while a wide register scrolls sideways. */
+@media (min-width: 1024px) {
+    .table-sticky-actions > thead > tr > th:last-child,
+    .table-sticky-actions > tbody > tr > td:last-child:not([colspan]) {
+        @apply sticky right-0;
+        box-shadow: inset 1px 0 0 theme('colors.gray.200');
+    }
+
+    .table-sticky-actions > thead > tr > th:last-child {
+        @apply z-10 bg-gray-100;
+    }
+
+    .table-sticky-actions > tbody > tr > td:last-child:not([colspan]) {
+        @apply bg-white;
+    }
+}
+
+/* Desktop frame. The class is set on <html> before first paint. */
+@media (min-width: 1024px) {
+    .app-shell {
+        margin-left: 272px;
+    }
+
+    .sidebar-collapsed .app-shell {
+        margin-left: 0;
+    }
+
+    .sidebar-collapsed .app-sidebar {
+        display: none;
+    }
+}
+
+/* iPhones zoom the page when a focused field is smaller than 16px. */
+@media (max-width: 1023px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Numeric fields: no increment and decrement controls. */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
 
-/* Firefox */
-input[type="number"] {
+input[type='number'] {
     -moz-appearance: textfield;
     appearance: textfield;
+}
+
+@media print {
+    .app-sidebar,
+    .app-topbar {
+        display: none !important;
+    }
+
+    .app-shell {
+        margin-left: 0 !important;
+    }
 }

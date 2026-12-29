@@ -19,7 +19,7 @@ class PlanVsActualController extends Controller
             'project',
             'block',
             'floor',
-            'unit',
+            'projectUnit',
             'room',
             'subspace',
             'activity',

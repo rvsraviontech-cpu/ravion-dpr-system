@@ -6,7 +6,7 @@
 <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">
+        <h1 class="text-2xl font-bold text-gray-900">
             Add Brand Segment
         </h1>
 
@@ -196,7 +196,7 @@
                 </a>
 
                 <button type="submit"
-                        class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                        class="rounded-lg px-5 py-2 text-sm font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
                     Save Brand Segment
                 </button>
 

@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     Project Progress Dashboard
 </h1>
 
@@ -234,6 +234,8 @@
     </table>
 
 </div>
+
+@vite('resources/js/charts.js')
 
 <script>
 

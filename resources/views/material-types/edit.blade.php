@@ -68,7 +68,7 @@
             </div>
         </section>
         <div class="mb-5 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">Variants, specifications, grades and brands will be managed in the next phase. This form currently updates product details and optionally adds a Bible classification only.</div>
-        <div class="flex flex-wrap gap-3"><button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Update Product</button><a href="{{ route('material-types.index') }}" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700">Cancel</a></div>
+        <div class="flex flex-wrap gap-3"><button type="submit" class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Update Product</button><a href="{{ route('material-types.index') }}" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700">Cancel</a></div>
     </form>
 </div>
 <script>

@@ -6,7 +6,7 @@
 
     <div class="flex justify-between items-center mb-6">
         <div>
-            <h1 class="text-3xl font-bold">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Edit Labour Type
             </h1>
 
@@ -16,7 +16,7 @@
         </div>
 
         <a href="{{ route('labour-types.index') }}"
-           class="bg-gray-600 hover:bg-gray-700 text-white px-5 py-3 rounded">
+           class="px-5 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             ← Back
         </a>
     </div>
@@ -76,12 +76,12 @@
 
             <div class="flex gap-3">
                 <button type="submit"
-                        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg">
+                        class="px-6 py-3 rounded-lg bg-brand text-white hover:bg-brand-hover">
                     Update Labour Type
                 </button>
 
                 <a href="{{ route('labour-types.index') }}"
-                   class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg">
+                   class="px-6 py-3 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Cancel
                 </a>
             </div>

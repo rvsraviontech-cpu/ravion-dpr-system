@@ -33,13 +33,13 @@
     >
         @if($show)
             <a href="{{ $show }}" class="block px-4 py-2.5 text-sm hover:bg-gray-50">
-                👁 View
+                View
             </a>
         @endif
 
         @if($edit)
             <a href="{{ $edit }}" class="block px-4 py-2.5 text-sm hover:bg-gray-50">
-                ✏ Edit
+                Edit
             </a>
         @endif
 
@@ -53,7 +53,7 @@
                     onclick="return confirm('Change status?')"
                     class="block w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50"
                 >
-                    {{ $active ? '🚫 Deactivate' : '✅ Activate' }}
+                    {{ $active ? 'Deactivate' : 'Activate' }}
                 </button>
             </form>
         @endif

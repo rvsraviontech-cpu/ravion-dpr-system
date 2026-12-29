@@ -43,7 +43,7 @@
     <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-2xl font-bold text-gray-800">
+                <h1 class="text-2xl font-bold text-gray-900">
                     Material Requirement MR-{{ str_pad($materialRequirement->id, 4, '0', STR_PAD_LEFT) }}
                 </h1>
 
@@ -64,7 +64,7 @@
         <div class="flex flex-wrap gap-2">
             @if($materialRequirement->status === 'Draft' && $canEdit)
                 <a href="{{ route('material-requirements.edit', $materialRequirement) }}"
-                   class="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-600">
+                   class="rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Edit
                 </a>
             @endif
@@ -77,7 +77,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Submit this material requirement for approval?')"
-                            class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                            class="rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Submit
                     </button>
                 </form>
@@ -91,14 +91,14 @@
 
                     <button type="submit"
                             onclick="return confirm('Approve this material requirement?')"
-                            class="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700">
+                            class="rounded-lg px-4 py-2.5 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                         Approve
                     </button>
                 </form>
             @endif
 
             <a href="{{ route('material-requirements.pdf', $materialRequirement) }}"
-               class="rounded-lg bg-[#10212F] px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+               class="rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Download PDF
             </a>
 
@@ -140,7 +140,7 @@
             <div>
                 <div class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Required Date</div>
                 <div class="mt-1 text-gray-800">
-                    {{ $materialRequirement->required_date?->format('d/m/Y') ?? '-' }}
+                    {{ $materialRequirement->required_date?->format('d M Y') ?? '-' }}
                 </div>
             </div>
 
@@ -245,21 +245,21 @@
             <div>
                 <div class="text-xs text-gray-500">Created At</div>
                 <div class="mt-1 font-medium text-gray-800">
-                    {{ $materialRequirement->created_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $materialRequirement->created_at?->format('d M Y, h:i A') ?? '-' }}
                 </div>
             </div>
 
             <div>
                 <div class="text-xs text-gray-500">Updated At</div>
                 <div class="mt-1 font-medium text-gray-800">
-                    {{ $materialRequirement->updated_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $materialRequirement->updated_at?->format('d M Y, h:i A') ?? '-' }}
                 </div>
             </div>
 
             <div>
                 <div class="text-xs text-gray-500">Approved At</div>
                 <div class="mt-1 font-medium text-gray-800">
-                    {{ $materialRequirement->approved_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $materialRequirement->approved_at?->format('d M Y, h:i A') ?? '-' }}
                 </div>
             </div>
 

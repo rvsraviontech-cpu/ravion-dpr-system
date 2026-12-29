@@ -23,7 +23,7 @@
     {{-- Page Header --}}
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Daily Work Execution
             </h1>
 
@@ -33,7 +33,7 @@
         </div>
 
         <a href="{{ route('work-done.create') }}"
-           class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto sm:py-2.5">
+           class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
             + Add Work Execution
         </a>
     </div>
@@ -236,12 +236,12 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto sm:py-2.5">
+                        class="w-full rounded-lg px-5 py-3 text-sm font-semibold sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ route('work-done.index') }}"
-                   class="w-full rounded-lg bg-gray-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
+                   class="w-full rounded-lg px-5 py-3 text-center text-sm font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -346,12 +346,12 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ route('work-done.index') }}"
-                   class="rounded-lg bg-gray-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700">
+                   class="rounded-lg px-5 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -547,7 +547,7 @@
                     <div class="mt-4 grid grid-cols-2 gap-2">
                         <a
                             href="{{ route('work-done.show', $header) }}"
-                            class="rounded-xl bg-[#0F2A52] px-4 py-3 text-center text-sm font-semibold text-white"
+                            class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                         >
                             View
                         </a>
@@ -555,7 +555,7 @@
                         @if($canEditHeader)
                             <a
                                 href="{{ route('work-done.edit', $header) }}"
-                                class="rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-semibold text-white"
+                                class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                             >
                                 Edit
                             </a>
@@ -606,7 +606,7 @@
 
                 <a
                     href="{{ route('work-done.create') }}"
-                    class="mt-4 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white"
+                    class="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover"
                 >
                     + Add Work Execution
                 </a>
@@ -629,7 +629,7 @@
             </div>
             <span class="shrink-0 text-xs text-gray-500">{{ $workDoneHeaders->firstItem() ?? 0 }}–{{ $workDoneHeaders->lastItem() ?? 0 }} of {{ $workDoneHeaders->total() }}</span>
         </div>
-        <table class="w-full table-fixed text-xs xl:text-sm">
+        <table class="table-sticky-actions w-full table-fixed text-xs xl:text-sm">
             <thead class="bg-gray-50 text-[11px] font-semibold uppercase text-gray-600">
                 <tr>
                     <th class="w-[5%] px-2 py-3 text-center">#</th>
@@ -652,7 +652,7 @@
                     @endphp
                     <tr class="align-middle hover:bg-blue-50/40">
                         <td class="px-2 py-3 text-center text-gray-500">{{ ($workDoneHeaders->firstItem() ?? 1) + $index }}</td>
-                        <td class="whitespace-nowrap px-2 py-3 font-medium text-gray-800">{{ $header->work_date?->format('d/m/Y') ?? '-' }}</td>
+                        <td class="whitespace-nowrap px-2 py-3 font-medium text-gray-800">{{ $header->work_date?->format('d M Y') ?? '-' }}</td>
                         <td class="min-w-0 px-2 py-3"><div class="truncate font-semibold text-gray-800" title="{{ $header->project?->project_name ?? '-' }}">{{ $header->project?->project_name ?? '-' }}</div></td>
                         <td class="min-w-0 px-2 py-3"><div class="truncate text-gray-700" title="{{ $header->engineer?->name ?? '-' }}">{{ $header->engineer?->name ?? '-' }}</div></td>
                         <td class="px-2 py-3 text-center"><span class="inline-flex min-w-7 justify-center rounded-full bg-blue-100 px-2 py-1 font-semibold text-blue-800">{{ $activityCount }}</span></td>
@@ -670,7 +670,7 @@
                         <td class="px-2 py-3 text-center"><span class="rounded bg-slate-100 px-1.5 py-1 text-[11px] font-medium text-slate-700">{{ $header->status ?: 'Draft' }}</span></td>
                         <td class="px-2 py-3">
                             <div class="flex items-center justify-center gap-1">
-                                <a href="{{ route('work-done.show', $header) }}" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#0F2A52] text-white hover:bg-slate-700" title="View work execution" aria-label="View work execution"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></a>
+                                <a href="{{ route('work-done.show', $header) }}" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50" title="View work execution" aria-label="View work execution"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></a>
                                 @if($canEditHeader)
                                     <a href="{{ route('work-done.edit', $header) }}" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100" title="Edit work execution" aria-label="Edit work execution"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></a>
                                 @endif

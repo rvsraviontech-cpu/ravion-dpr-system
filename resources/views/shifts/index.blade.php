@@ -94,7 +94,7 @@
 
     <div class="w-full overflow-x-auto">
 
-        <table class="w-full min-w-[950px] table-fixed divide-y divide-gray-200">
+        <table class="table-sticky-actions w-full min-w-[950px] table-fixed divide-y divide-gray-200">
 
             <colgroup>
                 <col class="w-[50px]">

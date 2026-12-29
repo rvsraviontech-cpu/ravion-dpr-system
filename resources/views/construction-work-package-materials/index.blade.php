@@ -66,7 +66,7 @@
 
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-lg font-bold text-gray-900">
+                        <h1 class="text-2xl font-bold text-gray-900">
                             Material ↔ Work Package Mapping
                         </h1>
 
@@ -264,7 +264,7 @@
                 <div class="flex items-end gap-2 lg:col-span-3">
                     <button
                         type="submit"
-                        class="inline-flex h-[38px] flex-1 items-center justify-center rounded-lg bg-slate-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+                        class="inline-flex h-[38px] flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover"
                     >
                         Load Mapping
                     </button>
@@ -363,7 +363,7 @@
                         <button
                             type="button"
                             @click="addPanelOpen = ! addPanelOpen"
-                            class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+                            class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                         >
                             <span x-text="addPanelOpen ? 'Close Material Picker' : '+ Add Materials'"></span>
                         </button>
@@ -614,7 +614,7 @@
                                 <button
                                     type="submit"
                                     :disabled="selectedMaterials.length === 0 || submitting"
-                                    class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 bg-brand text-white hover:bg-brand-hover"
                                 >
                                     <span x-show="! submitting">
                                         Add Selected Materials
@@ -725,7 +725,7 @@
                     <div class="flex items-end gap-2 xl:col-span-2">
                         <button
                             type="submit"
-                            class="inline-flex h-[38px] flex-1 items-center justify-center rounded-lg bg-slate-800 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+                            class="inline-flex h-[38px] flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover"
                         >
                             Filter
                         </button>
@@ -754,7 +754,7 @@
                 @if($mappings && $mappings->count())
 
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <table class="table-sticky-actions min-w-full divide-y divide-gray-200 text-sm">
 
                             <thead class="bg-gray-50">
                                 <tr>
@@ -996,7 +996,7 @@
                             <button
                                 type="button"
                                 @click="addPanelOpen = true"
-                                class="mt-4 inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+                                class="mt-4 inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover"
                             >
                                 + Add Materials
                             </button>

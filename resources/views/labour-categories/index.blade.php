@@ -5,7 +5,7 @@
 <div class="flex justify-between items-center mb-6">
 
     <div>
-        <h1 class="text-3xl font-bold">
+        <h1 class="text-2xl font-bold text-gray-900">
             Labour Categories
         </h1>
 
@@ -16,7 +16,7 @@
 
     <button
         onclick="document.getElementById('addModal').classList.remove('hidden')"
-        class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded">
+        class="px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
 
         + Add Category
 
@@ -70,7 +70,7 @@
 
 <div class="bg-white rounded shadow overflow-hidden">
 
-<table class="w-full">
+<table class="table-sticky-actions w-full">
 
 <thead class="bg-gray-100">
 
@@ -141,7 +141,7 @@ Inactive
 <td class="text-center space-x-2">
 
 <a href="{{ route('labour-categories.edit',$category) }}"
-class="bg-yellow-500 text-white px-3 py-2 rounded">
+class="px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
 Edit
 
@@ -156,7 +156,7 @@ class="inline">
 @method('PATCH')
 
 <button
-class="bg-blue-600 text-white px-3 py-2 rounded">
+class="px-3 py-2 rounded bg-brand text-white hover:bg-brand-hover">
 
 Toggle
 
@@ -247,14 +247,14 @@ class="border rounded w-full p-3"></textarea>
 <button
 type="button"
 onclick="document.getElementById('addModal').classList.add('hidden')"
-class="bg-gray-500 text-white px-4 py-2 rounded">
+class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
 
 Cancel
 
 </button>
 
 <button
-class="bg-blue-600 text-white px-4 py-2 rounded">
+class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
 
 Save
 

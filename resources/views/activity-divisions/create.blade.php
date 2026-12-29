@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
 
 Create Activity Division
 
@@ -84,7 +84,7 @@ Active
 <div class="mt-6">
 
 <button
-class="bg-blue-600 text-white px-6 py-2 rounded">
+class="px-6 py-2 rounded bg-brand text-white hover:bg-brand-hover">
 
 Save Division
 

@@ -4,7 +4,7 @@
 
 <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">
+        <h1 class="text-2xl font-bold text-gray-900">
             Material Categories
         </h1>
 
@@ -14,7 +14,7 @@
     </div>
 
     <a href="{{ route('material-categories.create') }}"
-       class="mt-4 md:mt-0 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded shadow">
+       class="mt-4 md:mt-0 px-5 py-3 rounded shadow bg-brand text-white hover:bg-brand-hover">
         + Add Category
     </a>
 </div>
@@ -50,7 +50,7 @@
 
 <div class="bg-white rounded shadow overflow-hidden">
 
-    <table class="min-w-full text-sm">
+    <table class="table-sticky-actions min-w-full text-sm">
 
         <thead class="bg-gray-100 text-gray-700 uppercase text-xs">
             <tr>
@@ -101,7 +101,7 @@
                     <td class="p-3 text-center space-x-1">
 
                         <a href="{{ route('material-categories.edit', $category) }}"
-                           class="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded">
+                           class="px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Edit
                         </a>
 
@@ -113,10 +113,9 @@
 
                             <button type="submit"
                                     onclick="return confirm('Change material category status?')"
-                                    class="px-3 py-2 rounded text-white
+                                    class="px-3 py-2 rounded
                                     {{ $category->is_active
-                                        ? 'bg-red-600 hover:bg-red-700'
-                                        : 'bg-green-600 hover:bg-green-700' }}">
+                                        ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                                 {{ $category->is_active ? 'Deactivate' : 'Activate' }}
                             </button>
                         </form>

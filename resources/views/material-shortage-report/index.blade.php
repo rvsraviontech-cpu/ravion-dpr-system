@@ -4,7 +4,7 @@
 
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">
+        <h1 class="text-2xl font-bold text-gray-900">
             Material Shortage Report
         </h1>
         <p class="text-gray-500 mt-1">
@@ -48,12 +48,12 @@
 
         <div class="flex items-end gap-2">
             <button type="submit"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                    class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
                 Filter
             </button>
 
             <a href="{{ route('material-shortage-report.index') }}"
-               class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">
+               class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Clear
             </a>
         </div>

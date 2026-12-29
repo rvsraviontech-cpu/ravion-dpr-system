@@ -162,12 +162,12 @@
                             <div class="flex flex-wrap gap-3">
 
                                 <a href="{{ route('project-locations.wizard', $project->id) }}"
-                                   class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md text-sm font-semibold">
+                                   class="px-5 py-2 rounded-md text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                                     Generate Project Structure
                                 </a>
 
                                 <a href="{{ route('project-locations.index', ['project_id' => $project->id]) }}"
-                                   class="bg-gray-700 hover:bg-gray-800 text-white px-5 py-2 rounded-md text-sm font-semibold">
+                                   class="px-5 py-2 rounded-md text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                     Manage Project Structure
                                 </a>
 
@@ -209,7 +209,7 @@
         </a>
 
         <button type="submit"
-                class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded-md text-sm font-semibold">
+                class="px-8 py-2 rounded-md text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             {{ $buttonText }}
         </button>
     </div>

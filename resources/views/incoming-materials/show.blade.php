@@ -14,7 +14,7 @@
     <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-2xl font-semibold text-slate-900">Dispatch Receipt</h1>
+                <h1 class="text-2xl font-bold text-gray-900">Dispatch Receipt</h1>
                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset {{ $statusClass }}">
                     {{ $receipt->status }}
                 </span>
@@ -68,7 +68,7 @@
                 </div>
                 <div>
                     <div class="text-xs text-slate-500">Receipt Date</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ optional($receipt->receipt_date)->format('d/m/Y') }}</div>
+                    <div class="mt-0.5 font-medium text-slate-800">{{ optional($receipt->receipt_date)->format('d M Y') }}</div>
                 </div>
                 <div>
                     <div class="text-xs text-slate-500">Dispatch No.</div>
@@ -213,7 +213,7 @@
                     @method('PATCH')
 
                     <button type="submit"
-                            class="inline-flex items-center justify-center rounded-lg bg-[#10212F] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95">
+                            class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Confirm Receipt
                     </button>
                 </form>
@@ -225,7 +225,7 @@
             <div class="mt-0.5 text-xs text-emerald-700">
                 Confirmed by {{ $receipt->receivedBy?->name ?: 'System User' }}
                 @if ($receipt->received_at)
-                    on {{ $receipt->received_at->format('d/m/Y h:i A') }}
+                    on {{ $receipt->received_at->format('d M Y, h:i A') }}
                 @endif
             </div>
         </div>

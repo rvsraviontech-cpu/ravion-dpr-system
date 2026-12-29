@@ -259,28 +259,53 @@ class DashboardController extends Controller
         $approvedDprs = \App\Models\Dpr::where('status', 'Approved')->count();
         $pendingDprs = \App\Models\Dpr::where('status', 'Pending')->count();
 
-        $chartLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-        $chartData = [5, 8, 6, 10, 7];
-
-        $engineerStats = \App\Models\Dpr::selectRaw('user_id, COUNT(*) as total')
-            ->groupBy('user_id')
-            ->with('user')
+        $projects = \App\Models\Project::query()
+            ->active()
+            ->withMax('dprs as last_dpr_date', 'dpr_date')
+            ->withCount([
+                'dprs as pending_dprs' => fn ($query) => $query->where('status', 'Pending'),
+            ])
+            ->orderBy('project_name')
             ->get();
+
+        $issues = \App\Models\SiteIssue::query()
+            ->whereIn('status', ['Open', 'In Progress'])
+            ->selectRaw("project_id, COUNT(*) as open_issues, SUM(priority = 'Critical') as critical_issues")
+            ->groupBy('project_id')
+            ->get()
+            ->keyBy('project_id');
+
+        foreach ($projects as $project) {
+            $project->open_issues = (int) ($issues->get($project->id)?->open_issues ?? 0);
+            $project->critical_issues = (int) ($issues->get($project->id)?->critical_issues ?? 0);
+        }
 
         return view('dashboards.ceo', compact(
             'totalProjects',
             'totalDprs',
             'approvedDprs',
             'pendingDprs',
-            'chartLabels',
-            'chartData',
-            'engineerStats'
+            'projects'
         ));
     }
 
     public function accountant()
     {
-        return view('dashboards.accountant');
+        $awaitingBill = \App\Models\MaterialReceived::query()
+            ->whereIn('status', ['Approved', 'approved'])
+            ->where(fn ($query) => $query
+                ->whereNull('accountant_verification_status')
+                ->orWhere('accountant_verification_status', '!=', 'Bill Verified'));
+
+        return view('dashboards.accountant', [
+            'billsToVerify' => (clone $awaitingBill)->count(),
+            'receipts' => $awaitingBill->with(['project', 'vendor'])->orderBy('received_date')->take(10)->get(),
+            'ordersThisMonth' => \App\Models\PurchaseOrder::query()
+                ->whereBetween('po_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                ->count(),
+            'wageSheetsToPay' => \App\Models\WeeklyWageSheet::query()->where('status', 'approved')->count(),
+            'canSee' => fn (string $permission): bool => auth()->user()->hasPermission($permission),
+        ]);
     }
 
     public function engineerProductivity()

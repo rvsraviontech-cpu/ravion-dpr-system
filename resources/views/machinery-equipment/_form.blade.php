@@ -684,7 +684,7 @@
 
         <button
             type="submit"
-            class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
         >
             {{ $submitLabel ?? 'Save Equipment' }}
         </button>

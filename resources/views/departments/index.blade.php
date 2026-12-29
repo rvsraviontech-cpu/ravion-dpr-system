@@ -18,7 +18,7 @@
 
         @if(auth()->user()?->hasPermission('departments.manage'))
             <a href="{{ route('departments.create') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 bg-brand text-white hover:bg-brand-hover">
                 + Create Department
             </a>
         @endif
@@ -77,7 +77,7 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
+                        class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover">
                     Apply
                 </button>
 
@@ -97,7 +97,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
 
                 <thead class="bg-gray-50">
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">

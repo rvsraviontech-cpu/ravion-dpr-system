@@ -36,7 +36,7 @@
         </div>
 
         <a href="{{ route('machinery-daily-usages.create') }}"
-           class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
+           class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
             + New Daily Log
         </a>
     </div>
@@ -227,7 +227,7 @@
             <div class="mt-5 flex flex-wrap gap-2">
 
                 <button type="submit"
-                        class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
+                        class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Apply Filters
                 </button>
 
@@ -273,7 +273,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
 
                 <thead class="bg-gray-50">
                     <tr>

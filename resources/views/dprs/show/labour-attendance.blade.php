@@ -241,7 +241,7 @@
 
                                     <a
                                         href="{{ route('labour-attendances.show', $attendance) }}"
-                                        class="inline-flex items-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 print:hidden"
+                                        class="inline-flex items-center rounded-lg px-3 py-2 text-sm font-semibold transition print:hidden border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                                     >
                                         View Attendance
                                     </a>

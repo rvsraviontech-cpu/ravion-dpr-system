@@ -39,7 +39,7 @@
 
             @if(auth()->user()?->hasPermission('departments.manage'))
                 <a href="{{ route('departments.edit', $department->id) }}"
-                   class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
+                   class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Edit Department
                 </a>
             @endif
@@ -180,7 +180,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
 
                 <thead class="bg-white">
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -247,7 +247,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
 
                 <thead class="bg-white">
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -348,7 +348,7 @@
                     @csrf
 
                     <button type="submit"
-                            class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700">
+                            class="rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition bg-green-700 text-white hover:bg-green-800">
                         Activate Department
                     </button>
                 </form>

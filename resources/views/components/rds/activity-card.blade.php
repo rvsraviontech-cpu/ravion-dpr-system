@@ -71,7 +71,7 @@
 
             @if($removable)
                 <button type="button"
-                        class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700"
+                        class="rounded-lg px-3 py-2 text-sm font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50"
                         data-ref-remove-activity>
                     Remove Activity
                 </button>

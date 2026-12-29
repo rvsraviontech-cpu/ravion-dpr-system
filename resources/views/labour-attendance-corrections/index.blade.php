@@ -6,7 +6,7 @@
     {{-- Page Header --}}
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+            <h1 class="tracking-tight text-2xl font-bold text-gray-900">
                 Attendance Corrections
             </h1>
 
@@ -250,7 +250,7 @@
             <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
                 <button
                     type="submit"
-                    class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 bg-brand text-white hover:bg-brand-hover"
                 >
                     Apply Filters
                 </button>
@@ -289,7 +289,7 @@
 
         {{-- Desktop Table --}}
         <div class="hidden overflow-x-auto lg:block">
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
@@ -426,7 +426,7 @@
                                     @if ($canEdit)
                                         <a
                                             href="{{ route('labour-attendances.edit', $labourAttendance) }}"
-                                            class="inline-flex items-center justify-center rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-600"
+                                            class="inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                                         >
                                             Edit Correction
                                         </a>
@@ -471,7 +471,7 @@
                                                 <button
                                                     type="submit"
                                                     onclick="return confirm('Reopen this approved attendance sheet for correction?');"
-                                                    class="inline-flex items-center justify-center rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700"
+                                                    class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover"
                                                 >
                                                     Confirm Reopen
                                                 </button>
@@ -624,7 +624,7 @@
                         @if ($canEdit)
                             <a
                                 href="{{ route('labour-attendances.edit', $labourAttendance) }}"
-                                class="inline-flex items-center justify-center rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+                                class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold shadow-sm transition border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                             >
                                 Edit Correction
                             </a>
@@ -668,7 +668,7 @@
                                 <button
                                     type="submit"
                                     onclick="return confirm('Reopen this approved attendance sheet for correction?');"
-                                    class="inline-flex w-full items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700"
+                                    class="inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition bg-brand text-white hover:bg-brand-hover"
                                 >
                                     Confirm Reopen
                                 </button>

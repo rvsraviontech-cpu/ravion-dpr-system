@@ -10,7 +10,7 @@
                 <span class="inline-block h-2 w-2 rounded-full bg-blue-600"></span>
                 PMO Review
             </div>
-            <h1 class="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            <h1 class="tracking-tight text-2xl font-bold text-gray-900">
                 DPR Review Queue
             </h1>
             <p class="mt-1 text-sm text-gray-500">
@@ -76,7 +76,7 @@
                     </div>
 
                     <a href="{{ route('dprs.show', $dpr) }}"
-                       class="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                       class="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Review Full DPR
                     </a>
 
@@ -112,7 +112,7 @@
                                 </button>
                                 <button type="submit"
                                         onclick="return confirm('Approve this DPR?')"
-                                        class="min-h-11 flex-1 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                                        class="min-h-11 flex-1 rounded-lg px-3 py-2 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                                     Confirm Approval
                                 </button>
                             </div>
@@ -138,7 +138,7 @@
                                 </button>
                                 <button type="submit"
                                         onclick="return confirm('Return this DPR for correction?')"
-                                        class="min-h-11 flex-1 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                                        class="min-h-11 flex-1 rounded-lg px-3 py-2 text-sm font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                     Return DPR
                                 </button>
                             </div>
@@ -176,7 +176,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-full table-fixed text-sm">
+            <table class="table-sticky-actions min-w-full table-fixed text-sm">
                 <thead>
                     <tr class="border-b border-gray-200 bg-white text-[11px] font-semibold uppercase tracking-wider text-gray-500">
                         <th class="w-[28%] px-5 py-3 text-left">Project</th>
@@ -228,7 +228,7 @@
 
                                     <button type="button"
                                             @click="action = action === 'approve' ? null : 'approve'"
-                                            class="inline-flex h-9 items-center justify-center rounded-lg bg-green-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-green-700">
+                                            class="inline-flex h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold shadow-sm bg-green-700 text-white hover:bg-green-800">
                                         Approve
                                     </button>
 
@@ -261,7 +261,7 @@
                                             </button>
                                             <button type="submit"
                                                     onclick="return confirm('Approve this DPR?')"
-                                                    class="h-9 whitespace-nowrap rounded-lg bg-green-600 px-4 text-xs font-semibold text-white hover:bg-green-700">
+                                                    class="h-9 whitespace-nowrap rounded-lg px-4 text-xs font-semibold bg-green-700 text-white hover:bg-green-800">
                                                 Confirm Approval
                                             </button>
                                         </div>
@@ -289,7 +289,7 @@
                                             </button>
                                             <button type="submit"
                                                     onclick="return confirm('Return this DPR for correction?')"
-                                                    class="h-9 rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700">
+                                                    class="h-9 rounded-lg px-4 text-xs font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                                 Return DPR
                                             </button>
                                         </div>

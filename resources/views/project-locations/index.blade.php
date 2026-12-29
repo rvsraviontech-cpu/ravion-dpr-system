@@ -14,14 +14,14 @@
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-5">
         <div>
             <div class="text-xs font-semibold tracking-wider uppercase text-slate-500">Project Setup</div>
-            <h1 class="text-2xl font-bold text-slate-900">Project Structure</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Project Structure</h1>
             <p class="text-sm text-slate-500 mt-1">Flexible building, floor, functional-unit and common-space hierarchy.</p>
         </div>
         @if($selectedProject)
             <div class="flex flex-wrap gap-2">
                 @if($canManage)
-                    <button type="button" @click="addBlock = !addBlock" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">+ Add Block</button>
-                    <button type="button" @click="addFloor = !addFloor" class="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">+ Add Floor</button>
+                    <button type="button" @click="addBlock = !addBlock" class="px-3 py-2 rounded-lg text-sm font-semibold bg-brand text-white hover:bg-brand-hover">+ Add Block</button>
+                    <button type="button" @click="addFloor = !addFloor" class="px-3 py-2 rounded-lg text-sm font-semibold bg-brand text-white hover:bg-brand-hover">+ Add Floor</button>
                 @endif
                 <a href="{{ route('projects.edit', $selectedProject->id) }}" class="px-3 py-2 rounded-lg border bg-white text-slate-700 text-sm font-semibold">Project Master</a>
             </div>
@@ -91,7 +91,7 @@
                     <input name="identifier" placeholder="Identifier e.g. A / 1 / Main" class="rounded-lg border-slate-300 text-sm">
                     <input name="code" placeholder="Code (optional)" class="rounded-lg border-slate-300 text-sm">
                     <input name="remarks" placeholder="Remarks" class="rounded-lg border-slate-300 text-sm">
-                    <button class="rounded-lg bg-slate-900 text-white text-sm font-semibold">Create Block</button>
+                    <button class="rounded-lg text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Create Block</button>
                 </form>
             </div>
 
@@ -115,7 +115,7 @@
                     </select>
                     <input name="sequence" type="number" value="0" required placeholder="Sequence" class="rounded-lg border-slate-300 text-sm">
                     <input name="remarks" placeholder="Remarks (optional)" class="rounded-lg border-slate-300 text-sm">
-                    <button class="md:col-span-6 rounded-lg bg-blue-600 py-2 text-white text-sm font-semibold">Create Master-Driven Floor</button>
+                    <button class="md:col-span-6 rounded-lg py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Create Master-Driven Floor</button>
                 </form>
                 <p class="text-xs text-slate-500 mt-2">There is no cellar/basement count limit in the flexible designer. Sequence controls building order.</p>
             </div>
@@ -180,7 +180,7 @@
                                                 </select>
                                                 <input name="identifier" required placeholder="Identifier e.g. 101 / A / ICU-1" class="rounded-lg border-slate-300 text-sm">
                                                 <input name="remarks" placeholder="Remarks (optional)" class="rounded-lg border-slate-300 text-sm">
-                                                <button class="rounded-lg bg-slate-900 text-white text-sm font-semibold">Create Unit</button>
+                                                <button class="rounded-lg text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Create Unit</button>
                                             </form>
                                         </div>
 
@@ -213,7 +213,7 @@
                                                     <input name="identifier" placeholder="Identifier (optional)" class="rounded-lg border-slate-300 text-sm">
                                                     <input name="remarks" placeholder="Remarks (optional)" class="rounded-lg border-slate-300 text-sm">
                                                 </div>
-                                                <button class="md:col-span-4 rounded-lg bg-blue-600 py-2 text-white text-sm font-semibold">Create Common Space</button>
+                                                <button class="md:col-span-4 rounded-lg py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Create Common Space</button>
                                             </form>
                                             <p class="text-[11px] text-slate-500 mt-2">Saved directly under this floor. No dummy unit is created.</p>
                                         </div>

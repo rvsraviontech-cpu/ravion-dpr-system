@@ -34,7 +34,7 @@
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Material Received
             </h1>
 
@@ -45,7 +45,7 @@
 
         @if($canCreate)
             <a href="{{ route('material-received.create') }}"
-               class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto sm:py-2.5">
+               class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                 + Add Material Received
             </a>
         @endif
@@ -287,14 +287,14 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto sm:py-2.5">
+                        class="w-full rounded-lg px-5 py-3 text-sm font-semibold sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ $isAccountant
                         ? route('material-received.index', ['accountant_status' => 'all'])
                         : route('material-received.index') }}"
-                   class="w-full rounded-lg bg-gray-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
+                   class="w-full rounded-lg px-5 py-3 text-center text-sm font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -402,14 +402,14 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ $isAccountant
                         ? route('material-received.index', ['accountant_status' => 'all'])
                         : route('material-received.index') }}"
-                   class="rounded-lg bg-gray-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700">
+                   class="rounded-lg px-5 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -596,7 +596,7 @@
 
                     <div class="mt-4 grid grid-cols-2 gap-2">
                         <a href="{{ route('material-received.show', $materialReceived) }}"
-                           class="rounded-xl bg-[#0F2A52] px-4 py-3 text-center text-sm font-semibold text-white">
+                           class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             View
                         </a>
 
@@ -605,7 +605,7 @@
                             && $canEdit
                         )
                             <a href="{{ route('material-received.edit', $materialReceived) }}"
-                               class="rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-semibold text-white">
+                               class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 Edit
                             </a>
                         @else
@@ -639,7 +639,7 @@
 
                                     <button type="submit"
                                             onclick="return confirm('Approve this material receipt?')"
-                                            class="w-full rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white">
+                                            class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                                         Approve Receipt
                                     </button>
                                 </form>
@@ -657,7 +657,7 @@
 
                                     <button type="submit"
                                             onclick="return confirm('Confirm that Accounts has verified this supplier bill?')"
-                                            class="w-full rounded-xl bg-purple-600 px-4 py-3 text-sm font-semibold text-white">
+                                            class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                                         Verify Supplier Bill
                                     </button>
                                 </form>
@@ -681,7 +681,7 @@
 
                 @if($canCreate)
                     <a href="{{ route('material-received.create') }}"
-                       class="mt-4 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white">
+                       class="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         + Add Material Received
                     </a>
                 @endif
@@ -700,7 +700,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-[1180px] w-full text-sm">
+            <table class="table-sticky-actions min-w-[1180px] w-full text-sm">
 
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
@@ -749,7 +749,7 @@
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-3">
-                                {{ $materialReceived->received_date?->format('d/m/Y') ?? '-' }}
+                                {{ $materialReceived->received_date?->format('d M Y') ?? '-' }}
                             </td>
 
                             <td class="px-3 py-3">
@@ -880,7 +880,7 @@
 
                                         @if($materialReceived->accountant_verified_at)
                                             <br>
-                                            {{ $materialReceived->accountant_verified_at->format('d/m/Y h:i A') }}
+                                            {{ $materialReceived->accountant_verified_at->format('d M Y, h:i A') }}
                                         @endif
                                     </div>
                                 @endif
@@ -890,7 +890,7 @@
                                 <div class="flex flex-col gap-2">
 
                                     <a href="{{ route('material-received.show', $materialReceived) }}"
-                                       class="rounded bg-slate-700 px-3 py-1.5 text-center text-xs font-semibold text-white hover:bg-slate-800">
+                                       class="rounded px-3 py-1.5 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                         View
                                     </a>
 
@@ -899,7 +899,7 @@
                                         && $canEdit
                                     )
                                         <a href="{{ route('material-received.edit', $materialReceived) }}"
-                                           class="rounded bg-yellow-500 px-3 py-1.5 text-center text-xs font-semibold text-white hover:bg-yellow-600">
+                                           class="rounded px-3 py-1.5 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                             Edit
                                         </a>
                                     @endif
@@ -915,7 +915,7 @@
 
                                             <button type="submit"
                                                     onclick="return confirm('Approve this material receipt?')"
-                                                    class="w-full rounded bg-green-600 px-3 py-1.5 text-center text-xs font-semibold text-white hover:bg-green-700">
+                                                    class="w-full rounded px-3 py-1.5 text-center text-xs font-semibold bg-green-700 text-white hover:bg-green-800">
                                                 Approve
                                             </button>
                                         </form>
@@ -933,7 +933,7 @@
 
                                             <button type="submit"
                                                     onclick="return confirm('Confirm that Accounts has verified this supplier bill?')"
-                                                    class="w-full rounded bg-purple-600 px-3 py-1.5 text-center text-xs font-semibold text-white hover:bg-purple-700">
+                                                    class="w-full rounded px-3 py-1.5 text-center text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                                 Verify Bill
                                             </button>
                                         </form>

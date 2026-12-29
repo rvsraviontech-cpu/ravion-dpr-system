@@ -10,7 +10,7 @@ $money = fn($n) => '₹'.number_format((float)$n,2);
   @if(session('success'))<div class="rounded-lg bg-green-50 border border-green-200 text-green-800 p-3">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="rounded-lg bg-red-50 border border-red-200 text-red-800 p-3"><ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
   <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-    <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-50"><tr>
+    <div class="overflow-x-auto"><table class="table-sticky-actions w-full text-sm"><thead class="bg-slate-50"><tr>
       <th class="text-left p-3">Date / ID</th><th class="text-left p-3">Payment stage</th><th class="text-right p-3">Amount</th><th class="text-left p-3">Method / Reference</th><th class="text-left p-3">Status</th><th class="text-left p-3">Action</th>
     </tr></thead><tbody>
     @forelse($receipts as $receipt)

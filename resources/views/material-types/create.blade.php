@@ -47,7 +47,7 @@
                 <div><label for="existing_brand" class="{{ $labelClass }}">Associated Brands</label><select id="existing_brand" class="{{ $inputClass }}"></select></div>
             </div>
             <p class="mt-3 text-xs text-gray-600">These fields display existing records; they do not create new variants, specifications, grades or brands. Use the existing product's management page for changes.</p>
-            <a id="existing_product_link" href="#" class="mt-3 inline-flex rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Open Existing Product</a>
+            <a id="existing_product_link" href="#" class="mt-3 inline-flex rounded-lg px-4 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Open Existing Product</a>
         </div>
     </section>
 
@@ -82,7 +82,7 @@
             </div>
             <p class="mt-4 text-xs text-amber-800">Variant, specification, grade and brand creation will be enabled after the related backend save actions are integrated. This form currently saves the product and its Bible classification only.</p>
         </fieldset>
-        <div class="mt-5 flex flex-wrap gap-3"><button id="save_new_product" type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Save New Product</button><a href="{{ route('material-types.index') }}" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700">Cancel</a></div>
+        <div class="mt-5 flex flex-wrap gap-3"><button id="save_new_product" type="submit" class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Save New Product</button><a href="{{ route('material-types.index') }}" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700">Cancel</a></div>
     </form>
 </div>
 <script>

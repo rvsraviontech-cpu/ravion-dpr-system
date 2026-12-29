@@ -410,7 +410,7 @@
                 </a>
 
                 <button type="submit"
-                        class="inline-flex items-center justify-center rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-800">
+                        class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Save Movement
                 </button>
             </div>
