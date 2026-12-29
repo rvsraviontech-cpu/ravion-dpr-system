@@ -46,6 +46,9 @@ return [
 
         'mysql' => [
             'driver' => 'mysql',
+            // Indian time, matching config/app.php. TIMESTAMP columns are kept in
+            // UTC by MySQL and converted, so older records also read correctly.
+            'timezone' => '+05:30',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
@@ -66,6 +69,9 @@ return [
 
         'mariadb' => [
             'driver' => 'mariadb',
+            // Indian time, matching config/app.php. TIMESTAMP columns are kept in
+            // UTC by MySQL and converted, so older records also read correctly.
+            'timezone' => '+05:30',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),

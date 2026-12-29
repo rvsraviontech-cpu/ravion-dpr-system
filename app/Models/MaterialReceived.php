@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEntryClockTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialReceived extends Model
 {
+    use HasEntryClockTime;
+
     protected $fillable = [
         'dpr_id',
         'receipt_number',
@@ -370,5 +373,10 @@ class MaterialReceived extends Model
         }
 
         return $this->photos()->count();
+    }
+
+    public function getReceivedTimeAttribute(?string $value): ?string
+    {
+        return $this->entryClockTime($value);
     }
 }
