@@ -3,7 +3,9 @@
 @section('content')
 <x-rds.page-header title="Assign Labour Groups" subtitle="Assign each labour profile to an operational Labour Group used by attendance and wage reports.">
     <x-slot:actions>
+        @if(auth()->user()->hasPermission('labour_masters.view'))
         <x-rds.button href="{{ route('labour-groups.index') }}" variant="secondary">Labour Groups</x-rds.button>
+        @endif
     </x-slot:actions>
 </x-rds.page-header>
 <x-rds.alert />

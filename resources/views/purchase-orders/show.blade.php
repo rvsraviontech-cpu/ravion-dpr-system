@@ -33,7 +33,7 @@
                 Back
             </a>
 
-            @if ($purchaseOrder->status === \App\Models\PurchaseOrder::STATUS_DRAFT)
+            @if ($purchaseOrder->status === \App\Models\PurchaseOrder::STATUS_DRAFT && auth()->user()->hasPermission('purchase_orders.place_order'))
                 <form method="POST"
                       action="{{ route('purchase-orders.place-order', $purchaseOrder) }}"
                       onsubmit="return confirm('Place {{ $purchaseOrder->po_number }} with the vendor? Once placed, this PO will be treated as ordered.');">

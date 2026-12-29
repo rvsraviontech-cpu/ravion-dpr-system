@@ -32,11 +32,14 @@
             </a>
 
             @if($materialDispatch->status === 'Draft')
+                @if(auth()->user()->hasPermission('material_dispatches.edit'))
                 <a href="{{ route('material-dispatches.edit', $materialDispatch) }}"
                    class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-100">
                     Edit Draft
                 </a>
+                @endif
 
+                @if(auth()->user()->hasPermission('material_dispatches.dispatch'))
                 <form method="POST"
                       action="{{ route('material-dispatches.dispatch', $materialDispatch) }}"
                       onsubmit="return confirm('Mark these materials as dispatched to site?');">
@@ -47,6 +50,7 @@
                         Dispatch Materials
                     </button>
                 </form>
+                @endif
             @endif
         </div>
     </div>

@@ -156,106 +156,74 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->name('profile.destroy');
 
-        // IMPORTANT: put this route before Route::resource().
-Route::get(
-    '/purchase-orders/approved-requirement-items',
-    [PurchaseOrderController::class, 'approvedRequirementItems']
-)->name('purchase-orders.approved-requirement-items');
+    /*
+    |--------------------------------------------------------------------------
+    | Purchase Orders, Dispatches and Incoming Materials
+    |--------------------------------------------------------------------------
+    | Same permissions as the menu (config/navigation.php) for viewing, plus one
+    | per action. Keep the custom routes BEFORE Route::resource().
+    */
 
-// IMPORTANT: keep all three custom routes BEFORE Route::resource().
-Route::get(
-    '/purchase-orders/approved-requirement-items',
-    [PurchaseOrderController::class, 'approvedRequirementItems']
-)->name('purchase-orders.approved-requirement-items');
+    Route::get('/purchase-orders/approved-requirement-items', [PurchaseOrderController::class, 'approvedRequirementItems'])
+        ->name('purchase-orders.approved-requirement-items')
+        ->middleware('permission:purchase_orders.create');
 
-Route::post(
-    '/purchase-orders/{purchaseOrder}/place-order',
-    [PurchaseOrderController::class, 'placeOrder']
-)->name('purchase-orders.place-order');
+    Route::post('/purchase-orders/{purchaseOrder}/place-order', [PurchaseOrderController::class, 'placeOrder'])
+        ->name('purchase-orders.place-order')
+        ->middleware('permission:purchase_orders.place_order');
 
-Route::get(
-    '/purchase-orders/{purchaseOrder}/pdf',
-    [PurchaseOrderController::class, 'exportPdf']
-)->name('purchase-orders.pdf');
+    Route::get('/purchase-orders/{purchaseOrder}/pdf', [PurchaseOrderController::class, 'exportPdf'])
+        ->name('purchase-orders.pdf')
+        ->middleware('permission:purchase_orders.view');
 
-Route::get(
-    '/material-dispatches/approved-requirement-items',
-    [MaterialDispatchController::class, 'approvedRequirementItems']
-)->name('material-dispatches.approved-requirement-items');
+    Route::resource('purchase-orders', PurchaseOrderController::class)
+        ->middlewareFor(['index', 'show'], 'permission:purchase_orders.view')
+        ->middlewareFor(['create', 'store'], 'permission:purchase_orders.create')
+        ->middlewareFor(['edit', 'update', 'destroy'], 'permission:purchase_orders.edit');
 
+    // Used by both the create and the edit form, so either permission is enough.
+    Route::get('/material-dispatches/approved-requirement-items', [MaterialDispatchController::class, 'approvedRequirementItems'])
+        ->name('material-dispatches.approved-requirement-items')
+        ->middleware('permission:material_dispatches.create|material_dispatches.edit');
 
+    Route::patch('/material-dispatches/{materialDispatch}/dispatch', [MaterialDispatchController::class, 'dispatch'])
+        ->name('material-dispatches.dispatch')
+        ->middleware('permission:material_dispatches.dispatch');
 
-Route::patch(
-    '/material-dispatches/{materialDispatch}/dispatch',
-    [MaterialDispatchController::class, 'dispatch']
-)->name('material-dispatches.dispatch');
+    Route::resource('material-dispatches', MaterialDispatchController::class)
+        ->parameters(['material-dispatches' => 'materialDispatch'])
+        ->middlewareFor(['index', 'show'], 'permission:material_dispatches.view')
+        ->middlewareFor(['create', 'store'], 'permission:material_dispatches.create')
+        ->middlewareFor(['edit', 'update', 'destroy'], 'permission:material_dispatches.edit');
 
-Route::resource(
-    'material-dispatches',
-    MaterialDispatchController::class
-)->parameters([
-    'material-dispatches' => 'materialDispatch',
-]);
+    Route::get('/incoming-materials', [MaterialDispatchReceiptController::class, 'index'])
+        ->name('incoming-materials.index')
+        ->middleware('permission:incoming_materials.view');
 
-Route::get(
-    '/incoming-materials',
-    [MaterialDispatchReceiptController::class, 'index']
-)->name('incoming-materials.index');
+    Route::get('/incoming-materials/{materialDispatch}/receive', [MaterialDispatchReceiptController::class, 'create'])
+        ->name('incoming-materials.receive')
+        ->middleware('permission:incoming_materials.receive');
 
-Route::get(
-    '/incoming-materials/{materialDispatch}/receive',
-    [MaterialDispatchReceiptController::class, 'create']
-)->name('incoming-materials.receive');
+    Route::post('/incoming-materials/{materialDispatch}/receive', [MaterialDispatchReceiptController::class, 'store'])
+        ->name('incoming-materials.store')
+        ->middleware('permission:incoming_materials.receive');
 
-Route::post(
-    '/incoming-materials/{materialDispatch}/receive',
-    [MaterialDispatchReceiptController::class, 'store']
-)->name('incoming-materials.store');
+    Route::get('/dispatch-receipts/{materialDispatchReceipt}', [MaterialDispatchReceiptController::class, 'show'])
+        ->name('dispatch-receipts.show')
+        ->middleware('permission:incoming_materials.view');
 
-Route::get(
-    '/dispatch-receipts/{materialDispatchReceipt}',
-    [MaterialDispatchReceiptController::class, 'show']
-)->name('dispatch-receipts.show');
+    Route::patch('/dispatch-receipts/{materialDispatchReceipt}/confirm', [MaterialDispatchReceiptController::class, 'confirm'])
+        ->name('dispatch-receipts.confirm')
+        ->middleware('permission:incoming_materials.confirm');
 
-Route::get(
-    '/incoming-materials',
-    [MaterialDispatchReceiptController::class, 'index']
-)->name('incoming-materials.index');
+    Route::get('/material-received/purchase-orders', [MaterialReceivedPurchaseOrderController::class, 'index'])
+        ->name('material-received.purchase-orders')
+        ->middleware('permission:material_received.create|material_received.edit');
 
-Route::get(
-    '/incoming-materials/{materialDispatch}/receive',
-    [MaterialDispatchReceiptController::class, 'create']
-)->name('incoming-materials.receive');
+    Route::get('/material-received/purchase-orders/{purchaseOrder}', [MaterialReceivedPurchaseOrderController::class, 'show'])
+        ->name('material-received.purchase-orders.show')
+        ->middleware('permission:material_received.create|material_received.edit');
 
-Route::post(
-    '/incoming-materials/{materialDispatch}/receive',
-    [MaterialDispatchReceiptController::class, 'store']
-)->name('incoming-materials.store');
-
-Route::get(
-    '/dispatch-receipts/{materialDispatchReceipt}',
-    [MaterialDispatchReceiptController::class, 'show']
-)->name('dispatch-receipts.show');
-
-Route::patch(
-    '/dispatch-receipts/{materialDispatchReceipt}/confirm',
-    [MaterialDispatchReceiptController::class, 'confirm']
-)->name('dispatch-receipts.confirm');
-
-Route::get(
-    '/material-received/purchase-orders',
-    [MaterialReceivedPurchaseOrderController::class, 'index']
-)->name('material-received.purchase-orders');
-
-Route::get(
-    '/material-received/purchase-orders/{purchaseOrder}',
-    [MaterialReceivedPurchaseOrderController::class, 'show']
-)->name('material-received.purchase-orders.show');
-
-
-
-
-Route::resource('purchase-orders', PurchaseOrderController::class);
 
         Route::get('/ajax/projects/{project}/blocks', [ProjectLocationController::class, 'ajaxBlocks'])->name('ajax.project.blocks');
 Route::get('/ajax/blocks/{block}/floors', [ProjectLocationController::class, 'ajaxFloors'])->name('ajax.block.floors');
@@ -463,10 +431,9 @@ Route::middleware(['auth'])->group(function () {
 
 });
 
-Route::resource(
-    'material-specifications',
-    MaterialSpecificationController::class
-);
+Route::resource('material-specifications', MaterialSpecificationController::class)
+    ->middlewareFor(['index', 'show'], 'permission:material_specifications.view')
+    ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'permission:material_specifications.manage');
 
 /*
 |--------------------------------------------------------------------------
@@ -570,10 +537,9 @@ Route::patch(
     ->name('material-types.variants.toggle-status')
     ->middleware('permission:materials.manage');
 
-Route::resource(
-    'material-grades',
-    MaterialGradeController::class
-);
+Route::resource('material-grades', MaterialGradeController::class)
+    ->middlewareFor(['index', 'show'], 'permission:material_grades.view')
+    ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'permission:material_grades.manage');
 
 Route::patch(
     'material-received/{materialReceived}/accountant-verify',
@@ -661,19 +627,25 @@ Route::patch(
 )
     ->middleware('permission:construction_work_packages.manage')
     ->name('construction-work-package-materials.make-preferred');
-    // Labour Group Master
+    // Labour Group Master: same permissions as the Labour Master it organises.
 Route::get('/labour-groups', [LabourGroupController::class, 'index'])
-    ->name('labour-groups.index');
+    ->name('labour-groups.index')
+    ->middleware('permission:labour_masters.view');
 Route::post('/labour-groups', [LabourGroupController::class, 'store'])
-    ->name('labour-groups.store');
+    ->name('labour-groups.store')
+    ->middleware('permission:labour_masters.create');
 Route::put('/labour-groups/{labourGroup}', [LabourGroupController::class, 'update'])
-    ->name('labour-groups.update');
+    ->name('labour-groups.update')
+    ->middleware('permission:labour_masters.edit');
 Route::patch('/labour-groups/{labourGroup}/toggle-status', [LabourGroupController::class, 'toggleStatus'])
-    ->name('labour-groups.toggle-status');
+    ->name('labour-groups.toggle-status')
+    ->middleware('permission:labour_masters.toggle_status');
 Route::get('/labour-groups/assignments/manage', [LabourGroupController::class, 'assignments'])
-    ->name('labour-groups.assignments');
+    ->name('labour-groups.assignments')
+    ->middleware('permission:labour_masters.edit');
 Route::put('/labour-groups/assignments/manage', [LabourGroupController::class, 'updateAssignments'])
-    ->name('labour-groups.assignments.update');
+    ->name('labour-groups.assignments.update')
+    ->middleware('permission:labour_masters.edit');
 
 // Admin / PMO Weekly Attendance bulk-entry tool.
 Route::get('/weekly-attendance', [WeeklyAttendanceController::class, 'index'])
@@ -684,9 +656,12 @@ Route::post('/weekly-attendance', [WeeklyAttendanceController::class, 'store'])
     Route::get(
     '/material-requirements/{materialRequirement}/pdf',
     [MaterialRequirementController::class, 'exportPdf']
-)->name('material-requirements.pdf');
+)->name('material-requirements.pdf')
+    ->middleware('permission:material_required.view');
 
+    // Admin / PMO tool: same permission as the mapping queue.
     Route::prefix('material-catalog-mapping')
+    ->middleware('permission:mapping_queue.manage')
     ->name('material-catalog-mapping.')
     ->group(function () {
         Route::get('/', [MaterialCatalogMappingController::class, 'index'])
@@ -1129,7 +1104,8 @@ Route::middleware([
     Route::resource('machinery-tools', MachineryToolController::class)
         ->middleware('permission:machinery_tools.view');
 
-        Route::resource('machinery-equipment', MachineryEquipmentController::class);
+        Route::resource('machinery-equipment', MachineryEquipmentController::class)
+            ->middleware('permission:machinery_tools.manage');
 
         /*
 |--------------------------------------------------------------------------
@@ -1138,6 +1114,7 @@ Route::middleware([
 */
 
 Route::prefix('machinery-equipment-allocations')
+    ->middleware('permission:machinery_tools.manage')
     ->name('machinery-equipment-allocations.')
     ->group(function () {
 

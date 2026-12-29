@@ -8,10 +8,12 @@
             <p class="mt-1 text-sm text-gray-500">Procurement orders created from approved Material Requirements.</p>
         </div>
 
+        @if(auth()->user()->hasPermission('purchase_orders.create'))
         <a href="{{ route('purchase-orders.create') }}"
            class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium bg-brand text-white hover:bg-brand-hover">
             + Create Purchase Order
         </a>
+        @endif
     </div>
 
     @if (session('success'))
@@ -86,8 +88,10 @@
                             </td>
                             <td class="px-2 py-2 text-center tabular-nums text-gray-700">{{ $mrItems->count() }}</td>
                             <td class="px-3 py-1.5 text-right">
+                                @if(auth()->user()->hasPermission('purchase_orders.create'))
                                 <a href="{{ route('purchase-orders.create', ['project_id' => $mr?->project_id, 'material_requirement_id' => $mrId]) }}"
                                    class="inline-flex whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium bg-brand text-white hover:bg-brand-hover">Create PO →</a>
+                                @endif
                             </td>
                         </tr>
                     @empty

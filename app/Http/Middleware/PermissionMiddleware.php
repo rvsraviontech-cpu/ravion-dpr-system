@@ -19,7 +19,11 @@ class PermissionMiddleware
             abort(403);
         }
 
-        if (!auth()->user()->hasPermission($permission)) {
+        // "a|b" means either permission is enough.
+        $allowed = collect(explode('|', $permission))
+            ->contains(fn (string $name): bool => auth()->user()->hasPermission($name));
+
+        if (!$allowed) {
 
             abort(403);
         }

@@ -4,7 +4,9 @@
 <x-rds.page-header title="Labour Groups" subtitle="Manage operational labour groupings used in attendance, registers and wage sheets." />
 <x-rds.alert />
 
-<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+@php($canAdd = auth()->user()->hasPermission('labour_masters.create'))
+<div class="grid grid-cols-1 gap-6 {{ $canAdd ? 'xl:grid-cols-3' : '' }}">
+    @if($canAdd)
     <x-rds.card>
         <form method="POST" action="{{ route('labour-groups.store') }}" class="space-y-4">
             @csrf
@@ -15,8 +17,9 @@
             <x-rds.button type="submit" variant="primary">Add Labour Group</x-rds.button>
         </form>
     </x-rds.card>
+    @endif
 
-    <div class="xl:col-span-2">
+    <div class="{{ $canAdd ? 'xl:col-span-2' : '' }}">
         <x-rds.card :padding="false">
             <div class="max-h-[390px] overflow-auto">
                 <table class="w-full min-w-[760px] table-fixed">
@@ -39,12 +42,16 @@
                                 <td class="px-4 py-3 text-center text-sm">{{ $group->labours_count }}</td>
                                 <td class="px-4 py-3 text-center text-sm">{{ $group->sort_order }}</td>
                                 <td class="px-4 py-3 text-center">
+                                    @if(auth()->user()->hasPermission('labour_masters.toggle_status'))
                                     <form method="POST" action="{{ route('labour-groups.toggle-status', $group) }}">
                                         @csrf @method('PATCH')
                                         <x-rds.button type="submit" size="sm" variant="{{ $group->is_active ? 'success' : 'secondary' }}">
                                             {{ $group->is_active ? 'Active' : 'Inactive' }}
                                         </x-rds.button>
                                     </form>
+                                    @else
+                                    {{ $group->is_active ? 'Active' : 'Inactive' }}
+                                    @endif
                                 </td>
                             </tr>
                         @empty
