@@ -8,106 +8,11 @@
     </title>
 
     <style>
-        @page {
-            size: A4 landscape;
-            margin: 7mm;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: DejaVu Sans, sans-serif;
-            font-size: 8px;
-            line-height: 1.2;
-            color: #111827;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 15px;
-            color: #0f172a;
-        }
-
-        .subtitle {
-            margin-top: 2px;
-            font-size: 8px;
-            color: #475569;
-        }
-
-        .meta {
-            margin-top: 5px;
-            font-size: 7px;
-            color: #475569;
-        }
-
-        .overall-summary {
-            margin-top: 6px;
-            padding: 5px 6px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            font-size: 7px;
-        }
-
-        .overall-summary span {
-            display: inline-block;
-            margin-right: 14px;
-        }
-
-        .project-block {
-            margin-top: 7px;
-        }
-
-        .project-heading {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .project-heading td {
-            padding: 4px 6px;
-            border: 1px solid #93c5fd;
-            background: #eff6ff;
-        }
-
-        .project-name {
-            font-size: 9px;
-            font-weight: 700;
-            color: #1e3a8a;
-        }
-
-        .project-code {
-            margin-top: 1px;
-            font-size: 6px;
-            color: #2563eb;
-        }
-
-        .project-summary {
-            text-align: right;
-            font-size: 6.5px;
-            white-space: nowrap;
-        }
-
-        .register {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-        }
-
-        .register th,
-        .register td {
-            border: 1px solid #d1d5db;
-            padding: 3px 2px;
-            vertical-align: middle;
-        }
-
-        .register th {
-            background: #f3f4f6;
-            font-size: 6px;
-            font-weight: 700;
-            text-align: center;
-        }
+        @include('pdf.sheet-styles')
+        @page { margin: 22px 24px 34px; }
+        .register { table-layout: fixed; margin-top: 0; }
+        .dense .register th, .dense .register td { padding: 2px 1px; vertical-align: middle; }
+        .dense .register .group td { padding: 3px 5px; }
 
         .labour-column {
             width: 21%;
@@ -115,16 +20,16 @@
             padding-left: 5px !important;
         }
 
-        .day-column {
+        .sheet .day-column {
             text-align: center;
         }
 
-        .summary-column {
+        .sheet .summary-column {
             width: 4.5%;
             text-align: center;
         }
 
-        .hours-column {
+        .sheet .hours-column {
             width: 6%;
             text-align: right;
             padding-right: 4px !important;
@@ -132,31 +37,29 @@
 
         .day-number {
             display: block;
-            font-size: 6.5px;
+            font-size: 7.5px;
             font-weight: 700;
         }
 
         .weekday {
             display: block;
             margin-top: 1px;
-            font-size: 4.5px;
+            font-size: 5.5px;
             font-weight: 400;
-            color: #64748b;
+            color: #cbd5e1;
         }
 
-        .sunday {
-            background: #fef2f2 !important;
-            color: #dc2626;
+        .sheet thead th.sunday {
+            background: #b91c1c;
         }
 
         .labour-name {
-            font-size: 7px;
-            font-weight: 700;
+            font-size: 8px;
         }
 
         .designation {
             margin-top: 1px;
-            font-size: 5.5px;
+            font-size: 6.5px;
             color: #64748b;
         }
 
@@ -165,7 +68,7 @@
             min-width: 13px;
             padding: 1px 2px;
             border-radius: 2px;
-            font-size: 6px;
+            font-size: 7px;
             font-weight: 700;
             text-align: center;
         }
@@ -230,53 +133,10 @@
             font-weight: 700;
         }
 
-        .normal-total {
-            background: #f8fafc;
-            font-weight: 700;
-        }
-
         .ot-total {
             background: #f5f3ff;
             color: #6d28d9;
             font-weight: 700;
-        }
-
-        .group-heading td {
-            background: #eff6ff;
-            color: #1e3a8a;
-            font-weight: 700;
-            text-align: left;
-            padding: 4px 5px;
-        }
-
-        .project-total td {
-            border-top: 1.5px solid #64748b;
-            background: #f1f5f9;
-            font-weight: 700;
-        }
-
-        .grand-total {
-            margin-top: 7px;
-            padding: 5px 6px;
-            border: 1px solid #64748b;
-            background: #e2e8f0;
-            font-size: 7px;
-            font-weight: 700;
-        }
-
-        .legend {
-            margin-top: 6px;
-            padding-top: 4px;
-            border-top: 1px solid #cbd5e1;
-            font-size: 6px;
-            color: #475569;
-        }
-
-        .generated {
-            margin-top: 4px;
-            text-align: right;
-            font-size: 5.5px;
-            color: #64748b;
         }
 
         .no-data {
@@ -289,142 +149,52 @@
     </style>
 </head>
 
-<body>
+<body class="dense">
 
-    <h1>
-        Ravion ERP - Labour Attendance Register
-    </h1>
+    <div class="footer">Generated from Ravion ERP on {{ now()->format('d M Y, h:i A') }}<span class="page"></span></div>
 
-    <div class="subtitle">
-        {{ $periodLabel }}
-    </div>
+    @include('pdf.header', ['title' => 'Labour Attendance Register', 'number' => $periodLabel])
 
-    <div class="meta">
-        Register Type:
-        <strong>
-            {{ ($filters['period_type'] ?? 'monthly') === 'weekly'
-                ? 'Weekly'
-                : 'Monthly' }}
-        </strong>
+    <table class="details">
+        <tr>
+            <td class="label">Register type</td>
+            <td>{{ ($filters['period_type'] ?? 'monthly') === 'weekly' ? 'Weekly' : 'Monthly' }}</td>
+            <td class="label">Period</td>
+            <td>{{ $periodStart->format('d M Y') }} - {{ $periodEnd->format('d M Y') }}</td>
+            <td class="label">Workflow</td>
+            <td>{{ ($filters['approved_only'] ?? true) ? 'Approved attendance only' : 'All active attendance' }}</td>
+        </tr>
+    </table>
 
-        &nbsp;&nbsp; | &nbsp;&nbsp;
-
-        Period:
-        <strong>
-            {{ $periodStart->format('d M Y') }}
-            -
-            {{ $periodEnd->format('d M Y') }}
-        </strong>
-
-        &nbsp;&nbsp; | &nbsp;&nbsp;
-
-        Workflow:
-        <strong>
-            {{ ($filters['approved_only'] ?? true)
-                ? 'Approved Attendance Only'
-                : 'All Active Attendance' }}
-        </strong>
-    </div>
-
-    <div class="overall-summary">
-        <span>
-            Total Labour:
-            <strong>{{ $summary['total_labour'] }}</strong>
-        </span>
-
-        <span style="color:#15803d;">
-            Present:
-            <strong>{{ $summary['present'] }}</strong>
-        </span>
-
-        <span style="color:#b91c1c;">
-            Absent:
-            <strong>{{ $summary['absent'] }}</strong>
-        </span>
-
-        <span style="color:#b45309;">
-            Half Day:
-            <strong>{{ $summary['half_day'] }}</strong>
-        </span>
-
-        <span style="color:#1d4ed8;">
-            Leave:
-            <strong>{{ $summary['leave'] }}</strong>
-        </span>
-
-        <span>
-            Normal:
-            <strong>
-                {{ number_format(
-                    (float) $summary['normal_hours'],
-                    2
-                ) }}
-            </strong>
-        </span>
-
-        <span style="color:#6d28d9;">
-            OT:
-            <strong>
-                {{ number_format(
-                    (float) $summary['ot_hours'],
-                    2
-                ) }}
-            </strong>
-        </span>
-    </div>
+    <table class="tally">
+        <tr>
+            <td><div class="label">Total labour</div><div class="value">{{ $summary['total_labour'] }}</div></td>
+            <td><div class="label">Present</div><div class="value">{{ $summary['present'] }}</div></td>
+            <td><div class="label">Absent</div><div class="value">{{ $summary['absent'] }}</div></td>
+            <td><div class="label">Half day</div><div class="value">{{ $summary['half_day'] }}</div></td>
+            <td><div class="label">Leave</div><div class="value">{{ $summary['leave'] }}</div></td>
+            <td><div class="label">Normal hours</div><div class="value">{{ number_format((float) $summary['normal_hours'], 2) }}</div></td>
+            <td><div class="label">OT hours</div><div class="value">{{ number_format((float) $summary['ot_hours'], 2) }}</div></td>
+        </tr>
+    </table>
 
     @forelse($projectGroups as $projectGroup)
 
-        <div class="project-block">
+        {{-- A short project moves to the next page whole, so its heading is never left behind. --}}
+        <div @if (($projectGroup['summary']['total_labour'] ?? 99) <= 15) style="page-break-inside: avoid" @endif>
 
-            <table class="project-heading">
-                <tr>
-                    <td>
-                        <div class="project-name">
-                            {{ $projectGroup['project_name'] }}
-                        </div>
+            <h2>
+                {{ $projectGroup['project_name'] }}@if($projectGroup['project_code']) ({{ $projectGroup['project_code'] }})@endif
+                <span class="note">
+                    Labour {{ $projectGroup['summary']['total_labour'] }},
+                    present {{ $projectGroup['summary']['present'] }},
+                    absent {{ $projectGroup['summary']['absent'] }},
+                    normal hours {{ number_format((float) $projectGroup['summary']['normal_hours'], 2) }},
+                    OT hours {{ number_format((float) $projectGroup['summary']['ot_hours'], 2) }}
+                </span>
+            </h2>
 
-                        @if($projectGroup['project_code'])
-                            <div class="project-code">
-                                {{ $projectGroup['project_code'] }}
-                            </div>
-                        @endif
-                    </td>
-
-                    <td class="project-summary">
-                        Labour:
-                        {{ $projectGroup['summary']['total_labour'] }}
-
-                        &nbsp; | &nbsp;
-
-                        P:
-                        {{ $projectGroup['summary']['present'] }}
-
-                        &nbsp; | &nbsp;
-
-                        A:
-                        {{ $projectGroup['summary']['absent'] }}
-
-                        &nbsp; | &nbsp;
-
-                        Normal:
-                        {{ number_format(
-                            (float) $projectGroup['summary']['normal_hours'],
-                            2
-                        ) }}
-
-                        &nbsp; | &nbsp;
-
-                        OT:
-                        {{ number_format(
-                            (float) $projectGroup['summary']['ot_hours'],
-                            2
-                        ) }}
-                    </td>
-                </tr>
-            </table>
-
-            <table class="register">
+            <table class="sheet register">
                 <thead>
                     <tr>
                         <th class="labour-column">
@@ -443,27 +213,27 @@
                             </th>
                         @endforeach
 
-                        <th class="summary-column present-total">
+                        <th class="summary-column">
                             P
                         </th>
 
-                        <th class="summary-column absent-total">
+                        <th class="summary-column">
                             A
                         </th>
 
-                        <th class="summary-column half-total">
+                        <th class="summary-column">
                             HD
                         </th>
 
-                        <th class="summary-column leave-total">
+                        <th class="summary-column">
                             L
                         </th>
 
-                        <th class="hours-column normal-total">
+                        <th class="hours-column">
                             Normal
                         </th>
 
-                        <th class="hours-column ot-total">
+                        <th class="hours-column">
                             OT
                         </th>
                     </tr>
@@ -473,7 +243,7 @@
                     @php $serial = 1; @endphp
 
                     @foreach($projectGroup['labour_groups'] as $labourGroup)
-                        <tr class="group-heading">
+                        <tr class="group">
                             <td colspan="{{ $dateColumns->count() + 7 }}">
                                 {{ $labourGroup['name'] }}
                             </td>
@@ -520,7 +290,7 @@
                                 <td class="summary-column absent-total">{{ $row['totals']['absent'] }}</td>
                                 <td class="summary-column half-total">{{ $row['totals']['half_day'] }}</td>
                                 <td class="summary-column leave-total">{{ $row['totals']['leave'] }}</td>
-                                <td class="hours-column normal-total">{{ number_format((float) $row['totals']['normal_hours'], 2) }}</td>
+                                <td class="hours-column">{{ number_format((float) $row['totals']['normal_hours'], 2) }}</td>
                                 <td class="hours-column ot-total">{{ number_format((float) $row['totals']['ot_hours'], 2) }}</td>
                             </tr>
                         @endforeach
@@ -539,7 +309,7 @@
 
     @endforelse
 
-    <div class="legend">
+    <div class="note">
         <strong>Codes:</strong>
         P = Present,
         A = Absent,
@@ -548,11 +318,6 @@
         WO = Weekly Off,
         H = Holiday.
         Sunday is highlighted, but actual Sunday attendance is shown.
-    </div>
-
-    <div class="generated">
-        Generated from Ravion ERP on
-        {{ now()->format('d M Y h:i A') }}
     </div>
 
 </body>

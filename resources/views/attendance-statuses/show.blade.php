@@ -31,133 +31,78 @@
 
 <div class="space-y-6">
 
-    <x-rds.card>
+    <x-rds.card flat>
 
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Status Code
-                </p>
+            <dt>Status Code</dt>
+            <dd>{{ $attendanceStatus->code }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $attendanceStatus->code }}
-                </p>
-            </div>
+            <dt>Status Name</dt>
+            <dd>{{ $attendanceStatus->name }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Status Name
-                </p>
+            <dt>Short Name</dt>
+            <dd>{{ $attendanceStatus->short_name ?: '—' }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $attendanceStatus->name }}
-                </p>
-            </div>
+            <dt>Payable Factor</dt>
+            <dd>{{ number_format((float) $attendanceStatus->payable_factor, 2) }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Short Name
-                </p>
+            <dt>Sort Order</dt>
+            <dd>{{ $attendanceStatus->sort_order }}</dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $attendanceStatus->short_name ?: '—' }}
-                </p>
-            </div>
+            <dt>Record Type</dt>
+            <dd>
+                @if($attendanceStatus->is_system)
+                    <x-rds.badge variant="warning">
+                        System Status
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        Custom Status
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Payable Factor
-                </p>
+            <dt>Active Status</dt>
+            <dd>
+                @if($attendanceStatus->is_active)
+                    <x-rds.badge variant="success">
+                        Active
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="danger">
+                        Inactive
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ number_format((float) $attendanceStatus->payable_factor, 2) }}
-                </p>
-            </div>
+            <dt>Counts as Present</dt>
+            <dd>
+                @if($attendanceStatus->counts_as_present)
+                    <x-rds.badge variant="success">
+                        Yes
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        No
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Sort Order
-                </p>
+            <dt>Counts as Absent</dt>
+            <dd>
+                @if($attendanceStatus->counts_as_absent)
+                    <x-rds.badge variant="danger">
+                        Yes
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        No
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $attendanceStatus->sort_order }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Record Type
-                </p>
-
-                <div class="mt-2">
-                    @if($attendanceStatus->is_system)
-                        <x-rds.badge variant="warning">
-                            System Status
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            Custom Status
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Active Status
-                </p>
-
-                <div class="mt-2">
-                    @if($attendanceStatus->is_active)
-                        <x-rds.badge variant="success">
-                            Active
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="danger">
-                            Inactive
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Counts as Present
-                </p>
-
-                <div class="mt-2">
-                    @if($attendanceStatus->counts_as_present)
-                        <x-rds.badge variant="success">
-                            Yes
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            No
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Counts as Absent
-                </p>
-
-                <div class="mt-2">
-                    @if($attendanceStatus->counts_as_absent)
-                        <x-rds.badge variant="danger">
-                            Yes
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            No
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-        </div>
+        </dl>
 
     </x-rds.card>
 
@@ -233,17 +178,12 @@
 
     </x-rds.card>
 
-    <x-rds.card>
+    <x-rds.card flat>
 
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Remarks
-            </p>
-
-            <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">
-                {{ $attendanceStatus->remarks ?: 'No remarks available.' }}
-            </p>
-        </div>
+        <dl class="sheet-details">
+            <dt>Remarks</dt>
+            <dd class="whitespace-pre-line">{{ $attendanceStatus->remarks ?: 'No remarks available.' }}</dd>
+        </dl>
 
     </x-rds.card>
 

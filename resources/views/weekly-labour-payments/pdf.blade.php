@@ -5,253 +5,13 @@
     <title>Weekly Labour Payment Register</title>
 
     <style>
-        @page {
-    margin: 9mm 9mm 8mm 9mm;
-}
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: DejaVu Sans, sans-serif;
-            font-size: 7.2px;
-            line-height: 1.2;
-            color: #172033;
-        }
-
-        .header-table,
-        .meta-table,
-        .summary-table,
-        .register-table,
-        .signature-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .header-table td {
-            vertical-align: middle;
-        }
-
-        .logo-cell {
-    width: 110px;
-}
-
-        .logo {
-            width: 70px;
-            height: auto;
-            display: block;
-        }
-
-        .report-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: #102a4f;
-    letter-spacing: .15px;
-    text-align: center;
-}
-
-.report-subtitle {
-    margin-top: 2px;
-    color: #667085;
-    font-size: 7px;
-    text-align: center;
-}
-
-        .status {
-            display: inline-block;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            padding: 3px 7px;
-            border-radius: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 6.6px;
-            color: #102a4f;
-        }
-
-        .gold-line {
-            height: 2px;
-            margin: 4px 0 5px;
-            background: #d99a00;
-        }
-
-        .meta-table td {
-            border: 1px solid #d6dce5;
-            padding: 4px 6px;
-        }
-
-        .meta-label {
-            display: block;
-            color: #667085;
-            font-size: 6.1px;
-            text-transform: uppercase;
-            margin-bottom: 1px;
-        }
-
-        .meta-value {
-            font-weight: 700;
-            color: #172033;
-        }
-
-        .summary-table {
-            margin-top: 5px;
-            margin-bottom: 6px;
-        }
-
-        .summary-table td {
-            border: 1px solid #d6dce5;
-            padding: 4px 5px;
-            text-align: center;
-        }
-
-        .summary-label {
-            display: block;
-            color: #667085;
-            text-transform: uppercase;
-            font-size: 5.8px;
-        }
-
-        .summary-value {
-            display: block;
-            margin-top: 1px;
-            font-size: 8.4px;
-            font-weight: 700;
-            color: #102a4f;
-        }
-
-        .register-table {
-            table-layout: fixed;
-        }
-
-        .register-table thead {
-            display: table-header-group;
-        }
-
-        .register-table th {
-            background: #102a4f;
-            color: #ffffff;
-            border: 1px solid #102a4f;
-            padding: 4px 3px;
-            font-size: 6.3px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
-        .register-table td {
-            border: 1px solid #cfd6df;
-            padding: 3px 3px;
-            vertical-align: middle;
-            page-break-inside: avoid;
-        }
-
-        .register-table tr {
-            page-break-inside: avoid;
-        }
-
-        .group-row td {
-            background: #eaf1fa;
-            color: #102a4f;
-            font-weight: 700;
-            padding: 3px 4px;
-            text-transform: uppercase;
-            letter-spacing: .15px;
-        }
-
-        .right {
-            text-align: right;
-        }
-
-        .center {
-            text-align: center;
-        }
-
-        .labour-name {
-            font-weight: 700;
-            color: #172033;
-        }
-
-        .small {
-            font-size: 5.9px;
-            color: #667085;
-        }
-
-        .projects {
-            font-size: 6.1px;
-            color: #344054;
-            line-height: 1.25;
-        }
-
-        .net {
-            font-weight: 700;
-            color: #102a4f;
-        }
-
-        .signature-cell {
-            height: 24px;
-        }
-
-        .totals-row td {
-            background: #f4f6f8;
-            font-weight: 700;
-            border-top: 1.5px solid #102a4f;
-        }
-
-        .notes {
-    margin-top: 3px;
-    font-size: 5.7px;
-    line-height: 1.1;
-    color: #667085;
-    page-break-inside: avoid;
-}
-
-        .signature-table {
-    width: 100%;
-    margin-top: 4px;
-    border-collapse: collapse;
-    page-break-inside: avoid;
-}
-
-.signature-table tr,
-.signature-table td {
-    page-break-inside: avoid;
-}
-
-.signature-table td {
-    width: 25%;
-    padding: 8px 8px 0;
-    text-align: center;
-    vertical-align: bottom;
-}
-
-.signature-line {
-    min-height: 18px;
-    border-top: 1px solid #7b8794;
-    padding-top: 2px;
-    color: #475467;
-    font-size: 6px;
-    line-height: 1.15;
-}
-
-        .footer {
-            position: fixed;
-            bottom: -7mm;
-            left: 0;
-            right: 0;
-            text-align: center;
-            font-size: 5.6px;
-            color: #98a2b3;
-        }
+        @include('pdf.sheet-styles')
+        .sheet .sign { height: 24px; }
     </style>
 </head>
-<body>
+<body class="dense">
 
 @php
-    $logoPath = public_path('images/ravion-logo.png');
-    $logoData = file_exists($logoPath)
-        ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
-        : null;
 
     $formatQty = function ($value) {
         return rtrim(
@@ -264,7 +24,7 @@
     };
 
     $money = function ($value) {
-        return '₹' . number_format((float) $value, 2);
+        return number_format((float) $value, 2);
     };
 
     $groupedDetails = $register->details->groupBy(
@@ -277,121 +37,78 @@
     $rowNumber = 0;
 @endphp
 
-<table class="header-table">
+@include('pdf.header', ['title' => 'Weekly Labour Payment Register', 'number' => $register->register_number])
+
+<table class="details">
     <tr>
-        <td class="logo-cell">
-            @if($logoData)
-                <img src="{{ $logoData }}" class="logo" alt="Ravion">
-            @endif
+        <td class="label">Week</td>
+        <td>{{ $register->week_start_date?->format('d M Y') }} - {{ $register->week_end_date?->format('d M Y') }}</td>
+
+        <td class="label">Generated By</td>
+        <td>{{ $register->generatedBy?->name ?? '-' }}</td>
+
+        <td class="label">Generated At</td>
+        <td>{{ $register->generated_at?->format('d M Y, h:i A') ?? '-' }}</td>
+        <td class="label">Status</td>
+        <td>{{ ucfirst($register->status) }}</td>
+    </tr>
+</table>
+
+<table class="tally">
+    <tr>
+        <td>
+            <div class="label">Labours</div><div class="value">{{ $register->total_labours }}</div>
         </td>
 
         <td>
-            <div class="report-title">WEEKLY LABOUR PAYMENT REGISTER</div>
-            <div class="report-subtitle">
-                Consolidated labour payment across all approved project attendance
-            </div>
+            <div class="label">Payable Days</div><div class="value">{{ $formatQty($register->total_payable_days) }}</div>
         </td>
 
-        <td style="width:110px; text-align:right;">
-            <span class="status">{{ $register->status }}</span>
+        <td>
+            <div class="label">Normal Wages</div><div class="value">{{ $money($register->total_normal_wages) }}</div>
+        </td>
+
+        <td>
+            <div class="label">OT Amount</div><div class="value">{{ $money($register->total_ot_wages) }}</div>
+        </td>
+
+        <td>
+            <div class="label">Additions</div><div class="value">{{ $money($register->total_additions) }}</div>
+        </td>
+
+        <td>
+            <div class="label">Deductions</div><div class="value">{{ $money($register->total_deductions) }}</div>
+        </td>
+
+        <td>
+            <div class="label">Net Payable</div><div class="value">{{ $money($register->net_payable) }}</div>
         </td>
     </tr>
 </table>
 
-<div class="gold-line"></div>
-
-<table class="meta-table">
-    <tr>
-        <td style="width:25%;">
-            <span class="meta-label">Register Number</span>
-            <span class="meta-value">{{ $register->register_number }}</span>
-        </td>
-
-        <td style="width:25%;">
-            <span class="meta-label">Week</span>
-            <span class="meta-value">
-                {{ $register->week_start_date?->format('d M Y') }}
-                -
-                {{ $register->week_end_date?->format('d M Y') }}
-            </span>
-        </td>
-
-        <td style="width:25%;">
-            <span class="meta-label">Generated By</span>
-            <span class="meta-value">{{ $register->generatedBy?->name ?? '-' }}</span>
-        </td>
-
-        <td style="width:25%;">
-            <span class="meta-label">Generated At</span>
-            <span class="meta-value">
-                {{ $register->generated_at?->format('d M Y, h:i A') ?? '-' }}
-            </span>
-        </td>
-    </tr>
-</table>
-
-<table class="summary-table">
-    <tr>
-        <td>
-            <span class="summary-label">Labours</span>
-            <span class="summary-value">{{ $register->total_labours }}</span>
-        </td>
-
-        <td>
-            <span class="summary-label">Payable Days</span>
-            <span class="summary-value">{{ $formatQty($register->total_payable_days) }}</span>
-        </td>
-
-        <td>
-            <span class="summary-label">Normal Wages</span>
-            <span class="summary-value">{{ $money($register->total_normal_wages) }}</span>
-        </td>
-
-        <td>
-            <span class="summary-label">OT Amount</span>
-            <span class="summary-value">{{ $money($register->total_ot_wages) }}</span>
-        </td>
-
-        <td>
-            <span class="summary-label">Additions</span>
-            <span class="summary-value">{{ $money($register->total_additions) }}</span>
-        </td>
-
-        <td>
-            <span class="summary-label">Deductions</span>
-            <span class="summary-value">{{ $money($register->total_deductions) }}</span>
-        </td>
-
-        <td>
-            <span class="summary-label">Net Payable</span>
-            <span class="summary-value">{{ $money($register->net_payable) }}</span>
-        </td>
-    </tr>
-</table>
-
-<table class="register-table">
+<table class="sheet">
     <thead>
         <tr>
-            <th style="width:3%;">#</th>
+            <th class="mid" style="width:3%">#</th>
             <th style="width:12%;">Labour</th>
             <th style="width:10%;">Designation</th>
             <th style="width:18%;">Projects Worked</th>
-            <th style="width:5%;">Days</th>
-            <th style="width:7%;">Rate</th>
-            <th style="width:8%;">Normal</th>
-            <th style="width:5%;">OT Hrs</th>
-            <th style="width:7%;">OT Rate</th>
-            <th style="width:8%;">OT Amount</th>
-            <th style="width:5%;">Add.</th>
-            <th style="width:5%;">Ded.</th>
-            <th style="width:8%;">Net Payable</th>
+            <th class="num" style="width:5%">Days</th>
+            <th class="num" style="width:7%">Rate</th>
+            <th class="num" style="width:8%">Normal</th>
+            <th class="num" style="width:5%">OT Hrs</th>
+            <th class="num" style="width:7%">OT Rate</th>
+            <th class="num" style="width:8%">OT Amount</th>
+            <th class="num" style="width:5%">Add.</th>
+            <th class="num" style="width:5%">Ded.</th>
+            <th class="num" style="width:8%">Net Payable</th>
             <th style="width:9%;">Signature</th>
         </tr>
     </thead>
 
     @foreach($groupedDetails as $groupName => $groupDetails)
         <tbody>
-            <tr class="group-row">
+            <tr class="group">
                 <td colspan="14">
                     {{ $groupName }} - {{ $groupDetails->count() }} labour{{ $groupDetails->count() === 1 ? '' : 's' }}
                 </td>
@@ -410,122 +127,120 @@
                 @endphp
 
                 <tr>
-                    <td class="center">{{ $rowNumber }}</td>
+                    <td class="mid">{{ $rowNumber }}</td>
 
                     <td>
-                        <div class="labour-name">{{ $detail->labour?->full_name ?? '-' }}</div>
-                        <div class="small">{{ $detail->labour?->labour_code ?? '' }}</div>
+                        <div>{{ $detail->labour?->full_name ?? '-' }}</div>
+                        <div class="sub">{{ $detail->labour?->labour_code ?? '' }}</div>
                     </td>
 
                     <td>
                         {{ $detail->designationRole?->name ?? '-' }}
                     </td>
 
-                    <td class="projects">
+                    <td>
                         {{ $projectSummary ?: '-' }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $formatQty($detail->payable_days) }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $money($detail->daily_wage_rate) }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $money($detail->normal_wage) }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $formatQty($detail->ot_hours) }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $money($detail->ot_hourly_rate) }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $money($detail->ot_wage) }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $money($detail->additions) }}
                     </td>
 
-                    <td class="right">
+                    <td class="num">
                         {{ $money($detail->deductions) }}
                     </td>
 
-                    <td class="right net">
+                    <td class="num strong">
                         {{ $money($detail->net_payable) }}
                     </td>
 
-                    <td class="signature-cell"></td>
+                    <td class="sign"></td>
                 </tr>
             @endforeach
         </tbody>
     @endforeach
 
     <tfoot>
-        <tr class="totals-row">
+        <tr class="total">
             <td colspan="4">TOTAL</td>
-            <td class="right">{{ $formatQty($register->total_payable_days) }}</td>
+            <td class="num">{{ $formatQty($register->total_payable_days) }}</td>
             <td></td>
-            <td class="right">{{ $money($register->total_normal_wages) }}</td>
-            <td class="right">{{ $formatQty($register->total_ot_hours) }}</td>
+            <td class="num">{{ $money($register->total_normal_wages) }}</td>
+            <td class="num">{{ $formatQty($register->total_ot_hours) }}</td>
             <td></td>
-            <td class="right">{{ $money($register->total_ot_wages) }}</td>
-            <td class="right">{{ $money($register->total_additions) }}</td>
-            <td class="right">{{ $money($register->total_deductions) }}</td>
-            <td class="right net">{{ $money($register->net_payable) }}</td>
+            <td class="num">{{ $money($register->total_ot_wages) }}</td>
+            <td class="num">{{ $money($register->total_additions) }}</td>
+            <td class="num">{{ $money($register->total_deductions) }}</td>
+            <td class="num strong">{{ $money($register->net_payable) }}</td>
             <td></td>
         </tr>
     </tfoot>
 </table>
 
-<div class="notes">
+<div class="note">
     Project figures in brackets represent payable days allocated to that project.
-    This register is labour-centric and consolidates payment across all projects for the week.
+    This register is labour-centric and consolidates payment across all projects for the week. All amounts are in rupees.
 </div>
 
-<table class="signature-table">
+<table class="signatures">
     <tr>
         <td>
-            <div class="signature-line">
+            <div>
                 Prepared By
                 @if($register->generatedBy)
                     <br>{{ $register->generatedBy->name }}
                 @endif
             </div>
         </td>
-
+        <td class="gap" style="width:4%"></td>
         <td>
-            <div class="signature-line">
+            <div>
                 Checked By
             </div>
         </td>
-
+        <td class="gap" style="width:4%"></td>
         <td>
-            <div class="signature-line">
+            <div>
                 Approved By
                 @if($register->approvedBy)
                     <br>{{ $register->approvedBy->name }}
                 @endif
             </div>
         </td>
-
+        <td class="gap" style="width:4%"></td>
         <td>
-            <div class="signature-line">
+            <div>
                 Payment Verified By
             </div>
         </td>
     </tr>
 </table>
 
-<div class="footer">
-    Ravion ERP - Weekly Labour Payment Register - {{ $register->register_number }}
-</div>
+<div class="footer">Ravion ERP - Weekly Labour Payment Register - {{ $register->register_number }}<span class="page"></span></div>
 
 </body>
 </html>

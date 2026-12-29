@@ -2,8 +2,19 @@
     'title' => null,
     'subtitle' => null,
     'padding' => true,
+    // Flat: no frame or padding, for content that is already a ruled sheet.
+    'flat' => false,
 ])
 
+@if($flat)
+<div {{ $attributes }}>
+    @if($title)
+        <h2 class="sheet-title">{{ $title }}</h2>
+    @endif
+
+    {{ $slot }}
+</div>
+@else
 <div {{ $attributes->merge(['class' => 'bg-white border border-gray-200 rounded-xl shadow-sm']) }}>
     @if($title || $subtitle)
         <div class="px-5 py-4 border-b border-gray-200">
@@ -25,3 +36,4 @@
         {{ $slot }}
     </div>
 </div>
+@endif

@@ -65,82 +65,71 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-gray-400">Project</div>
-            <div class="mt-1 font-semibold text-gray-900">{{ $purchaseOrder->project_name }}</div>
+    <dl class="sheet-details">
+        <dt>Project</dt>
+        <dd>{{ $purchaseOrder->project_name }}</dd>
+        <dt>PO Date</dt>
+        <dd>{{ optional($purchaseOrder->po_date)->format('d M Y') }}</dd>
 
-            <div class="mt-3 text-xs uppercase tracking-wide text-gray-400">PO Date</div>
-            <div class="mt-1 text-sm text-gray-700">{{ optional($purchaseOrder->po_date)->format('d M Y') }}</div>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-gray-400">Vendor</div>
-            <div class="mt-1 font-semibold text-gray-900">{{ $purchaseOrder->vendor_name }}</div>
-            <div class="mt-1 text-sm text-gray-500">{{ $purchaseOrder->vendor_gst_number ?: 'GST not recorded' }}</div>
+        <dt>Vendor</dt>
+        <dd><div>{{ $purchaseOrder->vendor_name }}</div> <div class="text-gray-500">{{ $purchaseOrder->vendor_gst_number ?: 'GST not recorded' }}</div></dd>
 
             @if ($purchaseOrder->vendor_reference)
-                <div class="mt-3 text-xs uppercase tracking-wide text-gray-400">Vendor Reference</div>
-                <div class="mt-1 text-sm text-gray-700">{{ $purchaseOrder->vendor_reference }}</div>
+        <dt>Vendor Reference</dt>
+        <dd>{{ $purchaseOrder->vendor_reference }}</dd>
             @endif
-        </div>
 
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-gray-400">Grand Total</div>
-            <div class="mt-1 text-xl font-semibold text-gray-900">
-                ₹ {{ number_format((float) $purchaseOrder->grand_total, 2) }}
-            </div>
+        <dt>Grand Total</dt>
+        <dd>₹ {{ number_format((float) $purchaseOrder->grand_total, 2) }}</dd>
+        <dt>Expected Delivery</dt>
+        <dd>
+            {{ $purchaseOrder->expected_delivery_date
+            ? $purchaseOrder->expected_delivery_date->format('d M Y')
+            : '-' }}
+        </dd>
+    </dl>
 
-            <div class="mt-3 text-xs uppercase tracking-wide text-gray-400">Expected Delivery</div>
-            <div class="mt-1 text-sm text-gray-700">
-                {{ $purchaseOrder->expected_delivery_date
-                    ? $purchaseOrder->expected_delivery_date->format('d M Y')
-                    : '-' }}
-            </div>
-        </div>
-    </div>
-
-    <div class="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="border-b border-gray-200 px-4 py-3">
-            <h2 class="text-sm font-semibold text-gray-900">Ordered Items</h2>
+    <div class="mt-4">
+        <div class="sheet-title">
+            <h2>Ordered Items</h2>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-[1350px] w-full text-sm">
-                <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <table class="sheet">
+                <thead>
                     <tr>
-                        <th class="px-3 py-2 text-left">#</th>
-                        <th class="px-3 py-2 text-left">Product</th>
-                        <th class="px-3 py-2 text-left">Specification / Size</th>
-                        <th class="px-3 py-2 text-left">Brand</th>
-                        <th class="px-3 py-2 text-right">Qty</th>
-                        <th class="px-3 py-2 text-left">Unit</th>
-                        <th class="px-3 py-2 text-right">Rate</th>
-                        <th class="px-3 py-2 text-right">Tax</th>
-                        <th class="px-3 py-2 text-right">Amount</th>
-                        <th class="px-3 py-2 text-left">Remarks</th>
-                        <th class="px-3 py-2 text-left">MR</th>
+                        <th>#</th>
+                        <th>Product</th>
+                        <th>Specification / Size</th>
+                        <th>Brand</th>
+                        <th class="sheet-num">Qty</th>
+                        <th>Unit</th>
+                        <th class="sheet-num">Rate</th>
+                        <th class="sheet-num">Tax</th>
+                        <th class="sheet-num">Amount</th>
+                        <th>Remarks</th>
+                        <th>MR</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
                     @foreach ($purchaseOrder->items as $index => $item)
                         <tr>
-                            <td class="px-3 py-3">{{ $index + 1 }}</td>
-                            <td class="px-3 py-3 font-medium text-gray-900">{{ $item->product_name }}</td>
-                            <td class="px-3 py-3 text-gray-700">{{ $item->specification_text ?: '-' }}</td>
-                            <td class="px-3 py-3 text-gray-700">{{ $item->brand_name ?: '-' }}</td>
-                            <td class="px-3 py-3 text-right">
+                            <td>{{ $index + 1 }}</td>
+                            <td>{{ $item->product_name }}</td>
+                            <td>{{ $item->specification_text ?: '-' }}</td>
+                            <td>{{ $item->brand_name ?: '-' }}</td>
+                            <td class="sheet-num">
                                 {{ rtrim(rtrim(number_format((float) $item->ordered_quantity, 3, '.', ''), '0'), '.') }}
                             </td>
-                            <td class="px-3 py-3 text-gray-700">{{ $item->unit_code ?: $item->unit_name ?: '-' }}</td>
-                            <td class="px-3 py-3 text-right">₹ {{ number_format((float) $item->rate, 2) }}</td>
-                            <td class="px-3 py-3 text-right">
+                            <td>{{ $item->unit_code ?: $item->unit_name ?: '-' }}</td>
+                            <td class="sheet-num">₹ {{ number_format((float) $item->rate, 2) }}</td>
+                            <td class="sheet-num">
                                 {{ rtrim(rtrim(number_format((float) $item->tax_percent, 2, '.', ''), '0'), '.') }}%
                             </td>
-                            <td class="px-3 py-3 text-right font-medium">₹ {{ number_format((float) $item->line_amount, 2) }}</td>
-                            <td class="max-w-xs px-3 py-3 text-gray-700">{{ $item->remarks ?: '-' }}</td>
-                            <td class="px-3 py-3 text-gray-700">
+                            <td class="sheet-num">₹ {{ number_format((float) $item->line_amount, 2) }}</td>
+                            <td class="max-w-xs">{{ $item->remarks ?: '-' }}</td>
+                            <td>
                                 @foreach ($item->allocations as $allocation)
                                     MR-{{ str_pad(
                                         $allocation->materialRequirementItem->material_requirement_id,
@@ -157,30 +146,30 @@
             </table>
         </div>
 
-        <div class="border-t border-gray-200 bg-gray-50 px-4 py-4">
-            <div class="ml-auto max-w-sm space-y-2 text-sm">
-                <div class="flex justify-between">
-                    <span class="text-gray-500">Subtotal</span>
-                    <span>₹ {{ number_format((float) $purchaseOrder->subtotal, 2) }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-gray-500">Discount</span>
-                    <span>₹ {{ number_format((float) $purchaseOrder->discount_amount, 2) }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-gray-500">Tax</span>
-                    <span>₹ {{ number_format((float) $purchaseOrder->tax_amount, 2) }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-gray-500">Other Charges</span>
-                    <span>₹ {{ number_format((float) $purchaseOrder->other_charges, 2) }}</span>
-                </div>
-                <div class="flex justify-between border-t border-gray-300 pt-2 text-base font-semibold">
-                    <span>Grand Total</span>
-                    <span>₹ {{ number_format((float) $purchaseOrder->grand_total, 2) }}</span>
-                </div>
-            </div>
-        </div>
+        <table class="sheet ml-auto mt-3 max-w-xs">
+            <tbody>
+                <tr>
+                    <td>Subtotal</td>
+                    <td class="sheet-num">₹ {{ number_format((float) $purchaseOrder->subtotal, 2) }}</td>
+                </tr>
+                <tr>
+                    <td>Discount</td>
+                    <td class="sheet-num">₹ {{ number_format((float) $purchaseOrder->discount_amount, 2) }}</td>
+                </tr>
+                <tr>
+                    <td>Tax</td>
+                    <td class="sheet-num">₹ {{ number_format((float) $purchaseOrder->tax_amount, 2) }}</td>
+                </tr>
+                <tr>
+                    <td>Other Charges</td>
+                    <td class="sheet-num">₹ {{ number_format((float) $purchaseOrder->other_charges, 2) }}</td>
+                </tr>
+                <tr>
+                    <td class="font-semibold">Grand Total</td>
+                    <td class="sheet-num font-semibold">₹ {{ number_format((float) $purchaseOrder->grand_total, 2) }}</td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 
     @if (
@@ -192,36 +181,28 @@
         || $purchaseOrder->terms_conditions
     )
         <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                <h2 class="text-sm font-semibold text-gray-900">Delivery & Commercial Terms</h2>
+            <div>
+                <h2 class="sheet-title">Delivery & Commercial Terms</h2>
 
-                <dl class="mt-3 space-y-3 text-sm">
+                <dl class="sheet-details mt-3">
                     @if ($purchaseOrder->delivery_address)
-                        <div>
-                            <dt class="text-xs uppercase text-gray-400">Delivery Address</dt>
-                            <dd class="mt-1 text-gray-700">{{ $purchaseOrder->delivery_address }}</dd>
-                        </div>
+                        <dt>Delivery Address</dt>
+                        <dd>{{ $purchaseOrder->delivery_address }}</dd>
                     @endif
 
                     @if ($purchaseOrder->payment_terms)
-                        <div>
-                            <dt class="text-xs uppercase text-gray-400">Payment Terms</dt>
-                            <dd class="mt-1 text-gray-700">{{ $purchaseOrder->payment_terms }}</dd>
-                        </div>
+                        <dt>Payment Terms</dt>
+                        <dd>{{ $purchaseOrder->payment_terms }}</dd>
                     @endif
 
                     @if ($purchaseOrder->delivery_terms)
-                        <div>
-                            <dt class="text-xs uppercase text-gray-400">Delivery Terms</dt>
-                            <dd class="mt-1 text-gray-700">{{ $purchaseOrder->delivery_terms }}</dd>
-                        </div>
+                        <dt>Delivery Terms</dt>
+                        <dd>{{ $purchaseOrder->delivery_terms }}</dd>
                     @endif
 
                     @if ($purchaseOrder->freight_terms)
-                        <div>
-                            <dt class="text-xs uppercase text-gray-400">Freight / Transport</dt>
-                            <dd class="mt-1 text-gray-700">{{ $purchaseOrder->freight_terms }}</dd>
-                        </div>
+                        <dt>Freight / Transport</dt>
+                        <dd>{{ $purchaseOrder->freight_terms }}</dd>
                     @endif
                 </dl>
             </div>

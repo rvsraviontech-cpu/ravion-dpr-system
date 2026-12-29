@@ -64,73 +64,53 @@
 
     {{-- Primary Summary --}}
     <div class="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 xl:col-span-2">
-            <div class="mb-5 rounded-xl bg-[#0F2A52] px-4 py-3 text-white">
-                <h2 class="text-lg font-bold sm:text-xl">Plan Information</h2>
-                <p class="mt-1 text-xs text-blue-100">Project, location and planned execution details.</p>
+        <div class="xl:col-span-2">
+            <div class="sheet-title">
+                <h2>Plan Information</h2>
+                <p>Project, location and planned execution details.</p>
             </div>
 
-            <dl class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Project</dt>
-                    <dd class="mt-1 font-semibold text-gray-800">{{ $tomorrowPlan->project?->project_name ?? '-' }}</dd>
-                </div>
+            <dl class="sheet-details">
+                <dt>Project</dt>
+                <dd>{{ $tomorrowPlan->project?->project_name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Planned Date</dt>
-                    <dd class="mt-1 text-gray-800">{{ formatDate($tomorrowPlan->planned_date) }}</dd>
-                </div>
+                <dt>Planned Date</dt>
+                <dd>{{ formatDate($tomorrowPlan->planned_date) }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Priority</dt>
-                    <dd class="mt-1">
-                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $priorityClass }}">
-                            {{ $tomorrowPlan->priority }}
-                        </span>
-                    </dd>
-                </div>
+                <dt>Priority</dt>
+                <dd>
+                    <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $priorityClass }}">
+                        {{ $tomorrowPlan->priority }}
+                    </span>
+                </dd>
 
-                <div class="md:col-span-2 xl:col-span-3">
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Location</dt>
-                    <dd class="mt-1 text-gray-800">{{ $location ?: '-' }}</dd>
-                </div>
+                <dt>Location</dt>
+                <dd class="sheet-wide">{{ $location ?: '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Activity</dt>
-                    <dd class="mt-1 font-semibold text-gray-800">{{ $tomorrowPlan->activity?->activity_name ?? '-' }}</dd>
-                </div>
+                <dt>Activity</dt>
+                <dd>{{ $tomorrowPlan->activity?->activity_name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Planned Quantity</dt>
-                    <dd class="mt-1 font-bold text-[#0F2A52]">
-                        {{ rtrim(rtrim(number_format((float) $tomorrowPlan->planned_quantity, 2, '.', ''), '0'), '.') }}
-                        {{ $tomorrowPlan->unit ?? '' }}
-                    </dd>
-                </div>
+                <dt>Planned Quantity</dt>
+                <dd>
+                    {{ rtrim(rtrim(number_format((float) $tomorrowPlan->planned_quantity, 2, '.', ''), '0'), '.') }}
+                    {{ $tomorrowPlan->unit ?? '' }}
+                </dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Contractor</dt>
-                    <dd class="mt-1 text-gray-800">{{ $tomorrowPlan->contractor?->contractor_name ?? '-' }}</dd>
-                </div>
+                <dt>Contractor</dt>
+                <dd>{{ $tomorrowPlan->contractor?->contractor_name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Responsible Person</dt>
-                    <dd class="mt-1 text-gray-800">{{ $tomorrowPlan->responsible_person ?? '-' }}</dd>
-                </div>
+                <dt>Responsible Person</dt>
+                <dd>{{ $tomorrowPlan->responsible_person ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Created By</dt>
-                    <dd class="mt-1 text-gray-800">{{ $tomorrowPlan->creator?->name ?? '-' }}</dd>
-                </div>
+                <dt>Created By</dt>
+                <dd>{{ $tomorrowPlan->creator?->name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Status</dt>
-                    <dd class="mt-1">
-                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">
-                            {{ $tomorrowPlan->status }}
-                        </span>
-                    </dd>
-                </div>
+                <dt>Status</dt>
+                <dd>
+                    <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">
+                        {{ $tomorrowPlan->status }}
+                    </span>
+                </dd>
             </dl>
         </div>
 
@@ -166,53 +146,41 @@
     </div>
 
     {{-- Dependencies --}}
-    <div class="mb-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-        <div class="mb-5 rounded-xl bg-[#0F2A52] px-4 py-3 text-white">
-            <h2 class="text-lg font-bold sm:text-xl">Resources & Dependencies</h2>
-            <p class="mt-1 text-xs text-blue-100">Materials, machinery, drawings and approvals required.</p>
+    <div class="mb-6">
+        <div class="sheet-title">
+            <h2>Resources & Dependencies</h2>
+            <p>Materials, machinery, drawings and approvals required.</p>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-500">Materials Required</div>
-                <div class="mt-2 whitespace-pre-line text-sm text-gray-800">{{ $tomorrowPlan->materials_required ?? '-' }}</div>
-            </div>
+        <dl class="sheet-details">
+            <dt>Materials Required</dt>
+            <dd class="whitespace-pre-line">{{ $tomorrowPlan->materials_required ?? '-' }}</dd>
 
-            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-500">Machinery Required</div>
-                <div class="mt-2 whitespace-pre-line text-sm text-gray-800">{{ $tomorrowPlan->machinery_required ?? '-' }}</div>
-            </div>
+            <dt>Machinery Required</dt>
+            <dd class="whitespace-pre-line">{{ $tomorrowPlan->machinery_required ?? '-' }}</dd>
 
-            <div class="rounded-xl border border-gray-200 p-4">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-500">Drawing Required?</div>
-                <div class="mt-2 text-sm font-semibold text-gray-800">{{ $tomorrowPlan->drawing_required ? 'Yes' : 'No' }}</div>
-            </div>
+            <dt>Drawing Required?</dt>
+            <dd>{{ $tomorrowPlan->drawing_required ? 'Yes' : 'No' }}</dd>
 
-            <div class="rounded-xl border border-gray-200 p-4">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-500">Client Approval Required?</div>
-                <div class="mt-2 text-sm font-semibold text-gray-800">{{ $tomorrowPlan->client_approval_required ? 'Yes' : 'No' }}</div>
-            </div>
-        </div>
+            <dt>Client Approval Required?</dt>
+            <dd>{{ $tomorrowPlan->client_approval_required ? 'Yes' : 'No' }}</dd>
+        </dl>
     </div>
 
     {{-- Risks --}}
-    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-        <div class="mb-5 rounded-xl bg-[#0F2A52] px-4 py-3 text-white">
-            <h2 class="text-lg font-bold sm:text-xl">Risk / Remarks</h2>
-            <p class="mt-1 text-xs text-blue-100">Constraints and planning notes.</p>
-        </div>
+    <div>
+        <dl class="sheet-details mb-5">
+            <dt>Risk / Remarks</dt>
+            <dd>Constraints and planning notes.</dd>
+        </dl>
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div class="rounded-xl border border-orange-200 bg-orange-50 p-4">
-                <div class="text-xs font-bold uppercase tracking-wide text-orange-700">Risks / Constraints</div>
-                <div class="mt-2 whitespace-pre-line text-sm text-gray-800">{{ $tomorrowPlan->risks_constraints ?? '-' }}</div>
-            </div>
+        <dl class="sheet-details">
+            <dt>Risks / Constraints</dt>
+            <dd class="whitespace-pre-line">{{ $tomorrowPlan->risks_constraints ?? '-' }}</dd>
 
-            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-500">Remarks</div>
-                <div class="mt-2 whitespace-pre-line text-sm text-gray-800">{{ $tomorrowPlan->remarks ?? '-' }}</div>
-            </div>
-        </div>
+            <dt>Remarks</dt>
+            <dd class="whitespace-pre-line">{{ $tomorrowPlan->remarks ?? '-' }}</dd>
+        </dl>
     </div>
 
 </div>

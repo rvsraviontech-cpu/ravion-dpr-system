@@ -14,57 +14,67 @@
     </a>
 </div>
 
-<div class="bg-white rounded shadow p-6">
+<div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <dl class="sheet-details">
 
-        <div><strong>Project:</strong><br>{{ $monthlyPlan->project?->project_name ?? '-' }}</div>
-        <div><strong>Month:</strong><br>{{ DateTime::createFromFormat('!m', $monthlyPlan->plan_month)->format('F') }} {{ $monthlyPlan->plan_year }}</div>
-        <div><strong>Status:</strong><br>{{ $monthlyPlan->status }}</div>
+        <dt>Project</dt>
+        <dd>{{ $monthlyPlan->project?->project_name ?? '-' }}</dd>
+        <dt>Month</dt>
+        <dd>{{ DateTime::createFromFormat('!m', $monthlyPlan->plan_month)->format('F') }} {{ $monthlyPlan->plan_year }}</dd>
+        <dt>Status</dt>
+        <dd>{{ $monthlyPlan->status }}</dd>
 
-        <div><strong>Start Date:</strong><br>{{ formatDate($monthlyPlan->month_start_date) }}</div>
-        <div><strong>End Date:</strong><br>{{ formatDate($monthlyPlan->month_end_date) }}</div>
-        <div><strong>Engineer:</strong><br>{{ $monthlyPlan->user?->name ?? '-' }}</div>
+        <dt>Start Date</dt>
+        <dd>{{ formatDate($monthlyPlan->month_start_date) }}</dd>
+        <dt>End Date</dt>
+        <dd>{{ formatDate($monthlyPlan->month_end_date) }}</dd>
+        <dt>Engineer</dt>
+        <dd>{{ $monthlyPlan->user?->name ?? '-' }}</dd>
 
-        <div><strong>Activity:</strong><br>{{ $monthlyPlan->activity?->activity_name ?? '-' }}</div>
-        <div><strong>Planned Quantity:</strong><br>{{ number_format($monthlyPlan->planned_quantity, 2) }}</div>
-        <div><strong>Unit:</strong><br>{{ $monthlyPlan->unit ?? '-' }}</div>
+        <dt>Activity</dt>
+        <dd>{{ $monthlyPlan->activity?->activity_name ?? '-' }}</dd>
+        <dt>Planned Quantity</dt>
+        <dd>{{ number_format($monthlyPlan->planned_quantity, 2) }}</dd>
+        <dt>Unit</dt>
+        <dd>{{ $monthlyPlan->unit ?? '-' }}</dd>
 
-        <div><strong>Planned Labour:</strong><br>{{ $monthlyPlan->planned_labour ?? 0 }}</div>
+        <dt>Planned Labour</dt>
+        <dd>{{ $monthlyPlan->planned_labour ?? 0 }}</dd>
 
-    </div>
+    </dl>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+    <dl class="sheet-details mt-3">
 
-        <div>
-            <strong>Materials Required:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Materials Required</dt>
+        <dd>
+            <div>
                 {{ $monthlyPlan->materials_required ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-        <div>
-            <strong>Machinery Required:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Machinery Required</dt>
+        <dd>
+            <div>
                 {{ $monthlyPlan->machinery_required ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-        <div>
-            <strong>Risks / Constraints:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Risks / Constraints</dt>
+        <dd>
+            <div>
                 {{ $monthlyPlan->risks_constraints ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-        <div>
-            <strong>Remarks:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Remarks</dt>
+        <dd>
+            <div>
                 {{ $monthlyPlan->remarks ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-    </div>
+    </dl>
 
 </div>
 

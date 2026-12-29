@@ -58,121 +58,95 @@
     @endif
 
     <div class="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm xl:col-span-8">
+        <div class="xl:col-span-8">
             <div class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Receipt Information
             </div>
 
-            <div class="grid grid-cols-2 gap-x-5 gap-y-3 md:grid-cols-4">
-                <div>
-                    <div class="text-xs text-slate-500">Receipt No.</div>
-                    <div class="mt-0.5 font-semibold text-slate-900">{{ $receipt->receipt_number }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500">Receipt Date</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ optional($receipt->receipt_date)->format('d M Y') }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500">Dispatch No.</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ $receipt->dispatch_number }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500">Project</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ $receipt->project_name }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500">Dispatch From</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ $receipt->dispatch_from ?: '—' }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500">Challan</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ $receipt->challan_number ?: '—' }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500">Vehicle</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ $receipt->vehicle_number ?: '—' }}</div>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500">Driver</div>
-                    <div class="mt-0.5 font-medium text-slate-800">{{ $receipt->driver_name ?: '—' }}</div>
-                </div>
-            </div>
+            <dl class="sheet-details">
+                <dt>Receipt No.</dt>
+                <dd>{{ $receipt->receipt_number }}</dd>
+                <dt>Receipt Date</dt>
+                <dd>{{ optional($receipt->receipt_date)->format('d M Y') }}</dd>
+                <dt>Dispatch No.</dt>
+                <dd>{{ $receipt->dispatch_number }}</dd>
+                <dt>Project</dt>
+                <dd>{{ $receipt->project_name }}</dd>
+                <dt>Dispatch From</dt>
+                <dd>{{ $receipt->dispatch_from ?: '—' }}</dd>
+                <dt>Challan</dt>
+                <dd>{{ $receipt->challan_number ?: '—' }}</dd>
+                <dt>Vehicle</dt>
+                <dd>{{ $receipt->vehicle_number ?: '—' }}</dd>
+                <dt>Driver</dt>
+                <dd>{{ $receipt->driver_name ?: '—' }}</dd>
+            </dl>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm xl:col-span-4">
+        <div class="xl:col-span-4">
             <div class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Receipt Totals
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div class="rounded-lg bg-slate-50 p-3">
-                    <div class="text-xs text-slate-500">Received</div>
-                    <div class="mt-1 text-lg font-semibold text-slate-900">{{ number_format($receipt->total_received_quantity, 3) }}</div>
-                </div>
-                <div class="rounded-lg bg-emerald-50 p-3">
-                    <div class="text-xs text-emerald-700">Accepted</div>
-                    <div class="mt-1 text-lg font-semibold text-emerald-800">{{ number_format($receipt->total_accepted_quantity, 3) }}</div>
-                </div>
-                <div class="rounded-lg bg-amber-50 p-3">
-                    <div class="text-xs text-amber-700">Short</div>
-                    <div class="mt-1 text-lg font-semibold text-amber-800">{{ number_format($receipt->total_short_quantity, 3) }}</div>
-                </div>
-                <div class="rounded-lg bg-red-50 p-3">
-                    <div class="text-xs text-red-700">Damaged / Rejected</div>
-                    <div class="mt-1 text-lg font-semibold text-red-800">
-                        {{ number_format($receipt->total_damaged_quantity + $receipt->total_rejected_quantity, 3) }}
-                    </div>
-                </div>
-            </div>
+            <dl class="sheet-details">
+                <dt>Received</dt>
+                <dd>{{ number_format($receipt->total_received_quantity, 3) }}</dd>
+                <dt>Accepted</dt>
+                <dd class="text-emerald-800">{{ number_format($receipt->total_accepted_quantity, 3) }}</dd>
+                <dt>Short</dt>
+                <dd class="text-amber-800">{{ number_format($receipt->total_short_quantity, 3) }}</dd>
+                <dt>Damaged / Rejected</dt>
+                <dd class="text-red-800">{{ number_format($receipt->total_damaged_quantity + $receipt->total_rejected_quantity, 3) }}</dd>
+            </dl>
         </div>
     </div>
 
-    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="border-b border-slate-200 px-4 py-3">
-            <h2 class="font-semibold text-slate-900">Receipt Items</h2>
+    <div>
+        <div class="sheet-title">
+            <h2>Receipt Items</h2>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-[1200px] w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                    <tr class="text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        <th class="px-3 py-3">#</th>
-                        <th class="px-3 py-3 min-w-[240px]">Product</th>
-                        <th class="px-3 py-3">Specification</th>
-                        <th class="px-3 py-3">Brand</th>
-                        <th class="px-3 py-3 text-right">Sent</th>
-                        <th class="px-3 py-3 text-right">Previously Received</th>
-                        <th class="px-3 py-3 text-right">Receive Now</th>
-                        <th class="px-3 py-3 text-right">Accepted</th>
-                        <th class="px-3 py-3 text-right">Short</th>
-                        <th class="px-3 py-3 text-right">Damaged</th>
-                        <th class="px-3 py-3 text-right">Rejected</th>
-                        <th class="px-3 py-3 min-w-[180px]">Remarks</th>
+            <table class="sheet">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Product</th>
+                        <th>Specification</th>
+                        <th>Brand</th>
+                        <th class="sheet-num">Sent</th>
+                        <th class="sheet-num">Previously Received</th>
+                        <th class="sheet-num">Receive Now</th>
+                        <th class="sheet-num">Accepted</th>
+                        <th class="sheet-num">Short</th>
+                        <th class="sheet-num">Damaged</th>
+                        <th class="sheet-num">Rejected</th>
+                        <th>Remarks</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 bg-white">
+                <tbody>
                     @foreach ($receipt->items as $item)
                         <tr>
-                            <td class="px-3 py-3 text-slate-500">{{ $loop->iteration }}</td>
-                            <td class="px-3 py-3">
-                                <div class="font-semibold text-slate-900">{{ $item->product_name }}</div>
+                            <td>{{ $loop->iteration }}</td>
+                            <td>
+                                <div>{{ $item->product_name }}</div>
                                 @if ($item->product_code)
                                     <div class="mt-0.5 text-xs text-slate-500">{{ $item->product_code }}</div>
                                 @endif
                             </td>
-                            <td class="px-3 py-3 text-slate-700">{{ $item->specification_text ?: '—' }}</td>
-                            <td class="px-3 py-3 text-slate-700">{{ $item->brand_name ?: '—' }}</td>
-                            <td class="px-3 py-3 text-right font-medium text-slate-800">
+                            <td>{{ $item->specification_text ?: '—' }}</td>
+                            <td>{{ $item->brand_name ?: '—' }}</td>
+                            <td class="sheet-num">
                                 {{ number_format((float) $item->dispatched_quantity, 3) }}
                                 <div class="text-[11px] font-normal text-slate-500">{{ $item->unit_code ?: $item->unit_name }}</div>
                             </td>
-                            <td class="px-3 py-3 text-right text-slate-700">{{ number_format((float) $item->previously_received_quantity, 3) }}</td>
-                            <td class="px-3 py-3 text-right font-medium text-slate-900">{{ number_format((float) $item->received_quantity, 3) }}</td>
-                            <td class="px-3 py-3 text-right font-semibold text-emerald-700">{{ number_format((float) $item->accepted_quantity, 3) }}</td>
-                            <td class="px-3 py-3 text-right text-amber-700">{{ number_format((float) $item->short_quantity, 3) }}</td>
-                            <td class="px-3 py-3 text-right text-red-700">{{ number_format((float) $item->damaged_quantity, 3) }}</td>
-                            <td class="px-3 py-3 text-right text-red-700">{{ number_format((float) $item->rejected_quantity, 3) }}</td>
-                            <td class="px-3 py-3 text-slate-600">{{ $item->remarks ?: '—' }}</td>
+                            <td class="sheet-num">{{ number_format((float) $item->previously_received_quantity, 3) }}</td>
+                            <td class="sheet-num">{{ number_format((float) $item->received_quantity, 3) }}</td>
+                            <td class="sheet-num text-emerald-700">{{ number_format((float) $item->accepted_quantity, 3) }}</td>
+                            <td class="sheet-num text-amber-700">{{ number_format((float) $item->short_quantity, 3) }}</td>
+                            <td class="sheet-num text-red-700">{{ number_format((float) $item->damaged_quantity, 3) }}</td>
+                            <td class="sheet-num text-red-700">{{ number_format((float) $item->rejected_quantity, 3) }}</td>
+                            <td>{{ $item->remarks ?: '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -181,21 +155,17 @@
     </div>
 
     @if ($receipt->receipt_remarks || $receipt->internal_remarks)
-        <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <dl class="sheet-details mt-3">
             @if ($receipt->receipt_remarks)
-                <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Receipt Remarks</div>
-                    <div class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $receipt->receipt_remarks }}</div>
-                </div>
+                <dt>Receipt Remarks</dt>
+                <dd class="whitespace-pre-line">{{ $receipt->receipt_remarks }}</dd>
             @endif
 
             @if ($receipt->internal_remarks)
-                <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Internal Remarks</div>
-                    <div class="mt-2 whitespace-pre-line text-sm text-slate-700">{{ $receipt->internal_remarks }}</div>
-                </div>
+                <dt>Internal Remarks</dt>
+                <dd class="whitespace-pre-line">{{ $receipt->internal_remarks }}</dd>
             @endif
-        </div>
+        </dl>
     @endif
 
     @if ($receipt->isDraft())

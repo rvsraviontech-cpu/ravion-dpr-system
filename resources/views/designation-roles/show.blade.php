@@ -31,140 +31,85 @@
 
 <div class="space-y-6">
 
-    <x-rds.card>
+    <x-rds.card flat>
 
         <div class="mb-5">
-            <h2 class="text-base font-semibold text-gray-900">
+            <h2 class="sheet-title">
                 Designation Information
             </h2>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="sheet-note">
                 Trade mapping, skill classification, and record details.
             </p>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Designation Code
-                </p>
+            <dt>Designation Code</dt>
+            <dd>{{ $designationRole->code }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $designationRole->code }}
-                </p>
-            </div>
+            <dt>Designation Role</dt>
+            <dd>{{ $designationRole->name }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Designation Role
-                </p>
+            <dt>Trade / Manpower Category</dt>
+            <dd>{{ $designationRole->labourType?->labour_type_name ?? 'Not Mapped' }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $designationRole->name }}
-                </p>
-            </div>
+            <dt>Skill Category</dt>
+            <dd>{{ $designationRole->skillCategory?->name ?? 'Not Mapped' }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Trade / Manpower Category
-                </p>
+            <dt>Sort Order</dt>
+            <dd>{{ $designationRole->sort_order }}</dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $designationRole->labourType?->labour_type_name ?? 'Not Mapped' }}
-                </p>
-            </div>
+            <dt>Record Type</dt>
+            <dd>
+                @if($designationRole->is_system)
+                    <x-rds.badge variant="warning">
+                        System Record
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        Custom Record
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Skill Category
-                </p>
+            <dt>Status</dt>
+            <dd>
+                @if($designationRole->is_active)
+                    <x-rds.badge variant="success">
+                        Active
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="danger">
+                        Inactive
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $designationRole->skillCategory?->name ?? 'Not Mapped' }}
-                </p>
-            </div>
+            <dt>Remarks</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $designationRole->remarks ?: 'No remarks available.' }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Sort Order
-                </p>
-
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $designationRole->sort_order }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Record Type
-                </p>
-
-                <div class="mt-2">
-                    @if($designationRole->is_system)
-                        <x-rds.badge variant="warning">
-                            System Record
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            Custom Record
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Status
-                </p>
-
-                <div class="mt-2">
-                    @if($designationRole->is_active)
-                        <x-rds.badge variant="success">
-                            Active
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="danger">
-                            Inactive
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div class="md:col-span-2 xl:col-span-3">
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Remarks
-                </p>
-
-                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">
-                    {{ $designationRole->remarks ?: 'No remarks available.' }}
-                </p>
-            </div>
-
-        </div>
+        </dl>
 
     </x-rds.card>
 
-    <x-rds.card>
+    <x-rds.card flat>
 
         <div class="mb-5">
-            <h2 class="text-base font-semibold text-gray-900">
+            <h2 class="sheet-title">
                 Operational Defaults
             </h2>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="sheet-note">
                 Defaults automatically suggested when this designation is selected in Labour Master.
             </p>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Default Shift
-                </p>
-
-                <p class="mt-1 text-sm text-gray-700">
+            <dt>Default Shift</dt>
+            <dd>
+                <p>
                     {{ $designationRole->defaultShift?->name ?? 'No Default Shift' }}
                 </p>
 
@@ -172,7 +117,7 @@
                     $designationRole->defaultShift?->start_time
                     && $designationRole->defaultShift?->end_time
                 )
-                    <p class="mt-1 text-xs text-gray-500">
+                    <p class="text-xs text-gray-500">
                         {{ \Carbon\Carbon::createFromFormat(
                             'H:i:s',
                             $designationRole->defaultShift->start_time
@@ -190,54 +135,44 @@
                         @endif
                     </p>
                 @endif
-            </div>
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Default Normal Shift Hours
-                </p>
+            <dt>Default Normal Shift Hours</dt>
+            <dd>
+                {{ number_format(
+                    (float) $designationRole->default_normal_shift_hours,
+                    2
+                ) }}
+                Hours
+            </dd>
 
-                <p class="mt-1 text-sm font-medium text-gray-800">
-                    {{ number_format(
-                        (float) $designationRole->default_normal_shift_hours,
-                        2
-                    ) }}
-                    Hours
-                </p>
-            </div>
+            <dt>Skill Mapping Status</dt>
+            <dd>
+                @if($designationRole->skill_category_id)
+                    <x-rds.badge variant="success">
+                        Skill Mapped
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="danger">
+                        Skill Not Mapped
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Skill Mapping Status
-                </p>
-
-                <div class="mt-2">
-                    @if($designationRole->skill_category_id)
-                        <x-rds.badge variant="success">
-                            Skill Mapped
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="danger">
-                            Skill Not Mapped
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-        </div>
+        </dl>
 
     </x-rds.card>
 
     @if($canViewFinancial)
 
-        <x-rds.card>
+        <x-rds.card flat>
 
             <div class="mb-5">
-                <h2 class="text-base font-semibold text-gray-900">
+                <h2 class="sheet-title">
                     Restricted Financial Defaults
                 </h2>
 
-                <p class="mt-1 text-sm text-gray-500">
+                <p class="sheet-note">
                     Internal wage and overtime defaults. This section is hidden from unauthorized users.
                 </p>
             </div>
@@ -252,142 +187,56 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <dl class="sheet-details">
 
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Default Wage Basis
-                    </p>
+                <dt>Default Wage Basis</dt>
+                <dd>
+                    {{ match ($designationRole->default_wage_basis) {
+                        'daily' => 'Daily',
+                        'hourly' => 'Hourly',
+                        'monthly' => 'Monthly',
+                        'contractor_managed' => 'Contractor Managed',
+                        default => ucfirst(
+                            str_replace(
+                                '_',
+                                ' ',
+                                $designationRole->default_wage_basis
+                            )
+                        ),
+                    } }}
+                </dd>
 
-                    <p class="mt-1 text-sm text-gray-800">
-                        {{ match ($designationRole->default_wage_basis) {
-                            'daily' => 'Daily',
-                            'hourly' => 'Hourly',
-                            'monthly' => 'Monthly',
-                            'contractor_managed' => 'Contractor Managed',
-                            default => ucfirst(
-                                str_replace(
-                                    '_',
-                                    ' ',
-                                    $designationRole->default_wage_basis
-                                )
-                            ),
-                        } }}
-                    </p>
-                </div>
+                <dt>Applicable Default Rate</dt>
+                <dd>
+                    @switch($designationRole->default_wage_basis)
 
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Applicable Default Rate
-                    </p>
-
-                    <p class="mt-1 text-sm font-semibold text-gray-900">
-                        @switch($designationRole->default_wage_basis)
-
-                            @case('daily')
-                                @if(
-                                    $designationRole->getRawOriginal(
-                                        'default_daily_rate'
-                                    ) !== null
-                                )
-                                    ₹{{ number_format(
-                                        (float) $designationRole->getRawOriginal(
-                                            'default_daily_rate'
-                                        ),
-                                        2
-                                    ) }}
-                                    / day
-                                @else
-                                    Not Defined
-                                @endif
-                                @break
-
-                            @case('hourly')
-                                @if(
-                                    $designationRole->getRawOriginal(
-                                        'default_hourly_rate'
-                                    ) !== null
-                                )
-                                    ₹{{ number_format(
-                                        (float) $designationRole->getRawOriginal(
-                                            'default_hourly_rate'
-                                        ),
-                                        2
-                                    ) }}
-                                    / hour
-                                @else
-                                    Not Defined
-                                @endif
-                                @break
-
-                            @case('monthly')
-                                @if(
-                                    $designationRole->getRawOriginal(
-                                        'default_monthly_rate'
-                                    ) !== null
-                                )
-                                    ₹{{ number_format(
-                                        (float) $designationRole->getRawOriginal(
-                                            'default_monthly_rate'
-                                        ),
-                                        2
-                                    ) }}
-                                    / month
-                                @else
-                                    Not Defined
-                                @endif
-                                @break
-
-                            @default
-                                Contractor Managed
-
-                        @endswitch
-                    </p>
-                </div>
-
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Default OT Calculation
-                    </p>
-
-                    <p class="mt-1 text-sm text-gray-800">
-                        {{ match (
-                            $designationRole->default_ot_calculation_type
-                        ) {
-                            'fixed_rate' => 'Fixed Hourly OT Rate',
-                            'multiplier' => 'Multiplier of Normal Rate',
-                            'not_applicable' => 'Not Applicable',
-                            default => ucfirst(
-                                str_replace(
-                                    '_',
-                                    ' ',
-                                    $designationRole
-                                        ->default_ot_calculation_type
-                                )
-                            ),
-                        } }}
-                    </p>
-                </div>
-
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Default OT Rate / Multiplier
-                    </p>
-
-                    <p class="mt-1 text-sm font-semibold text-gray-900">
-                        @if(
-                            $designationRole
-                                ->default_ot_calculation_type
-                            === 'fixed_rate'
-                        )
+                        @case('daily')
                             @if(
                                 $designationRole->getRawOriginal(
-                                    'default_ot_rate'
+                                    'default_daily_rate'
                                 ) !== null
                             )
                                 ₹{{ number_format(
                                     (float) $designationRole->getRawOriginal(
-                                        'default_ot_rate'
+                                        'default_daily_rate'
+                                    ),
+                                    2
+                                ) }}
+                                / day
+                            @else
+                                Not Defined
+                            @endif
+                            @break
+
+                        @case('hourly')
+                            @if(
+                                $designationRole->getRawOriginal(
+                                    'default_hourly_rate'
+                                ) !== null
+                            )
+                                ₹{{ number_format(
+                                    (float) $designationRole->getRawOriginal(
+                                        'default_hourly_rate'
                                     ),
                                     2
                                 ) }}
@@ -395,35 +244,101 @@
                             @else
                                 Not Defined
                             @endif
+                            @break
 
-                        @elseif(
-                            $designationRole
-                                ->default_ot_calculation_type
-                            === 'multiplier'
-                        )
+                        @case('monthly')
                             @if(
                                 $designationRole->getRawOriginal(
-                                    'default_ot_multiplier'
+                                    'default_monthly_rate'
                                 ) !== null
                             )
-                                {{ number_format(
+                                ₹{{ number_format(
                                     (float) $designationRole->getRawOriginal(
-                                        'default_ot_multiplier'
+                                        'default_monthly_rate'
                                     ),
                                     2
                                 ) }}
-                                ×
+                                / month
                             @else
                                 Not Defined
                             @endif
+                            @break
 
+                        @default
+                            Contractor Managed
+
+                    @endswitch
+                </dd>
+
+                <dt>Default OT Calculation</dt>
+                <dd>
+                    {{ match (
+                        $designationRole->default_ot_calculation_type
+                    ) {
+                        'fixed_rate' => 'Fixed Hourly OT Rate',
+                        'multiplier' => 'Multiplier of Normal Rate',
+                        'not_applicable' => 'Not Applicable',
+                        default => ucfirst(
+                            str_replace(
+                                '_',
+                                ' ',
+                                $designationRole
+                                    ->default_ot_calculation_type
+                            )
+                        ),
+                    } }}
+                </dd>
+
+                <dt>Default OT Rate / Multiplier</dt>
+                <dd>
+                    @if(
+                        $designationRole
+                            ->default_ot_calculation_type
+                        === 'fixed_rate'
+                    )
+                        @if(
+                            $designationRole->getRawOriginal(
+                                'default_ot_rate'
+                            ) !== null
+                        )
+                            ₹{{ number_format(
+                                (float) $designationRole->getRawOriginal(
+                                    'default_ot_rate'
+                                ),
+                                2
+                            ) }}
+                            / hour
                         @else
-                            Not Applicable
+                            Not Defined
                         @endif
-                    </p>
-                </div>
 
-            </div>
+                    @elseif(
+                        $designationRole
+                            ->default_ot_calculation_type
+                        === 'multiplier'
+                    )
+                        @if(
+                            $designationRole->getRawOriginal(
+                                'default_ot_multiplier'
+                            ) !== null
+                        )
+                            {{ number_format(
+                                (float) $designationRole->getRawOriginal(
+                                    'default_ot_multiplier'
+                                ),
+                                2
+                            ) }}
+                            ×
+                        @else
+                            Not Defined
+                        @endif
+
+                    @else
+                        Not Applicable
+                    @endif
+                </dd>
+
+            </dl>
 
         </x-rds.card>
 

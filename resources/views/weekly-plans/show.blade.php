@@ -14,55 +14,64 @@
     </a>
 </div>
 
-<div class="bg-white rounded shadow p-6">
+<div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <dl class="sheet-details">
 
-        <div><strong>Project:</strong><br>{{ $weeklyPlan->project?->project_name ?? '-' }}</div>
-        <div><strong>Week Start Date:</strong><br>{{ formatDate($weeklyPlan->week_start_date) }}</div>
-        <div><strong>Week End Date:</strong><br>{{ formatDate($weeklyPlan->week_end_date) }}</div>
+        <dt>Project</dt>
+        <dd>{{ $weeklyPlan->project?->project_name ?? '-' }}</dd>
+        <dt>Week Start Date</dt>
+        <dd>{{ formatDate($weeklyPlan->week_start_date) }}</dd>
+        <dt>Week End Date</dt>
+        <dd>{{ formatDate($weeklyPlan->week_end_date) }}</dd>
 
-        <div><strong>Activity:</strong><br>{{ $weeklyPlan->activity?->activity_name ?? '-' }}</div>
-        <div><strong>Planned Quantity:</strong><br>{{ number_format($weeklyPlan->planned_quantity, 2) }}</div>
-        <div><strong>Unit:</strong><br>{{ $weeklyPlan->unit ?? '-' }}</div>
+        <dt>Activity</dt>
+        <dd>{{ $weeklyPlan->activity?->activity_name ?? '-' }}</dd>
+        <dt>Planned Quantity</dt>
+        <dd>{{ number_format($weeklyPlan->planned_quantity, 2) }}</dd>
+        <dt>Unit</dt>
+        <dd>{{ $weeklyPlan->unit ?? '-' }}</dd>
 
-        <div><strong>Planned Labour:</strong><br>{{ $weeklyPlan->planned_labour ?? 0 }}</div>
-        <div><strong>Assigned Engineer:</strong><br>{{ $weeklyPlan->user?->name ?? '-' }}</div>
-        <div><strong>Status:</strong><br>{{ $weeklyPlan->status }}</div>
+        <dt>Planned Labour</dt>
+        <dd>{{ $weeklyPlan->planned_labour ?? 0 }}</dd>
+        <dt>Assigned Engineer</dt>
+        <dd>{{ $weeklyPlan->user?->name ?? '-' }}</dd>
+        <dt>Status</dt>
+        <dd>{{ $weeklyPlan->status }}</dd>
 
-    </div>
+    </dl>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+    <dl class="sheet-details mt-3">
 
-        <div>
-            <strong>Materials Required:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Materials Required</dt>
+        <dd>
+            <div>
                 {{ $weeklyPlan->materials_required ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-        <div>
-            <strong>Machinery Required:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Machinery Required</dt>
+        <dd>
+            <div>
                 {{ $weeklyPlan->machinery_required ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-        <div>
-            <strong>Risks / Constraints:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Risks / Constraints</dt>
+        <dd>
+            <div>
                 {{ $weeklyPlan->risks_constraints ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-        <div>
-            <strong>Remarks:</strong>
-            <div class="border rounded p-3 mt-2 bg-gray-50">
+        <dt>Remarks</dt>
+        <dd>
+            <div>
                 {{ $weeklyPlan->remarks ?? '-' }}
             </div>
-        </div>
+        </dd>
 
-    </div>
+    </dl>
 
 </div>
 

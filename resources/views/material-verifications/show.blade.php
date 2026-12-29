@@ -16,27 +16,39 @@
     </a>
 </div>
 
-<div class="bg-white rounded shadow p-6 mb-6">
+<div class="mb-6">
 
-    <h2 class="text-xl font-bold text-gray-700 mb-4">Material Received Details</h2>
+    <h2 class="sheet-title">Material Received Details</h2>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div><strong>Project:</strong><br>{{ $materialReceived->project?->project_name ?? '-' }}</div>
-        <div><strong>Block:</strong><br>{{ $materialReceived->block?->name ?? '-' }}</div>
-        <div><strong>Floor:</strong><br>{{ $materialReceived->floor?->name ?? '-' }}</div>
+    <dl class="sheet-details">
+        <dt>Project</dt>
+        <dd>{{ $materialReceived->project?->project_name ?? '-' }}</dd>
+        <dt>Block</dt>
+        <dd>{{ $materialReceived->block?->name ?? '-' }}</dd>
+        <dt>Floor</dt>
+        <dd>{{ $materialReceived->floor?->name ?? '-' }}</dd>
 
-        <div><strong>Unit:</strong><br>{{ $materialReceived->unit?->name ?? '-' }}</div>
-        <div><strong>Material:</strong><br>{{ $materialReceived->material?->material_name ?? $materialReceived->material_name ?? '-' }}</div>
-        <div><strong>Category:</strong><br>{{ $materialReceived->materialCategory?->category_name ?? '-' }}</div>
+        <dt>Unit</dt>
+        <dd>{{ $materialReceived->unit?->name ?? '-' }}</dd>
+        <dt>Material</dt>
+        <dd>{{ $materialReceived->material?->material_name ?? $materialReceived->material_name ?? '-' }}</dd>
+        <dt>Category</dt>
+        <dd>{{ $materialReceived->materialCategory?->category_name ?? '-' }}</dd>
 
-        <div><strong>Received Date:</strong><br>{{ formatDate($materialReceived->received_date) }}</div>
-        <div><strong>Received Qty:</strong><br>{{ number_format($materialReceived->quantity_received, 2) }} {{ $materialReceived->unit }}</div>
-        <div><strong>Condition:</strong><br>{{ $materialReceived->material_condition ?? '-' }}</div>
+        <dt>Received Date</dt>
+        <dd>{{ formatDate($materialReceived->received_date) }}</dd>
+        <dt>Received Qty</dt>
+        <dd>{{ number_format($materialReceived->quantity_received, 2) }} {{ $materialReceived->unit }}</dd>
+        <dt>Condition</dt>
+        <dd>{{ $materialReceived->material_condition ?? '-' }}</dd>
 
-        <div><strong>Vendor:</strong><br>{{ $materialReceived->vendor_name ?? '-' }}</div>
-        <div><strong>Challan No:</strong><br>{{ $materialReceived->challan_number ?? '-' }}</div>
-        <div><strong>Vehicle No:</strong><br>{{ $materialReceived->vehicle_number ?? '-' }}</div>
-    </div>
+        <dt>Vendor</dt>
+        <dd>{{ $materialReceived->vendor_name ?? '-' }}</dd>
+        <dt>Challan No</dt>
+        <dd>{{ $materialReceived->challan_number ?? '-' }}</dd>
+        <dt>Vehicle No</dt>
+        <dd>{{ $materialReceived->vehicle_number ?? '-' }}</dd>
+    </dl>
 
 </div>
 

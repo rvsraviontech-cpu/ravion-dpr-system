@@ -34,123 +34,75 @@
 
 <div class="space-y-6">
 
-    <x-rds.card>
+    <x-rds.card flat>
 
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Working Status Code
-                </p>
+            <dt>Working Status Code</dt>
+            <dd>{{ $workingStatus->code }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $workingStatus->code }}
-                </p>
-            </div>
+            <dt>Working Status Name</dt>
+            <dd>{{ $workingStatus->name }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Working Status Name
-                </p>
+            <dt>Sort Order</dt>
+            <dd>{{ $workingStatus->sort_order }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $workingStatus->name }}
-                </p>
-            </div>
+            <dt>Counts as Idle</dt>
+            <dd>
+                @if($workingStatus->counts_as_idle)
+                    <x-rds.badge variant="warning">
+                        Yes
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        No
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Sort Order
-                </p>
+            <dt>Reason Required</dt>
+            <dd>
+                @if($workingStatus->requires_reason)
+                    <x-rds.badge variant="warning">
+                        Required
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        Not Required
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $workingStatus->sort_order }}
-                </p>
-            </div>
+            <dt>Record Type</dt>
+            <dd>
+                @if($workingStatus->is_system)
+                    <x-rds.badge variant="warning">
+                        System Record
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        Custom Record
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Counts as Idle
-                </p>
+            <dt>Status</dt>
+            <dd>
+                @if($workingStatus->is_active)
+                    <x-rds.badge variant="success">
+                        Active
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="danger">
+                        Inactive
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-                <div class="mt-2">
-                    @if($workingStatus->counts_as_idle)
-                        <x-rds.badge variant="warning">
-                            Yes
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            No
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
+            <dt>Remarks</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $workingStatus->remarks ?: 'No remarks available.' }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Reason Required
-                </p>
-
-                <div class="mt-2">
-                    @if($workingStatus->requires_reason)
-                        <x-rds.badge variant="warning">
-                            Required
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            Not Required
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Record Type
-                </p>
-
-                <div class="mt-2">
-                    @if($workingStatus->is_system)
-                        <x-rds.badge variant="warning">
-                            System Record
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            Custom Record
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Status
-                </p>
-
-                <div class="mt-2">
-                    @if($workingStatus->is_active)
-                        <x-rds.badge variant="success">
-                            Active
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="danger">
-                            Inactive
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div class="md:col-span-2 xl:col-span-3">
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Remarks
-                </p>
-
-                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">
-                    {{ $workingStatus->remarks ?: 'No remarks available.' }}
-                </p>
-            </div>
-
-        </div>
+        </dl>
 
     </x-rds.card>
 

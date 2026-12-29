@@ -61,152 +61,106 @@
 
     <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
 
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Designation Details
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Code
-                    </div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">
-                        {{ $designation->code }}
-                    </div>
-                </div>
+                <dt>Code</dt>
+                <dd>{{ $designation->code }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Designation
-                    </div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $designation->name }}
-                    </div>
-                </div>
+                <dt>Designation</dt>
+                <dd>{{ $designation->name }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Department
-                    </div>
-                    <div class="col-span-2">
-                        @if($designation->department)
-                            <a href="{{ route('departments.show', $designation->department->id) }}"
-                               class="text-sm font-semibold text-blue-700 hover:text-blue-800">
-                                {{ $designation->department->name }}
-                            </a>
-                        @else
-                            <span class="text-sm text-gray-500">—</span>
-                        @endif
-                    </div>
-                </div>
+                <dt>Department</dt>
+                <dd>
+                    @if($designation->department)
+                        <a href="{{ route('departments.show', $designation->department->id) }}"
+                           class="text-sm font-semibold text-blue-700 hover:text-blue-800">
+                            {{ $designation->department->name }}
+                        </a>
+                    @else
+                        <span class="text-sm text-gray-500">—</span>
+                    @endif
+                </dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Sort Order
-                    </div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $designation->sort_order }}
-                    </div>
-                </div>
+                <dt>Sort Order</dt>
+                <dd>{{ $designation->sort_order }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Status
-                    </div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">
-                        {{ $designation->is_active ? 'Active' : 'Inactive' }}
-                    </div>
-                </div>
+                <dt>Status</dt>
+                <dd>{{ $designation->is_active ? 'Active' : 'Inactive' }}</dd>
 
-            </div>
+            </dl>
 
         </div>
 
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Usage Summary
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Users
-                    </div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">
-                        {{ $designation->users->count() }}
-                    </div>
-                </div>
+                <dt>Users</dt>
+                <dd>{{ $designation->users->count() }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Created
-                    </div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $designation->created_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Created</dt>
+                <dd>{{ $designation->created_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Updated
-                    </div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $designation->updated_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Updated</dt>
+                <dd>{{ $designation->updated_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-            </div>
+            </dl>
 
         </div>
 
     </div>
 
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div>
 
-        <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-            <h2 class="text-sm font-semibold text-gray-900">
+        <div class="sheet-title">
+            <h2>
                 Assigned Users
             </h2>
 
-            <p class="mt-0.5 text-xs text-gray-500">
+            <p>
                 Users currently assigned to this employee designation.
             </p>
         </div>
 
         <div class="overflow-x-auto">
 
-            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
+            <table class="sheet">
 
-                <thead class="bg-white">
-                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <th class="px-4 py-3">Code</th>
-                        <th class="px-4 py-3">User</th>
-                        <th class="px-4 py-3">Role</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Action</th>
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th class="sheet-num">Action</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
 
                     @forelse($designation->users as $user)
 
                         <tr>
-                            <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-700">
+                            <td class="font-mono">
                                 {{ $user->employee_code ?? '—' }}
                             </td>
 
-                            <td class="px-4 py-3">
-                                <div class="text-sm font-semibold text-gray-900">
+                            <td>
+                                <div>
                                     {{ $user->name }}
                                 </div>
 
@@ -215,15 +169,15 @@
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-700">
+                            <td>
                                 {{ $user->role?->name ?? '—' }}
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-700">
+                            <td>
                                 {{ $user->account_status }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="sheet-num">
                                 <a href="{{ route('users.show', $user->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                             </td>
                         </tr>
@@ -232,7 +186,7 @@
 
                         <tr>
                             <td colspan="5"
-                                class="px-4 py-8 text-center text-sm text-gray-500">
+                                class="sheet-mid">
                                 No users assigned to this designation.
                             </td>
                         </tr>

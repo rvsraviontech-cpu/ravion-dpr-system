@@ -1,5 +1,3 @@
-<div {{ $attributes->merge([
-    'class' => 'divide-y divide-gray-200'
-]) }}>
+<dl {{ $attributes->merge(['class' => 'sheet-details']) }}>
     {{ $slot }}
-</div>
+</dl>

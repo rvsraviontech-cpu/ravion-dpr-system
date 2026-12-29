@@ -112,61 +112,29 @@
     @endif
 
     {{-- DPR Header --}}
-    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div>
 
-        <x-rds.section-title
-            title="DPR Overview"
-            subtitle="Project, engineer and submission details."
-            icon="📋"
-        />
+        <x-rds.section-title compact title="DPR Overview" />
 
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <dl class="sheet-details">
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Project
-                </div>
+            <dt>Project</dt>
+            <dd>{{ $dpr->project?->project_name ?? '-' }}</dd>
 
-                <div class="mt-1 font-semibold text-gray-800">
-                    {{ $dpr->project?->project_name ?? '-' }}
-                </div>
-            </div>
+            <dt>Engineer</dt>
+            <dd>{{ $dpr->user?->name ?? '-' }}</dd>
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Engineer
-                </div>
+            <dt>DPR Date</dt>
+            <dd>{{ $dpr->dpr_date?->format('d M Y') ?? '-' }}</dd>
 
-                <div class="mt-1 font-semibold text-gray-800">
-                    {{ $dpr->user?->name ?? '-' }}
-                </div>
-            </div>
+            <dt>Weather</dt>
+            <dd>{{ $dpr->weather ?: '-' }}</dd>
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    DPR Date
-                </div>
-
-                <div class="mt-1 font-semibold text-gray-800">
-                    {{ $dpr->dpr_date?->format('d M Y') ?? '-' }}
-                </div>
-            </div>
-
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Weather
-                </div>
-
-                <div class="mt-1 font-semibold text-gray-800">
-                    {{ $dpr->weather ?: '-' }}
-                </div>
-            </div>
-
-        </div>
+        </dl>
     </div>
 
     {{-- Summary Cards --}}
-    <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+    <dl class="sheet-details mt-3">
 
         @php
             $summaryCards = [
@@ -182,18 +150,11 @@
         @endphp
 
         @foreach($summaryCards as $card)
-            <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    {{ $card['label'] }}
-                </div>
-
-                <div class="mt-1 text-2xl font-bold text-gray-800">
-                    {{ $card['value'] }}
-                </div>
-            </div>
+            <dt>{{ $card['label'] }}</dt>
+            <dd>{{ $card['value'] }}</dd>
         @endforeach
 
-    </div>
+    </dl>
 
     {{-- Mobile Section Navigation --}}
     <div class="sticky top-0 z-20 -mx-1 mt-5 overflow-x-auto bg-gray-50/95 px-1 py-2 backdrop-blur lg:static lg:bg-transparent lg:py-0">
@@ -211,90 +172,74 @@
     </div>
 
     {{-- Labour Attendance --}}
-    <div id="dpr-labour" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-labour" class="mt-6">
 
-        <x-rds.section-title
-            title="Labour Attendance"
-            subtitle="Attendance-linked labour details for this DPR."
-            icon="👷"
-        />
+        <x-rds.section-title compact title="Labour Attendance" />
 
         @if($dpr->labourAttendances->isNotEmpty())
 
-            <div class="mb-5 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+            <dl class="sheet-details mb-5">
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <div class="text-xs font-semibold uppercase text-gray-500">Total Labour</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800">{{ $uniqueLabourCount }}</div>
-                </div>
+                <dt>Total Labour</dt>
+                <dd>{{ $uniqueLabourCount }}</dd>
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <div class="text-xs font-semibold uppercase text-gray-500">Present</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800">{{ $presentCount }}</div>
-                </div>
+                <dt>Present</dt>
+                <dd>{{ $presentCount }}</dd>
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <div class="text-xs font-semibold uppercase text-gray-500">Absent</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800">{{ $absentCount }}</div>
-                </div>
+                <dt>Absent</dt>
+                <dd>{{ $absentCount }}</dd>
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <div class="text-xs font-semibold uppercase text-gray-500">Half Day</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800">{{ $halfDayCount }}</div>
-                </div>
+                <dt>Half Day</dt>
+                <dd>{{ $halfDayCount }}</dd>
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <div class="text-xs font-semibold uppercase text-gray-500">Normal Hrs</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800">{{ $totalNormalHours }}</div>
-                </div>
+                <dt>Normal Hrs</dt>
+                <dd>{{ $totalNormalHours }}</dd>
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <div class="text-xs font-semibold uppercase text-gray-500">OT Hrs</div>
-                    <div class="mt-1 text-2xl font-bold text-gray-800">{{ $totalOtHours }}</div>
-                </div>
+                <dt>OT Hrs</dt>
+                <dd>{{ $totalOtHours }}</dd>
 
-            </div>
+            </dl>
 
             <div class="overflow-x-auto">
-                <table class="min-w-[900px] w-full text-sm">
+                <table class="sheet">
 
-                    <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3 text-left">Labour</th>
-                            <th class="px-4 py-3 text-left">Designation</th>
-                            <th class="px-4 py-3 text-left">Shift</th>
-                            <th class="px-4 py-3 text-left">Status</th>
-                            <th class="px-4 py-3 text-right">Normal Hrs</th>
-                            <th class="px-4 py-3 text-right">OT Hrs</th>
+                            <th>Labour</th>
+                            <th>Designation</th>
+                            <th>Shift</th>
+                            <th>Status</th>
+                            <th class="sheet-num">Normal Hrs</th>
+                            <th class="sheet-num">OT Hrs</th>
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody>
 
                         @foreach($dpr->labourAttendances as $attendance)
                             @foreach($attendance->details as $detail)
                                 <tr>
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $detail->labour?->full_name ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $detail->designationRole?->name ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $attendance->shift?->shift_name ?? $attendance->shift?->name ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $detail->attendanceStatus?->name ?? $detail->attendanceStatus?->code ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3 text-right">
+                                    <td class="sheet-num">
                                         {{ $detail->normal_hours ?? 0 }}
                                     </td>
 
-                                    <td class="px-4 py-3 text-right">
+                                    <td class="sheet-num">
                                         {{ $detail->ot_hours ?? 0 }}
                                     </td>
                                 </tr>
@@ -315,13 +260,9 @@
     </div>
 
     {{-- Work Done --}}
-    <div id="dpr-work" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-work" class="mt-6">
 
-        <x-rds.section-title
-            title="Work Done"
-            subtitle="Physical work activities completed during the day."
-            icon="🏗️"
-        />
+        <x-rds.section-title compact title="Work Done" />
 
         @forelse($dpr->workDoneItems as $index => $item)
 
@@ -349,29 +290,21 @@
                     </div>
                 </div>
 
-                <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <dl class="sheet-details mt-3">
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Location</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $item->location_path ?: '-' }}</div>
-                    </div>
+                    <dt>Location</dt>
+                    <dd>{{ $item->location_path ?: '-' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Contractor</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $item->contractor?->contractor_name ?? '-' }}</div>
-                    </div>
+                    <dt>Contractor</dt>
+                    <dd>{{ $item->contractor?->contractor_name ?? '-' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Status</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $item->execution_status ?? '-' }}</div>
-                    </div>
+                    <dt>Status</dt>
+                    <dd>{{ $item->execution_status ?? '-' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Progress</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $item->progress_percentage ?? 0 }}%</div>
-                    </div>
+                    <dt>Progress</dt>
+                    <dd>{{ $item->progress_percentage ?? 0 }}%</dd>
 
-                </div>
+                </dl>
 
                 @if($item->remarks)
                     <div class="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
@@ -405,13 +338,9 @@
     </div>
 
     {{-- Material Received --}}
-    <div id="dpr-received" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-received" class="mt-6">
 
-        <x-rds.section-title
-            title="Material Received"
-            subtitle="Materials received on site during the DPR day."
-            icon="📦"
-        />
+        <x-rds.section-title compact title="Material Received" />
 
         @forelse($dpr->materialReceipts as $receipt)
 
@@ -434,48 +363,48 @@
                 </div>
 
                 <div class="mt-4 overflow-x-auto">
-                    <table class="min-w-[850px] w-full text-sm">
-                        <thead class="bg-white text-xs uppercase text-gray-500">
+                    <table class="sheet">
+                        <thead>
                             <tr>
-                                <th class="px-3 py-2 text-left">Material</th>
-                                <th class="px-3 py-2 text-left">Brand</th>
-                                <th class="px-3 py-2 text-left">Specification</th>
-                                <th class="px-3 py-2 text-left">Grade</th>
-                                <th class="px-3 py-2 text-right">Quantity</th>
-                                <th class="px-3 py-2 text-left">Unit</th>
+                                <th>Material</th>
+                                <th>Brand</th>
+                                <th>Specification</th>
+                                <th>Grade</th>
+                                <th class="sheet-num">Quantity</th>
+                                <th>Unit</th>
                             </tr>
                         </thead>
 
-                        <tbody class="divide-y divide-gray-200">
+                        <tbody>
                             @forelse($receipt->items as $item)
                                 <tr>
-                                    <td class="px-3 py-2">
+                                    <td>
                                         {{ $item->materialType?->material_type_name ?? $item->display_name ?? 'Material' }}
                                     </td>
 
-                                    <td class="px-3 py-2">
+                                    <td>
                                         {{ $item->brand?->brand_name ?? '-' }}
                                     </td>
 
-                                    <td class="px-3 py-2">
+                                    <td>
                                         {{ $item->specification?->specification_name ?? '-' }}
                                     </td>
 
-                                    <td class="px-3 py-2">
+                                    <td>
                                         {{ $item->grade?->grade_name ?? '-' }}
                                     </td>
 
-                                    <td class="px-3 py-2 text-right">
+                                    <td class="sheet-num">
                                         {{ $formatQty($item->quantity_received) }}
                                     </td>
 
-                                    <td class="px-3 py-2">
+                                    <td>
                                         {{ $item->unit?->unit_name ?? $item->unit?->name ?? '-' }}
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-3 py-3 text-center text-gray-500">
+                                    <td colspan="6" class="sheet-mid">
                                         No item rows available.
                                     </td>
                                 </tr>
@@ -510,67 +439,63 @@
     </div>
 
     {{-- Material Consumed --}}
-    <div id="dpr-consumed" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-consumed" class="mt-6">
 
-        <x-rds.section-title
-            title="Material Consumed"
-            subtitle="Materials consumed and wastage recorded during execution."
-            icon="🧱"
-        />
+        <x-rds.section-title compact title="Material Consumed" />
 
         @if($dpr->materialConsumptions->isNotEmpty())
 
             <div class="overflow-x-auto">
-                <table class="min-w-[900px] w-full text-sm">
+                <table class="sheet">
 
-                    <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3 text-left">Record</th>
-                            <th class="px-4 py-3 text-left">Material</th>
-                            <th class="px-4 py-3 text-right">Consumed</th>
-                            <th class="px-4 py-3 text-right">Wastage</th>
-                            <th class="px-4 py-3 text-left">Unit</th>
-                            <th class="px-4 py-3 text-left">Remarks</th>
+                            <th>Record</th>
+                            <th>Material</th>
+                            <th class="sheet-num">Consumed</th>
+                            <th class="sheet-num">Wastage</th>
+                            <th>Unit</th>
+                            <th>Remarks</th>
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody>
 
                         @foreach($dpr->materialConsumptions as $consumption)
                             @forelse($consumption->items as $item)
                                 <tr>
-                                    <td class="px-4 py-3">
+                                    <td>
                                         #{{ $consumption->id }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $item->display_name ?: ($item->materialType?->material_type_name ?? 'Material') }}
                                     </td>
 
-                                    <td class="px-4 py-3 text-right">
+                                    <td class="sheet-num">
                                         {{ $formatQty($item->quantity_consumed) }}
                                     </td>
 
-                                    <td class="px-4 py-3 text-right">
+                                    <td class="sheet-num">
                                         {{ $formatQty($item->wastage_quantity) }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $item->unit?->unit_name ?? $item->unit?->name ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $item->remarks ?: ($consumption->remarks ?: '-') }}
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="px-4 py-3">#{{ $consumption->id }}</td>
-                                    <td class="px-4 py-3">Material</td>
-                                    <td class="px-4 py-3 text-right">{{ $formatQty($consumption->quantity_consumed) }}</td>
-                                    <td class="px-4 py-3 text-right">{{ $formatQty($consumption->wastage_quantity) }}</td>
-                                    <td class="px-4 py-3">{{ $consumption->unit ?? '-' }}</td>
-                                    <td class="px-4 py-3">{{ $consumption->remarks ?? '-' }}</td>
+                                    <td>#{{ $consumption->id }}</td>
+                                    <td>Material</td>
+                                    <td class="sheet-num">{{ $formatQty($consumption->quantity_consumed) }}</td>
+                                    <td class="sheet-num">{{ $formatQty($consumption->wastage_quantity) }}</td>
+                                    <td>{{ $consumption->unit ?? '-' }}</td>
+                                    <td>{{ $consumption->remarks ?? '-' }}</td>
                                 </tr>
                             @endforelse
                         @endforeach
@@ -589,71 +514,67 @@
     </div>
 
     {{-- Material Required --}}
-    <div id="dpr-required" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-required" class="mt-6">
 
-        <x-rds.section-title
-            title="Material Required"
-            subtitle="Material requirements raised during the DPR day."
-            icon="📌"
-        />
+        <x-rds.section-title compact title="Material Required" />
 
         @if($dpr->materialRequirements->isNotEmpty())
 
             <div class="overflow-x-auto">
-                <table class="min-w-[900px] w-full text-sm">
+                <table class="sheet">
 
-                    <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3 text-left">Requirement</th>
-                            <th class="px-4 py-3 text-left">Material</th>
-                            <th class="px-4 py-3 text-right">Required Qty</th>
-                            <th class="px-4 py-3 text-left">Unit</th>
-                            <th class="px-4 py-3 text-left">Required Date</th>
-                            <th class="px-4 py-3 text-left">Priority</th>
-                            <th class="px-4 py-3 text-left">Status</th>
+                            <th>Requirement</th>
+                            <th>Material</th>
+                            <th class="sheet-num">Required Qty</th>
+                            <th>Unit</th>
+                            <th>Required Date</th>
+                            <th>Priority</th>
+                            <th>Status</th>
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody>
 
                         @foreach($dpr->materialRequirements as $requirement)
                             @forelse($requirement->items as $item)
                                 <tr>
-                                    <td class="px-4 py-3">#{{ $requirement->id }}</td>
+                                    <td>#{{ $requirement->id }}</td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $item->display_name ?: ($item->materialType?->material_type_name ?? 'Material') }}
                                     </td>
 
-                                    <td class="px-4 py-3 text-right">
+                                    <td class="sheet-num">
                                         {{ $formatQty($item->required_quantity) }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $item->unit?->unit_name ?? $item->unit?->name ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $requirement->required_date?->format('d M Y') ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $requirement->priority ?? '-' }}
                                     </td>
 
-                                    <td class="px-4 py-3">
+                                    <td>
                                         {{ $requirement->status ?? '-' }}
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="px-4 py-3">#{{ $requirement->id }}</td>
-                                    <td class="px-4 py-3">{{ $requirement->material?->material_name ?? 'Material' }}</td>
-                                    <td class="px-4 py-3 text-right">{{ $formatQty($requirement->required_quantity) }}</td>
-                                    <td class="px-4 py-3">{{ $requirement->unit ?? '-' }}</td>
-                                    <td class="px-4 py-3">{{ $requirement->required_date?->format('d M Y') ?? '-' }}</td>
-                                    <td class="px-4 py-3">{{ $requirement->priority ?? '-' }}</td>
-                                    <td class="px-4 py-3">{{ $requirement->status ?? '-' }}</td>
+                                    <td>#{{ $requirement->id }}</td>
+                                    <td>{{ $requirement->material?->material_name ?? 'Material' }}</td>
+                                    <td class="sheet-num">{{ $formatQty($requirement->required_quantity) }}</td>
+                                    <td>{{ $requirement->unit ?? '-' }}</td>
+                                    <td>{{ $requirement->required_date?->format('d M Y') ?? '-' }}</td>
+                                    <td>{{ $requirement->priority ?? '-' }}</td>
+                                    <td>{{ $requirement->status ?? '-' }}</td>
                                 </tr>
                             @endforelse
                         @endforeach
@@ -672,13 +593,9 @@
     </div>
 
     {{-- Site Issues --}}
-    <div id="dpr-issues" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-issues" class="mt-6">
 
-        <x-rds.section-title
-            title="Site Issues"
-            subtitle="Issues, risks and delays reported during the day."
-            icon="⚠️"
-        />
+        <x-rds.section-title compact title="Site Issues" />
 
         @forelse($dpr->siteIssues as $issue)
 
@@ -716,35 +633,27 @@
                     </div>
                 </div>
 
-                <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <dl class="sheet-details mt-3">
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Location</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $issue->location_path ?: '-' }}</div>
-                    </div>
+                    <dt>Location</dt>
+                    <dd>{{ $issue->location_path ?: '-' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Activity</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $issue->activity?->activity_name ?? '-' }}</div>
-                    </div>
+                    <dt>Activity</dt>
+                    <dd>{{ $issue->activity?->activity_name ?? '-' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Responsible</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $issue->responsible_person ?: '-' }}</div>
-                    </div>
+                    <dt>Responsible</dt>
+                    <dd>{{ $issue->responsible_person ?: '-' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-semibold uppercase text-gray-500">Target Closure</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $issue->target_closure_date?->format('d M Y') ?? '-' }}</div>
-                    </div>
+                    <dt>Target Closure</dt>
+                    <dd>{{ $issue->target_closure_date?->format('d M Y') ?? '-' }}</dd>
 
-                </div>
+                </dl>
 
                 @if($issue->description)
-                    <div class="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-3">
-                        <div class="text-xs font-semibold uppercase text-gray-500">Description</div>
-                        <div class="mt-1 whitespace-pre-line text-sm text-gray-700">{{ $issue->description }}</div>
-                    </div>
+                    <dl class="sheet-details mt-4">
+                        <dt>Description</dt>
+                        <dd class="whitespace-pre-line">{{ $issue->description }}</dd>
+                    </dl>
                 @endif
 
                 @if($issue->resolution)
@@ -780,13 +689,9 @@
     </div>
 
     {{-- Machinery --}}
-    <div id="dpr-machinery" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-machinery" class="mt-6">
 
-        <x-rds.section-title
-            title="Machinery & Equipment Used"
-            subtitle="Operational machinery usage linked from the Daily Machinery Log."
-            icon="🚜"
-        />
+        <x-rds.section-title compact title="Machinery & Equipment Used" />
 
         @if($dpr->machineryDailyUsages->isNotEmpty())
 
@@ -810,7 +715,7 @@
                             ?? 'Machinery / Equipment';
                     @endphp
 
-                    <div class="rounded-xl border border-gray-200 bg-gray-50 p-5">
+                    <div>
 
                         <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                             <div>
@@ -831,64 +736,40 @@
                             </div>
                         </div>
 
-                        <div class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-6">
+                        <dl class="sheet-details mt-3">
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Site Hrs</div>
-                                <div class="mt-1 text-sm font-semibold text-gray-800">{{ $formatQty($usage->site_hours) }}</div>
-                            </div>
+                            <dt>Site Hrs</dt>
+                            <dd>{{ $formatQty($usage->site_hours) }}</dd>
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Operating Hrs</div>
-                                <div class="mt-1 text-sm font-semibold text-gray-800">{{ $formatQty($usage->final_operating_hours) }}</div>
-                            </div>
+                            <dt>Operating Hrs</dt>
+                            <dd>{{ $formatQty($usage->final_operating_hours) }}</dd>
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Idle Hrs</div>
-                                <div class="mt-1 text-sm font-semibold text-gray-800">{{ $formatQty($usage->idle_hours) }}</div>
-                            </div>
+                            <dt>Idle Hrs</dt>
+                            <dd>{{ $formatQty($usage->idle_hours) }}</dd>
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Breakdown Hrs</div>
-                                <div class="mt-1 text-sm font-semibold text-gray-800">{{ $formatQty($usage->breakdown_hours) }}</div>
-                            </div>
+                            <dt>Breakdown Hrs</dt>
+                            <dd>{{ $formatQty($usage->breakdown_hours) }}</dd>
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Condition</div>
-                                <div class="mt-1 text-sm text-gray-800">{{ $usage->working_condition ?: '-' }}</div>
-                            </div>
+                            <dt>Condition</dt>
+                            <dd>{{ $usage->working_condition ?: '-' }}</dd>
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Shift</div>
-                                <div class="mt-1 text-sm text-gray-800">{{ $usage->shift ? ucfirst($usage->shift) : '-' }}</div>
-                            </div>
+                            <dt>Shift</dt>
+                            <dd>{{ $usage->shift ? ucfirst($usage->shift) : '-' }}</dd>
 
-                        </div>
+                        </dl>
 
-                        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+                        <dl class="sheet-details mt-3">
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Operator</div>
-                                <div class="mt-1 text-sm text-gray-800">
-                                    {{ $usage->operatorUser?->name ?? $usage->operator_name ?? '-' }}
-                                </div>
-                            </div>
+                            <dt>Operator</dt>
+                            <dd>{{ $usage->operatorUser?->name ?? $usage->operator_name ?? '-' }}</dd>
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Activity</div>
-                                <div class="mt-1 text-sm text-gray-800">
-                                    {{ $usage->workActivity?->name ?? $usage->workActivity?->activity_name ?? '-' }}
-                                </div>
-                            </div>
+                            <dt>Activity</dt>
+                            <dd>{{ $usage->workActivity?->name ?? $usage->workActivity?->activity_name ?? '-' }}</dd>
 
-                            <div>
-                                <div class="text-xs font-semibold uppercase text-gray-500">Location</div>
-                                <div class="mt-1 text-sm text-gray-800">
-                                    {{ $machineryLocation ?: '-' }}
-                                </div>
-                            </div>
+                            <dt>Location</dt>
+                            <dd>{{ $machineryLocation ?: '-' }}</dd>
 
-                        </div>
+                        </dl>
 
                         @if($usage->remarks)
                             <div class="mt-4 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
@@ -908,25 +789,25 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="min-w-[800px] w-full text-sm">
-                    <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
+                <table class="sheet">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3 text-left">Machine</th>
-                            <th class="px-4 py-3 text-right">Qty</th>
-                            <th class="px-4 py-3 text-right">Usage Hrs</th>
-                            <th class="px-4 py-3 text-left">Condition</th>
-                            <th class="px-4 py-3 text-left">Remarks</th>
+                            <th>Machine</th>
+                            <th class="sheet-num">Qty</th>
+                            <th class="sheet-num">Usage Hrs</th>
+                            <th>Condition</th>
+                            <th>Remarks</th>
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody>
                         @foreach($dpr->machineryTools as $machine)
                             <tr>
-                                <td class="px-4 py-3">{{ $machine->machineryTool?->machine_name ?? '-' }}</td>
-                                <td class="px-4 py-3 text-right">{{ $machine->quantity }}</td>
-                                <td class="px-4 py-3 text-right">{{ $machine->usage_hours }}</td>
-                                <td class="px-4 py-3">{{ $machine->working_condition }}</td>
-                                <td class="px-4 py-3">{{ $machine->remarks ?: '-' }}</td>
+                                <td>{{ $machine->machineryTool?->machine_name ?? '-' }}</td>
+                                <td class="sheet-num">{{ $machine->quantity }}</td>
+                                <td class="sheet-num">{{ $machine->usage_hours }}</td>
+                                <td>{{ $machine->working_condition }}</td>
+                                <td>{{ $machine->remarks ?: '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -945,11 +826,7 @@
     {{-- Site Photos --}}
     <div id="dpr-photos" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
 
-        <x-rds.section-title
-            title="Site Photos"
-            subtitle="Site progress photos linked from the standalone Site Photos module."
-            icon="📷"
-        />
+        <x-rds.section-title compact title="Site Photos" />
 
         @if($dpr->sitePhotoEntries->isNotEmpty())
 
@@ -1064,32 +941,28 @@
     </div>
 
     {{-- Tomorrow Plan --}}
-    <div id="dpr-tomorrow" class="mt-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div id="dpr-tomorrow" class="mt-6">
 
-        <x-rds.section-title
-            title="Tomorrow Plan"
-            subtitle="Planned execution for the upcoming work day."
-            icon="📅"
-        />
+        <x-rds.section-title compact title="Tomorrow Plan" />
 
         @if($dpr->tomorrowPlans->isNotEmpty())
 
             <div class="overflow-x-auto">
-                <table class="min-w-[950px] w-full text-sm">
+                <table class="sheet">
 
-                    <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3 text-left">Activity</th>
-                            <th class="px-4 py-3 text-left">Location</th>
-                            <th class="px-4 py-3 text-right">Planned Qty</th>
-                            <th class="px-4 py-3 text-left">Unit</th>
-                            <th class="px-4 py-3 text-right">Labour</th>
-                            <th class="px-4 py-3 text-left">Priority</th>
-                            <th class="px-4 py-3 text-left">Status</th>
+                            <th>Activity</th>
+                            <th>Location</th>
+                            <th class="sheet-num">Planned Qty</th>
+                            <th>Unit</th>
+                            <th class="sheet-num">Labour</th>
+                            <th>Priority</th>
+                            <th>Status</th>
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody>
                         @foreach($dpr->tomorrowPlans as $plan)
 
                             @php
@@ -1103,31 +976,31 @@
                             @endphp
 
                             <tr>
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $plan->activity?->activity_name ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $planLocation ?: '-' }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right">
+                                <td class="sheet-num">
                                     {{ $formatQty($plan->planned_quantity) }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $plan->unit ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right">
+                                <td class="sheet-num">
                                     {{ $plan->planned_labour ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $plan->priority ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $plan->status ?? '-' }}
                                 </td>
                             </tr>
@@ -1151,11 +1024,7 @@
 
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
 
-            <x-rds.section-title
-                title="General Remarks"
-                subtitle="Engineer remarks for this DPR."
-                icon="📝"
-            />
+            <x-rds.section-title compact title="General Remarks" />
 
             <div class="whitespace-pre-line text-sm leading-6 text-gray-700">
                 {{ $dpr->remarks ?: '-' }}
@@ -1164,11 +1033,7 @@
 
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
 
-            <x-rds.section-title
-                title="PMO Remarks"
-                subtitle="Review remarks from PMO / Management."
-                icon="💬"
-            />
+            <x-rds.section-title compact title="PMO Remarks" />
 
             <div class="whitespace-pre-line text-sm leading-6 text-gray-700">
                 {{ $dpr->pmo_remarks ?: 'No PMO remarks available.' }}
@@ -1189,11 +1054,7 @@
 
         <div class="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm sm:p-6">
 
-            <x-rds.section-title
-                title="PMO Review"
-                subtitle="Approve or return this DPR for correction."
-                icon="✅"
-            />
+            <x-rds.section-title compact title="PMO Review" />
 
             <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
 

@@ -34,87 +34,49 @@
 
 <div class="space-y-6">
 
-    <x-rds.card>
+    <x-rds.card flat>
 
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Skill Code
-                </p>
+            <dt>Skill Code</dt>
+            <dd>{{ $skillCategory->code }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $skillCategory->code }}
-                </p>
-            </div>
+            <dt>Skill Category</dt>
+            <dd>{{ $skillCategory->name }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Skill Category
-                </p>
+            <dt>Sort Order</dt>
+            <dd>{{ $skillCategory->sort_order }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $skillCategory->name }}
-                </p>
-            </div>
+            <dt>Record Type</dt>
+            <dd>
+                @if($skillCategory->is_system)
+                    <x-rds.badge variant="warning">
+                        System Record
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        Custom Record
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Sort Order
-                </p>
+            <dt>Status</dt>
+            <dd>
+                @if($skillCategory->is_active)
+                    <x-rds.badge variant="success">
+                        Active
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="danger">
+                        Inactive
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $skillCategory->sort_order }}
-                </p>
-            </div>
+            <dt>Remarks</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $skillCategory->remarks ?: 'No remarks available.' }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Record Type
-                </p>
-
-                <div class="mt-2">
-                    @if($skillCategory->is_system)
-                        <x-rds.badge variant="warning">
-                            System Record
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            Custom Record
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Status
-                </p>
-
-                <div class="mt-2">
-                    @if($skillCategory->is_active)
-                        <x-rds.badge variant="success">
-                            Active
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="danger">
-                            Inactive
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div class="md:col-span-2 xl:col-span-3">
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Remarks
-                </p>
-
-                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">
-                    {{ $skillCategory->remarks ?: 'No remarks available.' }}
-                </p>
-            </div>
-
-        </div>
+        </dl>
 
     </x-rds.card>
 

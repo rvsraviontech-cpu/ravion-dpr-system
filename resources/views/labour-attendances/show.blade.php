@@ -91,184 +91,80 @@
     @endif
 
     {{-- Attendance Information --}}
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="border-b border-gray-200 px-5 py-4">
-            <h2 class="text-base font-semibold text-gray-900">
+    <div>
+        <div class="sheet-title">
+            <h2>
                 Attendance Information
             </h2>
         </div>
 
-        <div class="grid grid-cols-1 gap-x-6 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Project
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-gray-900">
+        <dl class="sheet-details">
+            <dt>Project</dt>
+            <dd>
+                <p>
                     {{ $labourAttendance->project?->project_name ?? '—' }}
                 </p>
 
-                <p class="mt-1 text-xs text-gray-500">
+                <p class="text-xs text-gray-500">
                     {{ $labourAttendance->project?->project_code ?? '—' }}
                 </p>
-            </div>
+            </dd>
 
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Attendance Date
-                </p>
+            <dt>Attendance Date</dt>
+            <dd>{{ $labourAttendance->attendance_date?->format('d M Y') ?? '—' }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $labourAttendance->attendance_date?->format('d M Y') ?? '—' }}
-                </p>
-            </div>
+            <dt>Shift</dt>
+            <dd>{{ $labourAttendance->shift?->name ?? 'General' }}</dd>
 
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Shift
-                </p>
+            <dt>Recorded By</dt>
+            <dd>{{ $labourAttendance->recordedBy?->name ?? '—' }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $labourAttendance->shift?->name ?? 'General' }}
-                </p>
-            </div>
+            <dt>Status</dt>
+            <dd>{{ $labourAttendance->display_status }}</dd>
 
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Recorded By
-                </p>
+            <dt>Revision</dt>
+            <dd>{{ $labourAttendance->revision_label }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $labourAttendance->recordedBy?->name ?? '—' }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Status
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $labourAttendance->display_status }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Revision
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $labourAttendance->revision_label }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Active Status
-                </p>
-
+            <dt>Active Status</dt>
+            <dd>
                 <p class="mt-1 text-sm font-semibold {{ $labourAttendance->is_active ? 'text-green-700' : 'text-red-700' }}">
                     {{ $labourAttendance->is_active ? 'Active' : 'Inactive' }}
                 </p>
-            </div>
+            </dd>
 
-            <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Created At
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $labourAttendance->created_at?->format('d M Y, h:i A') ?? '—' }}
-                </p>
-            </div>
+            <dt>Created At</dt>
+            <dd>{{ $labourAttendance->created_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
             @if ($labourAttendance->remarks)
-                <div class="sm:col-span-2 lg:col-span-4">
-                    <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                        Remarks
-                    </p>
-
-                    <p class="mt-1 whitespace-pre-line text-sm leading-6 text-gray-700">
-                        {{ $labourAttendance->remarks }}
-                    </p>
-                </div>
+                <dt>Remarks</dt>
+                <dd class="sheet-wide whitespace-pre-line">{{ $labourAttendance->remarks }}</dd>
             @endif
-        </div>
+        </dl>
     </div>
 
     {{-- Attendance Summary --}}
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                Total Labour
-            </p>
+    <dl class="sheet-details">
+        <dt>Total Labour</dt>
+        <dd>{{ number_format($labourAttendance->total_labours) }}</dd>
 
-            <p class="mt-2 text-2xl font-bold text-gray-900">
-                {{ number_format($labourAttendance->total_labours) }}
-            </p>
-        </div>
+        <dt>Present</dt>
+        <dd class="text-green-800">{{ number_format($labourAttendance->present_count) }}</dd>
 
-        <div class="rounded-xl border border-green-200 bg-green-50 p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-green-700">
-                Present
-            </p>
+        <dt>Absent</dt>
+        <dd class="text-red-800">{{ number_format($labourAttendance->absent_count) }}</dd>
 
-            <p class="mt-2 text-2xl font-bold text-green-800">
-                {{ number_format($labourAttendance->present_count) }}
-            </p>
-        </div>
+        <dt>Half Day</dt>
+        <dd class="text-amber-800">{{ number_format($labourAttendance->half_day_count) }}</dd>
 
-        <div class="rounded-xl border border-red-200 bg-red-50 p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-red-700">
-                Absent
-            </p>
+        <dt>Leave</dt>
+        <dd class="text-blue-800">{{ number_format($labourAttendance->leave_count) }}</dd>
 
-            <p class="mt-2 text-2xl font-bold text-red-800">
-                {{ number_format($labourAttendance->absent_count) }}
-            </p>
-        </div>
+        <dt>Normal Hours</dt>
+        <dd>{{ number_format((float) $labourAttendance->total_normal_hours, 2) }}</dd>
 
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-amber-700">
-                Half Day
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-amber-800">
-                {{ number_format($labourAttendance->half_day_count) }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-blue-700">
-                Leave
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-blue-800">
-                {{ number_format($labourAttendance->leave_count) }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                Normal Hours
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-gray-900">
-                {{ number_format((float) $labourAttendance->total_normal_hours, 2) }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                OT Hours
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-gray-900">
-                {{ number_format((float) $labourAttendance->total_ot_hours, 2) }}
-            </p>
-        </div>
-    </div>
+        <dt>OT Hours</dt>
+        <dd>{{ number_format((float) $labourAttendance->total_ot_hours, 2) }}</dd>
+    </dl>
 
     {{-- Workflow Information --}}
     @if (
@@ -277,114 +173,92 @@
         || $labourAttendance->rejected_at
         || $labourAttendance->reopened_at
     )
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-4">
-                <h2 class="text-base font-semibold text-gray-900">
+        <div>
+            <div class="sheet-title">
+                <h2>
                     Workflow History
                 </h2>
             </div>
 
-            <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 xl:grid-cols-4">
+            <dl class="sheet-details">
                 @if ($labourAttendance->submitted_at)
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Submitted
-                        </p>
-
-                        <p class="mt-1 text-sm font-semibold text-gray-900">
+                    <dt>Submitted</dt>
+                    <dd>
+                        <p>
                             {{ $labourAttendance->submittedBy?->name ?? '—' }}
                         </p>
 
-                        <p class="mt-1 text-xs text-gray-500">
+                        <p class="text-xs text-gray-500">
                             {{ $labourAttendance->submitted_at->format('d M Y, h:i A') }}
                         </p>
-                    </div>
+                    </dd>
                 @endif
 
                 @if ($labourAttendance->approved_at)
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Approved
-                        </p>
-
-                        <p class="mt-1 text-sm font-semibold text-green-700">
+                    <dt>Approved</dt>
+                    <dd>
+                        <p class="text-green-700">
                             {{ $labourAttendance->approvedBy?->name ?? '—' }}
                         </p>
 
-                        <p class="mt-1 text-xs text-gray-500">
+                        <p class="text-xs text-gray-500">
                             {{ $labourAttendance->approved_at->format('d M Y, h:i A') }}
                         </p>
-                    </div>
+                    </dd>
                 @endif
 
                 @if ($labourAttendance->rejected_at)
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Rejected
-                        </p>
-
-                        <p class="mt-1 text-sm font-semibold text-red-700">
+                    <dt>Rejected</dt>
+                    <dd>
+                        <p class="text-red-700">
                             {{ $labourAttendance->rejectedBy?->name ?? '—' }}
                         </p>
 
-                        <p class="mt-1 text-xs text-gray-500">
+                        <p class="text-xs text-gray-500">
                             {{ $labourAttendance->rejected_at->format('d M Y, h:i A') }}
                         </p>
-                    </div>
+                    </dd>
                 @endif
 
                 @if ($labourAttendance->reopened_at)
-                    <div>
-                        <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Reopened
-                        </p>
-
-                        <p class="mt-1 text-sm font-semibold text-amber-700">
+                    <dt>Reopened</dt>
+                    <dd>
+                        <p class="text-amber-700">
                             {{ $labourAttendance->reopenedBy?->name ?? '—' }}
                         </p>
 
-                        <p class="mt-1 text-xs text-gray-500">
+                        <p class="text-xs text-gray-500">
                             {{ $labourAttendance->reopened_at->format('d M Y, h:i A') }}
                         </p>
-                    </div>
+                    </dd>
                 @endif
-            </div>
+            </dl>
 
             @if ($labourAttendance->rejection_reason)
-                <div class="border-t border-red-200 bg-red-50 px-5 py-4">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-red-700">
-                        Rejection Reason
-                    </p>
-
-                    <p class="mt-2 whitespace-pre-line text-sm text-red-800">
-                        {{ $labourAttendance->rejection_reason }}
-                    </p>
-                </div>
+                <dl class="sheet-details mt-3">
+                    <dt>Rejection Reason</dt>
+                    <dd class="whitespace-pre-line">{{ $labourAttendance->rejection_reason }}</dd>
+                </dl>
             @endif
 
             @if ($labourAttendance->reopen_reason)
-                <div class="border-t border-amber-200 bg-amber-50 px-5 py-4">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-amber-700">
-                        Reopen Reason
-                    </p>
-
-                    <p class="mt-2 whitespace-pre-line text-sm text-amber-800">
-                        {{ $labourAttendance->reopen_reason }}
-                    </p>
-                </div>
+                <dl class="sheet-details mt-3">
+                    <dt>Reopen Reason</dt>
+                    <dd class="whitespace-pre-line">{{ $labourAttendance->reopen_reason }}</dd>
+                </dl>
             @endif
         </div>
     @endif
 
     {{-- Labour Attendance Details --}}
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="flex flex-col gap-2 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <div class="sheet-title flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-base font-semibold text-gray-900">
+                <h2>
                     Labour Attendance Details
                 </h2>
 
-                <p class="mt-1 text-sm text-gray-500">
+                <p>
                     {{ $labourAttendance->details->count() }}
                     labour record{{ $labourAttendance->details->count() === 1 ? '' : 's' }}
                 </p>
@@ -392,56 +266,56 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+            <table class="sheet">
+                <thead>
                     <tr>
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap">
                             #
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap">
                             Labour
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap">
                             Category
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap">
                             Trade / Type
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap">
                             Designation
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap">
                             Contractor
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap">
                             Status
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="sheet-num whitespace-nowrap">
                             Normal Hours
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="sheet-num whitespace-nowrap">
                             OT Hours
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="sheet-num whitespace-nowrap">
                             OT Amount
                         </th>
 
-                        <th class="min-w-52 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th>
                             Remarks
                         </th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-100 bg-white">
+                <tbody>
                     @forelse ($labourAttendance->details as $detail)
                         @php
                             $statusCode = strtoupper(
@@ -466,13 +340,13 @@
                             };
                         @endphp
 
-                        <tr class="align-top hover:bg-gray-50">
-                            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-500">
+                        <tr class="align-top">
+                            <td class="whitespace-nowrap">
                                 {{ $loop->iteration }}
                             </td>
 
-                            <td class="min-w-52 px-4 py-4">
-                                <p class="text-sm font-semibold text-gray-900">
+                            <td>
+                                <p>
                                     {{ $detail->labour?->full_name ?? '—' }}
                                 </p>
 
@@ -481,23 +355,23 @@
                                 </p>
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
+                            <td class="whitespace-nowrap">
                                 {{ $detail->labourCategory?->category_name ?? '—' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
+                            <td class="whitespace-nowrap">
                                 {{ $detail->labourType?->labour_type_name ?? '—' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
+                            <td class="whitespace-nowrap">
                                 {{ $detail->designationRole?->name ?? '—' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
+                            <td class="whitespace-nowrap">
                                 {{ $detail->contractor?->contractor_name ?? 'Direct Labour' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap">
                                 <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold {{ $detailStatusClasses }}">
                                     {{ $detail->attendanceStatus?->name
                                         ?? $detail->attendanceStatus?->short_name
@@ -505,26 +379,26 @@
                                 </span>
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-right text-sm font-medium text-gray-900">
+                            <td class="sheet-num whitespace-nowrap">
                                 {{ number_format((float) $detail->normal_hours, 2) }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-right text-sm font-medium text-gray-900">
+                            <td class="sheet-num whitespace-nowrap">
                                 {{ number_format((float) $detail->ot_hours, 2) }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-right text-sm font-semibold text-gray-900">
+                            <td class="sheet-num whitespace-nowrap">
                                 ₹{{ number_format((float) ($detail->ot_amount ?? 0), 2) }}
                             </td>
 
-                            <td class="px-4 py-4 text-sm text-gray-600">
+                            <td>
                                 {{ $detail->remarks ?: '—' }}
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="px-6 py-12 text-center">
-                                <p class="text-sm font-semibold text-gray-900">
+                            <td colspan="11" class="sheet-mid">
+                                <p>
                                     No labour attendance details found.
                                 </p>
                             </td>
@@ -533,21 +407,21 @@
                 </tbody>
 
                 @if ($labourAttendance->details->isNotEmpty())
-                    <tfoot class="border-t border-gray-200 bg-gray-50">
+                    <tfoot>
                         <tr>
-                            <td colspan="7" class="px-4 py-3 text-right text-sm font-semibold text-gray-700">
+                            <td colspan="7" class="sheet-num font-semibold">
                                 Totals
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-bold text-gray-900">
+                            <td class="sheet-num whitespace-nowrap font-semibold">
                                 {{ number_format((float) $labourAttendance->total_normal_hours, 2) }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-bold text-gray-900">
+                            <td class="sheet-num whitespace-nowrap font-semibold">
                                 {{ number_format((float) $labourAttendance->total_ot_hours, 2) }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-bold text-gray-900">
+                            <td class="sheet-num whitespace-nowrap font-semibold">
                                 ₹{{ number_format((float) $labourAttendance->details->sum('ot_amount'), 2) }}
                             </td>
 

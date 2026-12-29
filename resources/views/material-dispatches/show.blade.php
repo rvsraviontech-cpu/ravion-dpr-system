@@ -70,123 +70,95 @@
     @endif
 
     <div class="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm xl:col-span-2">
-            <h2 class="mb-4 border-b border-gray-100 pb-3 text-lg font-bold text-gray-800">Dispatch Information</h2>
+        <div class="xl:col-span-2">
+            <h2 class="sheet-title">Dispatch Information</h2>
 
-            <div class="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Project</div>
-                    <div class="mt-1 font-semibold text-gray-800">{{ $materialDispatch->project_name }}</div>
-                </div>
+            <dl class="sheet-details">
+                <dt>Project</dt>
+                <dd>{{ $materialDispatch->project_name }}</dd>
 
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Dispatch Date</div>
-                    <div class="mt-1 text-gray-800">{{ $materialDispatch->dispatch_date?->format('d M Y') }}</div>
-                </div>
+                <dt>Dispatch Date</dt>
+                <dd>{{ $materialDispatch->dispatch_date?->format('d M Y') }}</dd>
 
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Dispatch From</div>
-                    <div class="mt-1 text-gray-800">{{ $materialDispatch->dispatch_from }}</div>
-                </div>
+                <dt>Dispatch From</dt>
+                <dd>{{ $materialDispatch->dispatch_from }}</dd>
 
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Expected Delivery</div>
-                    <div class="mt-1 text-gray-800">
-                        {{ $materialDispatch->expected_delivery_date?->format('d M Y') ?: '-' }}
-                    </div>
-                </div>
+                <dt>Expected Delivery</dt>
+                <dd>{{ $materialDispatch->expected_delivery_date?->format('d M Y') ?: '-' }}</dd>
 
-                <div class="md:col-span-2">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Delivery Address</div>
-                    <div class="mt-1 whitespace-pre-line text-gray-800">
-                        {{ $materialDispatch->delivery_address ?: '-' }}
-                    </div>
-                </div>
-            </div>
+                <dt>Delivery Address</dt>
+                <dd class="sheet-wide whitespace-pre-line">{{ $materialDispatch->delivery_address ?: '-' }}</dd>
+            </dl>
         </div>
 
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 class="mb-4 border-b border-gray-100 pb-3 text-lg font-bold text-gray-800">Dispatch Summary</h2>
+        <div>
+            <h2 class="sheet-title">Dispatch Summary</h2>
 
-            <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-gray-500">Items</span>
-                    <span class="font-bold text-gray-800">{{ $materialDispatch->items->count() }}</span>
-                </div>
+            <dl class="sheet-details">
+                <dt>Items</dt>
+                <dd>{{ $materialDispatch->items->count() }}</dd>
 
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-gray-500">Dispatched Qty</span>
-                    <span class="font-bold text-blue-700">
-                        {{ number_format((float) $materialDispatch->total_dispatched_quantity, 3) }}
-                    </span>
-                </div>
+                <dt>Dispatched Qty</dt>
+                <dd class="text-blue-700">{{ number_format((float) $materialDispatch->total_dispatched_quantity, 3) }}</dd>
 
-                <div class="flex items-center justify-between">
-                    <span class="text-sm text-gray-500">Accepted Qty</span>
-                    <span class="font-bold text-emerald-700">
-                        {{ number_format((float) $materialDispatch->total_accepted_quantity, 3) }}
-                    </span>
-                </div>
+                <dt>Accepted Qty</dt>
+                <dd class="text-emerald-700">{{ number_format((float) $materialDispatch->total_accepted_quantity, 3) }}</dd>
 
                 @if($materialDispatch->dispatched_at)
-                    <div class="border-t border-gray-100 pt-3">
-                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Dispatched At</div>
-                        <div class="mt-1 text-sm text-gray-700">
-                            {{ $materialDispatch->dispatched_at->format('d M Y, h:i A') }}
-                        </div>
-                    </div>
+                    <dt>Dispatched At</dt>
+                    <dd>{{ $materialDispatch->dispatched_at->format('d M Y, h:i A') }}</dd>
                 @endif
-            </div>
+            </dl>
         </div>
     </div>
 
-    <div class="mb-5 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="border-b border-gray-200 px-5 py-4">
-            <h2 class="text-lg font-bold text-gray-800">Material List</h2>
+    <div class="mb-5">
+        <div class="sheet-title">
+            <h2>Material List</h2>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[1200px] text-sm">
-                <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+            <table class="sheet">
+                <thead>
                     <tr>
-                        <th class="w-12 px-3 py-3 text-center">#</th>
-                        <th class="min-w-[260px] px-3 py-3 text-left">Product</th>
-                        <th class="min-w-[180px] px-3 py-3 text-left">Specification</th>
-                        <th class="min-w-[140px] px-3 py-3 text-left">Brand</th>
-                        <th class="w-28 px-3 py-3 text-right">Dispatched</th>
-                        <th class="w-28 px-3 py-3 text-left">Unit</th>
-                        <th class="min-w-[170px] px-3 py-3 text-left">Source</th>
-                        <th class="min-w-[200px] px-3 py-3 text-left">Remarks</th>
+                        <th class="sheet-mid">#</th>
+                        <th>Product</th>
+                        <th>Specification</th>
+                        <th>Brand</th>
+                        <th class="sheet-num">Dispatched</th>
+                        <th>Unit</th>
+                        <th>Source</th>
+                        <th>Remarks</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-200">
+                <tbody>
                     @foreach($materialDispatch->items as $item)
                         @php
                             $allocation = $item->allocations->first();
                             $requirementId = $allocation?->materialRequirementItem?->material_requirement_id;
                         @endphp
 
-                        <tr class="hover:bg-gray-50">
-                            <td class="px-3 py-3 text-center text-gray-500">{{ $loop->iteration }}</td>
+                        <tr>
+                            <td class="sheet-mid">{{ $loop->iteration }}</td>
 
-                            <td class="px-3 py-3">
-                                <div class="font-semibold text-gray-800">{{ $item->product_name }}</div>
+                            <td>
+                                <div>{{ $item->product_name }}</div>
                                 @if($item->product_code)
                                     <div class="mt-0.5 text-xs text-gray-400">{{ $item->product_code }}</div>
                                 @endif
                             </td>
 
-                            <td class="px-3 py-3">{{ $item->specification_text ?: '-' }}</td>
-                            <td class="px-3 py-3">{{ $item->brand_name ?: '-' }}</td>
+                            <td>{{ $item->specification_text ?: '-' }}</td>
+                            <td>{{ $item->brand_name ?: '-' }}</td>
 
-                            <td class="px-3 py-3 text-right font-bold text-blue-700">
+                            <td class="sheet-num text-blue-700">
                                 {{ number_format((float) $item->dispatched_quantity, 3) }}
                             </td>
 
-                            <td class="px-3 py-3">{{ $item->unit_name }}</td>
+                            <td>{{ $item->unit_name }}</td>
 
-                            <td class="px-3 py-3">
+                            <td>
                                 @if($requirementId)
                                     <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                                         MR-{{ str_pad((string) $requirementId, 4, '0', STR_PAD_LEFT) }}
@@ -198,7 +170,7 @@
                                 @endif
                             </td>
 
-                            <td class="px-3 py-3">{{ $item->remarks ?: '-' }}</td>
+                            <td>{{ $item->remarks ?: '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -207,10 +179,10 @@
     </div>
 
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 class="mb-4 border-b border-gray-100 pb-3 text-lg font-bold text-gray-800">Transport / Challan</h2>
+        <div>
+            <h2 class="sheet-title">Transport / Challan</h2>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <dl class="sheet-details">
                 @foreach([
                     'Transport Mode' => $materialDispatch->transport_mode,
                     'Vehicle Number' => $materialDispatch->vehicle_number,
@@ -220,32 +192,22 @@
                     'Challan Number' => $materialDispatch->challan_number,
                     'Reference Number' => $materialDispatch->reference_number,
                 ] as $label => $value)
-                    <div>
-                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ $label }}</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $value ?: '-' }}</div>
-                    </div>
+                    <dt>{{ $label }}</dt>
+                    <dd>{{ $value ?: '-' }}</dd>
                 @endforeach
-            </div>
+            </dl>
         </div>
 
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h2 class="mb-4 border-b border-gray-100 pb-3 text-lg font-bold text-gray-800">Notes</h2>
+        <div>
+            <h2 class="sheet-title">Notes</h2>
 
-            <div class="space-y-4">
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Dispatch Notes</div>
-                    <div class="mt-1 whitespace-pre-line text-sm text-gray-800">
-                        {{ $materialDispatch->dispatch_notes ?: '-' }}
-                    </div>
-                </div>
+            <dl class="sheet-details">
+                <dt>Dispatch Notes</dt>
+                <dd class="whitespace-pre-line">{{ $materialDispatch->dispatch_notes ?: '-' }}</dd>
 
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">Internal Remarks</div>
-                    <div class="mt-1 whitespace-pre-line text-sm text-gray-800">
-                        {{ $materialDispatch->internal_remarks ?: '-' }}
-                    </div>
-                </div>
-            </div>
+                <dt>Internal Remarks</dt>
+                <dd class="whitespace-pre-line">{{ $materialDispatch->internal_remarks ?: '-' }}</dd>
+            </dl>
         </div>
     </div>
 </div>

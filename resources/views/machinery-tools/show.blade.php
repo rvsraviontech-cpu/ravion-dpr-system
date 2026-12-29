@@ -36,9 +36,9 @@
 
     </div>
 
-    <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+    <div>
 
-        <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <dl class="sheet-details">
 
             @foreach([
                 'Code' => $machineryTool->code,
@@ -49,27 +49,20 @@
                 'Fuel / Power' => ucfirst($machineryTool->fuel_type),
             ] as $label => $value)
 
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        {{ $label }}
-                    </div>
-
-                    <div class="mt-1 text-sm font-semibold text-gray-900">
-                        {{ $value ?: '—' }}
-                    </div>
-                </div>
+                <dt>{{ $label }}</dt>
+                <dd>{{ $value ?: '—' }}</dd>
 
             @endforeach
 
-        </div>
+        </dl>
 
-        <div class="border-t border-gray-200 p-6">
+        <div class="mt-5">
 
-            <h2 class="font-bold text-gray-900 mb-4">
+            <h2 class="sheet-title">
                 Operational Behaviour
             </h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <dl class="sheet-details">
 
                 @foreach([
                     'Operator Required' => $machineryTool->requires_operator,
@@ -78,19 +71,12 @@
                     'Active' => $machineryTool->is_active,
                 ] as $label => $enabled)
 
-                    <div class="rounded-lg border border-gray-200 p-4">
-                        <div class="text-xs text-gray-500">
-                            {{ $label }}
-                        </div>
-
-                        <div class="mt-1 font-semibold {{ $enabled ? 'text-green-700' : 'text-gray-500' }}">
-                            {{ $enabled ? 'Yes' : 'No' }}
-                        </div>
-                    </div>
+                    <dt>{{ $label }}</dt>
+                    <dd class="{{ $enabled ? 'text-green-700' : 'text-gray-500' }}">{{ $enabled ? 'Yes' : 'No' }}</dd>
 
                 @endforeach
 
-            </div>
+            </dl>
 
         </div>
 
