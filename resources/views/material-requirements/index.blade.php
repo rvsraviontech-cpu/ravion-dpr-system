@@ -143,7 +143,7 @@
     </form>
 
     {{-- Mobile --}}
-    <div class="space-y-3 lg:hidden">
+    <div class="space-y-3 xl:hidden">
         @forelse($requirements as $requirement)
             @php
                 $statusClasses = match($requirement->status) {
@@ -180,7 +180,7 @@
                 </div>
 
                 <div class="mt-3 space-y-1.5">
-                    @foreach($requirement->items->take(4) as $item)
+                    @foreach($requirement->items->take(2) as $item)
                         <div class="text-sm text-gray-700">
                             <span class="font-semibold">
                                 {{ $item->materialType?->material_type_name ?? '-' }}
@@ -200,9 +200,9 @@
                         </div>
                     @endforeach
 
-                    @if($requirement->items->count() > 4)
+                    @if($requirement->items->count() > 2)
                         <div class="text-xs text-gray-500">
-                            +{{ $requirement->items->count() - 4 }} more
+                            +{{ $requirement->items->count() - 2 }} more in View
                         </div>
                     @endif
                 </div>
@@ -211,13 +211,16 @@
                     <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $priorityClasses }}">
                         {{ $requirement->priority }}
                     </span>
-
-                    <div class="text-xs text-gray-500">
-                        Req {{ formatQuantity($requirement->total_required_quantity) }}
-                        · Ful {{ formatQuantity($requirement->total_fulfilled_quantity) }}
-                        · Pen {{ formatQuantity($requirement->total_pending_quantity) }}
-                    </div>
                 </div>
+
+                <dl class="mt-3 grid grid-cols-3 divide-x divide-gray-200 rounded-lg bg-gray-50 py-2 text-center">
+                    @foreach(['Required' => [$requirement->total_required_quantity, 'text-gray-900'], 'Supplied' => [$requirement->total_fulfilled_quantity, 'text-green-700'], 'Pending' => [$requirement->total_pending_quantity, 'text-orange-700']] as $label => [$quantity, $colour])
+                        <div>
+                            <dt class="text-xs text-gray-500">{{ $label }}</dt>
+                            <dd class="font-semibold {{ $colour }}">{{ formatQuantity($quantity) }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
 
                 <div class="mt-3 grid grid-cols-2 gap-2">
                     <a href="{{ route('material-requirements.show', $requirement) }}"
@@ -252,20 +255,21 @@
     </div>
 
     {{-- Desktop compact register --}}
-    <div class="hidden lg:block">
+    <div class="hidden xl:block">
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             <div class="overflow-x-auto">
-                <table class="table-sticky-actions min-w-[1080px] w-full text-sm">
+                <table class="table-sticky-actions w-full text-sm">
                     <thead class="sticky top-0 z-10 bg-gray-100 text-[11px] uppercase tracking-wide text-gray-600">
                         <tr>
-                            <th class="w-12 px-2 py-2 text-center">#</th>
-                            <th class="w-24 px-2 py-2 text-left">Date</th>
-                            <th class="min-w-[180px] px-2 py-2 text-left">Project</th>
-                            <th class="w-24 px-2 py-2 text-left">Status</th>
-                            <th class="w-20 px-2 py-2 text-left">Priority</th>
-                            <th class="min-w-[300px] px-2 py-2 text-left">Products</th>
-                            <th class="w-32 px-2 py-2 text-center">Qty</th>
-                            <th class="w-40 px-2 py-2 text-center">Actions</th>
+                            <th class="px-3 py-2 text-left">MR No.</th>
+                            <th class="px-3 py-2 text-left">Project</th>
+                            <th class="px-3 py-2 text-left">Status</th>
+                            <th class="px-3 py-2 text-left">Priority</th>
+                            <th class="w-full px-3 py-2 text-left">Products</th>
+                            <th class="px-3 py-2 text-right">Required</th>
+                            <th class="px-3 py-2 text-right">Supplied</th>
+                            <th class="px-3 py-2 text-right">Pending</th>
+                            <th class="px-3 py-2 text-left">Actions</th>
                         </tr>
                     </thead>
 
@@ -288,96 +292,55 @@
                             @endphp
 
                             <tr class="align-top hover:bg-gray-50">
-                                <td class="px-2 py-2 text-center text-xs">
-                                    {{ $requirements->firstItem() + $index }}
+                                <td class="whitespace-nowrap px-3 py-2.5">
+                                    <div class="font-semibold text-gray-800">MR-{{ str_pad($requirement->id, 4, '0', STR_PAD_LEFT) }}</div>
+                                    <div class="mt-0.5 text-xs text-gray-500">{{ $requirement->required_date?->format('d M Y') ?? '-' }}</div>
                                 </td>
 
-                                <td class="whitespace-nowrap px-2 py-2 text-xs">
-                                    {{ $requirement->required_date?->format('d M Y') ?? '-' }}
+                                <td class="min-w-[130px] px-3 py-2.5 font-semibold text-gray-800">
+                                    {{ $requirement->project?->project_name ?? '-' }}
                                 </td>
 
-                                <td class="px-2 py-2">
-                                    <div class="font-semibold text-gray-800">
-                                        {{ $requirement->project?->project_name ?? '-' }}
-                                    </div>
-
-                                    <div class="mt-0.5 text-[11px] text-gray-400">
-                                        MR-{{ str_pad($requirement->id, 4, '0', STR_PAD_LEFT) }}
-                                    </div>
-                                </td>
-
-                                <td class="px-2 py-2">
+                                <td class="px-3 py-2.5">
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $statusClasses }}">
                                         {{ $requirement->status }}
                                     </span>
                                 </td>
 
-                                <td class="px-2 py-2">
+                                <td class="px-3 py-2.5">
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $priorityClasses }}">
                                         {{ $requirement->priority }}
                                     </span>
                                 </td>
 
-                                <td class="px-2 py-2">
-                                    <div class="space-y-1">
-                                        @foreach($requirement->items as $item)
-                                            <div class="leading-5 text-gray-700">
-                                                <span class="font-semibold">
-                                                    {{ $item->materialType?->material_type_name ?? '-' }}
-                                                </span>
+                                <td class="px-3 py-2.5">
+                                    @foreach($requirement->items->take(2) as $item)
+                                        @php($detail = collect([$item->specification_text ?: $item->specification?->specification_name, $item->brand?->brand_name])->filter()->implode(' · '))
+                                        <div class="leading-5 text-gray-700">
+                                            <span class="font-semibold">{{ $item->materialType?->material_type_name ?? '-' }}</span>
+                                            @if($detail)<span class="text-gray-500">· {{ $detail }}</span>@endif
+                                        </div>
+                                    @endforeach
 
-                                                @if($item->specification_text ?: $item->specification?->specification_name)
-                                                    <span class="text-gray-500">
-                                                        · {{ $item->specification_text ?: $item->specification?->specification_name }}
-                                                    </span>
-                                                @endif
-
-                                                @if($item->brand)
-                                                    <span class="text-gray-500">
-                                                        · {{ $item->brand->brand_name }}
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        @endforeach
-                                    </div>
+                                    @if($requirement->items->count() > 2)
+                                        <a href="{{ route('material-requirements.show', $requirement) }}" class="text-xs font-semibold text-accent hover:underline">
+                                            +{{ $requirement->items->count() - 2 }} more
+                                        </a>
+                                    @endif
                                 </td>
 
-                                <td class="px-2 py-2 text-center">
-                                    <div class="inline-grid grid-cols-[auto_auto] gap-x-2 gap-y-0.5 text-xs">
-                                        <span class="text-gray-500">Required</span>
-                                        <span class="font-semibold text-blue-700">
-                                            {{ formatQuantity($requirement->total_required_quantity) }}
-                                        </span>
+                                <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-gray-900">{{ formatQuantity($requirement->total_required_quantity) }}</td>
+                                <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-green-700">{{ formatQuantity($requirement->total_fulfilled_quantity) }}</td>
+                                <td class="whitespace-nowrap px-3 py-2.5 text-right font-semibold text-orange-700">{{ formatQuantity($requirement->total_pending_quantity) }}</td>
 
-                                        <span class="text-gray-500">Supplied</span>
-                                        <span class="font-semibold text-green-700">
-                                            {{ formatQuantity($requirement->total_fulfilled_quantity) }}
-                                        </span>
+                                <td class="px-3 py-2.5">
+                                    <div class="flex w-28 flex-wrap items-center gap-1.5">
+                                        <a href="{{ route('material-requirements.show', $requirement) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
-                                        <span class="text-gray-500">Pending</span>
-                                        <span class="font-semibold text-orange-700">
-                                            {{ formatQuantity($requirement->total_pending_quantity) }}
-                                        </span>
-                                    </div>
-                                </td>
-
-                                <td class="px-2 py-2">
-                                    <div class="grid grid-cols-2 gap-1">
-                                        <a href="{{ route('material-requirements.show', $requirement) }}"
-                                           class="rounded px-2 py-1.5 text-center text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                            View
-                                        </a>
-
-                                        <a href="{{ route('material-requirements.pdf', $requirement) }}"
-                                           class="rounded px-2 py-1.5 text-center text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                            PDF
-                                        </a>
+                                        <a href="{{ route('material-requirements.pdf', $requirement) }}" class="action-icon" title="PDF" aria-label="PDF"><x-action-icon name="pdf" /></a>
 
                                         @if($requirement->status === 'Draft' && $canEdit)
-                                            <a href="{{ route('material-requirements.edit', $requirement) }}"
-                                               class="rounded px-2 py-1.5 text-center text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                                Edit
-                                            </a>
+                                            <a href="{{ route('material-requirements.edit', $requirement) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                         @endif
 
                                         @if($requirement->status === 'Draft')
@@ -388,7 +351,7 @@
 
                                                 <button type="submit"
                                                         onclick="return confirm('Submit this material requirement for approval?')"
-                                                        class="w-full rounded px-2 py-1.5 text-[11px] font-semibold bg-brand text-white hover:bg-brand-hover">
+                                                        class="h-8 rounded-lg px-3 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                                     Submit
                                                 </button>
                                             </form>
@@ -400,7 +363,7 @@
 
                                                 <button type="submit"
                                                         onclick="return confirm('Approve this material requirement?')"
-                                                        class="w-full rounded px-2 py-1.5 text-[11px] font-semibold bg-green-700 text-white hover:bg-green-800">
+                                                        class="h-8 rounded-lg px-3 text-xs font-semibold bg-green-700 text-white hover:bg-green-800">
                                                     Approve
                                                 </button>
                                             </form>
@@ -410,7 +373,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-6 py-10 text-center text-gray-500">
+                                <td colspan="9" class="px-6 py-10 text-center text-gray-500">
                                     No material requirements found.
                                 </td>
                             </tr>

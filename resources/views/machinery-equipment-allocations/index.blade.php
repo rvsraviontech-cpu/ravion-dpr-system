@@ -278,10 +278,7 @@
                                 <a href="{{ route(
                                     'machinery-equipment-allocations.show',
                                     $allocation
-                                ) }}"
-                                   class="font-medium text-gray-700 hover:text-gray-900 hover:underline">
-                                    View
-                                </a>
+                                ) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                             </td>
                         </tr>
                     @empty

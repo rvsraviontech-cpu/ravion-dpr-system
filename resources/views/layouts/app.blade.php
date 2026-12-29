@@ -92,7 +92,8 @@
         <x-topbar />
     </div>
 
-    <main class="app-shell min-h-screen overflow-x-auto pb-24 lg:px-6 lg:py-6">
+    {{-- A page with a sticky toolbar defines the "sticky" section: a scroll container here would stop it sticking. --}}
+    <main class="app-shell min-h-screen {{ $__env->hasSection('sticky') ? 'overflow-x-clip' : 'overflow-x-auto' }} pb-24 lg:px-6 lg:py-6">
 
         {{-- Mobile Content Padding --}}
         <div class="px-4 py-4 lg:p-0">

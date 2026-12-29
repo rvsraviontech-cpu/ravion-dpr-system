@@ -326,17 +326,11 @@
                         </td>
 
                         <td class="px-2 py-3">
-                            <div class="flex flex-col items-end gap-1">
-                                <a href="{{ route('site-photos.show', $entry) }}"
-                                   class="text-xs font-semibold text-slate-700 hover:text-slate-950">
-                                    View
-                                </a>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <a href="{{ route('site-photos.show', $entry) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                 @if(is_null($entry->dpr_id))
-                                    <a href="{{ route('site-photos.edit', $entry) }}"
-                                       class="text-xs font-semibold text-blue-700 hover:text-blue-900">
-                                        Edit
-                                    </a>
+                                    <a href="{{ route('site-photos.edit', $entry) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                 @endif
                             </div>
                         </td>

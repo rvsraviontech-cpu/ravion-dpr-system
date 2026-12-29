@@ -116,10 +116,7 @@
 
                     <td class="p-3 flex gap-2">
 
-                        <a href="{{ route('location-room-masters.edit', $room) }}"
-                           class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                            Edit
-                        </a>
+                        <a href="{{ route('location-room-masters.edit', $room) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                         <form method="POST"
                               action="{{ route('location-room-masters.toggle-status', $room) }}">

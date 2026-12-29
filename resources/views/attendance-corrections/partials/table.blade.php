@@ -209,14 +209,8 @@
                             <div class="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
 
                                 @if(auth()->user()->hasPermission('attendance_corrections.view'))
-                                    <x-rds.button
-                                        href="{{ route('attendance-corrections.show', $correction) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                        class="!px-2.5 !py-1 !text-[11px] !leading-5"
-                                    >
-                                        View
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('attendance-corrections.show', $correction) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                                 @endif
 
                                 @if(
@@ -227,14 +221,8 @@
                                         true
                                     )
                                 )
-                                    <x-rds.button
-                                        href="{{ route('attendance-corrections.edit', $correction) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                        class="!px-2.5 !py-1 !text-[11px] !leading-5"
-                                    >
-                                        Edit
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('attendance-corrections.edit', $correction) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                 @endif
 
                                 @if(
@@ -351,11 +339,7 @@
 
                                     <button
                                         type="submit"
-                                        form="delete-correction-{{ $correction->id }}"
-                                        class="inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold leading-5 text-red-700 shadow-sm transition hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-200"
-                                    >
-                                        Delete
-                                    </button>
+                                        form="delete-correction-{{ $correction->id }}" class="action-icon action-icon-danger" title="Delete" aria-label="Delete"><x-action-icon name="delete" /></button>
                                 @endif
 
                             </div>

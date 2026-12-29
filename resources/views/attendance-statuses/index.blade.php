@@ -178,23 +178,13 @@
 
                             <div class="flex items-center justify-end gap-2">
 
-                                <x-rds.button
-                                    href="{{ route('attendance-statuses.show', $attendanceStatus) }}"
-                                    variant="secondary"
-                                    size="sm"
-                                >
-                                    View
-                                </x-rds.button>
+                                <a
+                                    href="{{ route('attendance-statuses.show', $attendanceStatus) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                 @if(auth()->user()->hasPermission('labour_master_data.manage'))
 
-                                    <x-rds.button
-                                        href="{{ route('attendance-statuses.edit', $attendanceStatus) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                    >
-                                        Edit
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('attendance-statuses.edit', $attendanceStatus) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                     @if($attendanceStatus->canBeDeactivated() || ! $attendanceStatus->is_active)
 

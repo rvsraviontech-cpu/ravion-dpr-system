@@ -261,10 +261,7 @@
 
                             <div class="flex flex-wrap justify-center gap-2">
 
-                                <a href="{{ route('brand-masters.edit', $brand) }}"
-                                   class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                    Edit
-                                </a>
+                                <a href="{{ route('brand-masters.edit', $brand) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                 <form method="POST"
                                       action="{{ route('brand-masters.toggle-status', $brand) }}"

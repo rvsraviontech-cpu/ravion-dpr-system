@@ -255,21 +255,21 @@
 
     <div class="w-full overflow-x-auto">
 
-        <table class="table-sticky-actions w-full min-w-[1450px] table-fixed divide-y divide-gray-200">
+        <table class="table-sticky-actions w-full min-w-[1400px] table-fixed divide-y divide-gray-200">
 
             <colgroup>
-                <col class="w-[50px]">
+                <col class="w-[44px]">
+                <col class="w-[120px]">
+                <col class="w-[190px]">
                 <col class="w-[130px]">
-                <col class="w-[210px]">
-                <col class="w-[140px]">
+                <col class="w-[130px]">
                 <col class="w-[150px]">
-                <col class="w-[170px]">
-                <col class="w-[135px]">
-                <col class="w-[165px]">
-                <col class="w-[170px]">
+                <col class="w-[120px]">
+                <col class="w-[145px]">
                 <col class="w-[150px]">
-                <col class="w-[110px]">
-                <col class="w-[220px]">
+                <col class="w-[150px]">
+                <col class="w-[90px]">
+                <col class="w-[190px]">
             </colgroup>
 
             <thead class="bg-gray-50">
@@ -451,24 +451,12 @@
 
                             <div class="flex flex-nowrap items-center justify-end gap-1.5">
 
-                                <x-rds.button
-                                    href="{{ route('labours.show', $labour) }}"
-                                    variant="secondary"
-                                    size="sm"
-                                    class="!px-3 !py-1.5 !text-xs"
-                                >
-                                    View
-                                </x-rds.button>
+                                <a
+                                    href="{{ route('labours.show', $labour) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                 @if(auth()->user()->hasPermission('labour_masters.edit'))
-                                    <x-rds.button
-                                        href="{{ route('labours.edit', $labour) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                        class="!px-3 !py-1.5 !text-xs"
-                                    >
-                                        Edit
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('labours.edit', $labour) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                 @endif
 
                                 @if(auth()->user()->hasPermission('labour_masters.toggle_status'))

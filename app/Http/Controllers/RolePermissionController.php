@@ -6,12 +6,16 @@ use App\Models\Role;
 use App\Models\Permission;
 use Illuminate\Http\Request;
 use App\Helpers\AuditHelper;
+use App\Support\PermissionCatalogue;
 
 class RolePermissionController extends Controller
 {
     public function index()
 {
-    $roles = Role::withCount('permissions')
+    $roles = Role::withCount([
+        'users',
+        'permissions' => fn ($query) => $query->where('is_active', true),
+    ])
         ->orderBy('name')
         ->get();
 
@@ -25,11 +29,9 @@ class RolePermissionController extends Controller
 
     public function edit(Role $role)
     {
-        $permissions = Permission::where('is_active', true)
-            ->orderBy('module')
-            ->orderBy('name')
-            ->get()
-            ->groupBy('module');
+        $areas = PermissionCatalogue::arrange(
+            Permission::where('is_active', true)->orderBy('name')->get()
+        );
 
         $assignedPermissions = $role->permissions()
             ->pluck('permissions.id')
@@ -37,7 +39,7 @@ class RolePermissionController extends Controller
 
         return view(
             'role-permissions.edit',
-            compact('role', 'permissions', 'assignedPermissions')
+            compact('role', 'areas', 'assignedPermissions')
         );
     }
 
@@ -47,7 +49,17 @@ class RolePermissionController extends Controller
     ->pluck('permissions.name')
     ->toArray();
 
-$permissionIds = $request->input('permissions', []);
+$validated = $request->validate([
+    'permissions' => ['array'],
+    'permissions.*' => ['integer', 'exists:permissions,id'],
+]);
+
+// Switched-off permissions are not on the page, so keep the ones this role already had.
+$permissionIds = $role->permissions()
+    ->where('is_active', false)
+    ->pluck('permissions.id')
+    ->merge($validated['permissions'] ?? [])
+    ->unique();
 
 $role->permissions()->sync($permissionIds);
 

@@ -93,10 +93,7 @@
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClass }}">{{ ucfirst($register->status) }}</span>
                             </td>
                             <td class="px-3 py-3 text-center">
-                                <a href="{{ route('weekly-labour-payments.show', $register) }}"
-                                   class="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
-                                    View
-                                </a>
+                                <a href="{{ route('weekly-labour-payments.show', $register) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                             </td>
                         </tr>
                     @empty

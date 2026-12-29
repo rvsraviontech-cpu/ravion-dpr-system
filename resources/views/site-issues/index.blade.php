@@ -57,7 +57,7 @@
           action="{{ route('site-issues.index') }}"
           class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-7">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
 
             <div>
                 <label class="mb-1 block text-sm font-semibold text-gray-700">
@@ -178,7 +178,7 @@
           action="{{ route('site-issues.index') }}"
           class="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-7">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
 
             <div>
                 <label class="mb-1 block text-sm font-semibold text-gray-700">
@@ -476,20 +476,20 @@
 
         <div class="overflow-x-auto">
 
-            <table class="table-sticky-actions min-w-[1150px] w-full text-sm">
+            <table class="table-sticky-actions w-full text-sm">
 
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
-                        <th class="w-14 px-4 py-3 text-center">#</th>
-                        <th class="px-4 py-3 text-left">Date</th>
-                        <th class="px-4 py-3 text-left">Project</th>
-                        <th class="px-4 py-3 text-left">Issue</th>
-                        <th class="px-4 py-3 text-left">Type / Priority</th>
-                        <th class="px-4 py-3 text-left">Responsible</th>
-                        <th class="px-4 py-3 text-left">Target</th>
-                        <th class="px-4 py-3 text-left">Status</th>
-                        <th class="px-4 py-3 text-left">Escalation</th>
-                        <th class="w-32 px-4 py-3 text-center">Actions</th>
+                        <th class="w-14 px-2 py-3 text-center">#</th>
+                        <th class="px-2 py-3 text-left">Date</th>
+                        <th class="px-2 py-3 text-left">Project</th>
+                        <th class="px-2 py-3 text-left">Issue</th>
+                        <th class="px-2 py-3 text-left">Type / Priority</th>
+                        <th class="px-2 py-3 text-left">Responsible</th>
+                        <th class="px-2 py-3 text-left">Target</th>
+                        <th class="px-2 py-3 text-left">Status</th>
+                        <th class="px-2 py-3 text-left">Escalation</th>
+                        <th class="w-32 px-2 py-3 text-center">Actions</th>
                     </tr>
                 </thead>
 
@@ -528,23 +528,23 @@
 
                         <tr class="align-top hover:bg-gray-50">
 
-                            <td class="px-4 py-4 text-center text-gray-500">
+                            <td class="px-2 py-4 text-center text-gray-500">
                                 {{ ($siteIssues->firstItem() ?? 1) + $index }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap px-2 py-4">
                                 <div class="font-semibold text-gray-800">
                                     {{ $issue->issue_date?->format('d M Y') ?? '-' }}
                                 </div>
                             </td>
 
-                            <td class="px-4 py-4">
+                            <td class="px-2 py-4">
                                 <div class="font-semibold text-gray-800">
                                     {{ $issue->project?->project_name ?? '-' }}
                                 </div>
                             </td>
 
-                            <td class="max-w-sm px-4 py-4">
+                            <td class="max-w-sm px-2 py-4">
                                 <div class="font-semibold text-gray-800">
                                     {{ $issue->title }}
                                 </div>
@@ -556,7 +556,7 @@
                                 @endif
                             </td>
 
-                            <td class="px-4 py-4">
+                            <td class="px-2 py-4">
                                 <div class="text-sm font-medium text-gray-800">
                                     {{ $issue->issue_type }}
                                 </div>
@@ -568,11 +568,11 @@
                                 </div>
                             </td>
 
-                            <td class="px-4 py-4">
+                            <td class="px-2 py-4">
                                 {{ $issue->responsible_person ?: '-' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap px-2 py-4">
                                 <div class="font-medium text-gray-800">
                                     {{ $issue->target_closure_date?->format('d M Y') ?? '-' }}
                                 </div>
@@ -584,13 +584,13 @@
                                 @endif
                             </td>
 
-                            <td class="px-4 py-4">
+                            <td class="px-2 py-4">
                                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">
                                     {{ $issue->status }}
                                 </span>
                             </td>
 
-                            <td class="px-4 py-4">
+                            <td class="px-2 py-4">
                                 @if($issue->escalated_to_management)
                                     <span class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">
                                         Management
@@ -604,18 +604,12 @@
                                 @endif
                             </td>
 
-                            <td class="px-4 py-4">
-                                <div class="flex flex-col gap-2">
+                            <td class="px-2 py-4">
+                                <div class="flex flex-wrap items-center gap-1.5">
 
-                                    <a href="{{ route('site-issues.show', $issue) }}"
-                                       class="rounded-lg px-3 py-2 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                        View
-                                    </a>
+                                    <a href="{{ route('site-issues.show', $issue) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
-                                    <a href="{{ route('site-issues.edit', $issue) }}"
-                                       class="rounded-lg px-3 py-2 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                        Edit
-                                    </a>
+                                    <a href="{{ route('site-issues.edit', $issue) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                     @if(!$issue->is_dpr_linked)
                                         <form method="POST"
@@ -624,10 +618,7 @@
                                             @method('DELETE')
 
                                             <button type="submit"
-                                                    onclick="return confirm('Delete this Site Issue and its photos?')"
-                                                    class="w-full rounded-lg px-3 py-2 text-xs font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
-                                                Delete
-                                            </button>
+                                                    onclick="return confirm('Delete this Site Issue and its photos?')" class="action-icon action-icon-danger" title="Delete" aria-label="Delete"><x-action-icon name="delete" /></button>
                                         </form>
                                     @endif
 

@@ -241,18 +241,10 @@
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-2">
                                     <a
-                                        href="{{ route('machinery-equipment.show', $item) }}"
-                                        class="text-sm font-semibold text-gray-600 hover:text-gray-900"
-                                    >
-                                        View
-                                    </a>
+                                        href="{{ route('machinery-equipment.show', $item) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     <a
-                                        href="{{ route('machinery-equipment.edit', $item) }}"
-                                        class="text-sm font-semibold text-blue-600 hover:text-blue-800"
-                                    >
-                                        Edit
-                                    </a>
+                                        href="{{ route('machinery-equipment.edit', $item) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                 </div>
                             </td>
 

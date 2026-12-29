@@ -159,26 +159,16 @@
 
                             <div class="flex items-center justify-end gap-2">
 
-                                <x-rds.button
-                                    href="{{ route('skill-categories.show', $skillCategory) }}"
-                                    variant="secondary"
-                                    size="sm"
-                                >
-                                    View
-                                </x-rds.button>
+                                <a
+                                    href="{{ route('skill-categories.show', $skillCategory) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                 @if(
                                     auth()->user()->hasPermission('labour_master_data.manage')
                                     && ! $skillCategory->is_system
                                 )
 
-                                    <x-rds.button
-                                        href="{{ route('skill-categories.edit', $skillCategory) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                    >
-                                        Edit
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('skill-categories.edit', $skillCategory) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                     <form
                                         method="POST"

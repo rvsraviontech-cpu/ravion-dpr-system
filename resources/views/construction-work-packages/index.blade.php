@@ -462,11 +462,7 @@
                                 <div class="flex items-center justify-center gap-1">
 
                                     <a
-                                        href="{{ route('construction-work-packages.show', $root) }}"
-                                        class="rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
-                                    >
-                                        View
-                                    </a>
+                                        href="{{ route('construction-work-packages.show', $root) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if($canManage)
                                         <a
@@ -478,11 +474,7 @@
                                         </a>
 
                                         <a
-                                            href="{{ route('construction-work-packages.edit', $root) }}"
-                                            class="rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
-                                        >
-                                            Edit
-                                        </a>
+                                            href="{{ route('construction-work-packages.edit', $root) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                     @endif
 
                                 </div>
@@ -577,19 +569,11 @@
                                     <div class="flex items-center justify-center gap-1">
 
                                         <a
-                                            href="{{ route('construction-work-packages.show', $child) }}"
-                                            class="rounded-md px-2 py-1 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
-                                        >
-                                            View
-                                        </a>
+                                            href="{{ route('construction-work-packages.show', $child) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                         @if($canManage)
                                             <a
-                                                href="{{ route('construction-work-packages.edit', $child) }}"
-                                                class="rounded-md px-2 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
-                                            >
-                                                Edit
-                                            </a>
+                                                href="{{ route('construction-work-packages.edit', $child) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                         @endif
 
                                     </div>

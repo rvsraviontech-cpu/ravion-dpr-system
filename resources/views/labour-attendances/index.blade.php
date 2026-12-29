@@ -194,27 +194,15 @@
                             <td class="border-b border-gray-100 px-4 py-3">
                                 <div class="flex flex-nowrap items-center justify-end gap-1.5">
 
-                                    <x-rds.button
-                                        href="{{ route('labour-attendances.show', $attendance) }}"
-                                        variant="secondary"
-                                        size="sm"
-                                        class="!px-3 !py-1.5 !text-xs"
-                                    >
-                                        View
-                                    </x-rds.button>
+                                    <a
+                                        href="{{ route('labour-attendances.show', $attendance) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if(
                                         auth()->user()->hasPermission('labour_attendances.edit')
                                         && $attendance->canBeEdited()
                                     )
-                                        <x-rds.button
-                                            href="{{ route('labour-attendances.edit', $attendance) }}"
-                                            variant="secondary"
-                                            size="sm"
-                                            class="!px-3 !py-1.5 !text-xs"
-                                        >
-                                            Edit
-                                        </x-rds.button>
+                                        <a
+                                            href="{{ route('labour-attendances.edit', $attendance) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                     @endif
 
                                     @if(

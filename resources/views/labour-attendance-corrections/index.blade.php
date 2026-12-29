@@ -292,35 +292,35 @@
             <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Attendance
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Project
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Date
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Shift
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Labour
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Status
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Revision
                         </th>
 
-                        <th class="whitespace-nowrap px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
+                        <th class="whitespace-nowrap px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">
                             Actions
                         </th>
                     </tr>
@@ -358,7 +358,7 @@
                         @endphp
 
                         <tr class="align-top hover:bg-gray-50">
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap px-3 py-4">
                                 <div class="text-sm font-semibold text-gray-900">
                                     {{ $labourAttendance->attendance_number }}
                                 </div>
@@ -368,7 +368,7 @@
                                 </div>
                             </td>
 
-                            <td class="min-w-64 px-4 py-4">
+                            <td class="min-w-64 px-3 py-4">
                                 <div class="text-sm font-medium text-gray-900">
                                     {{ $labourAttendance->project?->project_name ?? '—' }}
                                 </div>
@@ -378,15 +378,15 @@
                                 </div>
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
+                            <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-700">
                                 {{ $labourAttendance->attendance_date?->format('d M Y') ?? '—' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
+                            <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-700">
                                 {{ $labourAttendance->shift?->name ?? 'General' }}
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap px-3 py-4">
                                 <div class="text-sm font-semibold text-gray-900">
                                     {{ number_format($labourAttendance->details_count) }}
                                 </div>
@@ -396,13 +396,13 @@
                                 </div>
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap px-3 py-4">
                                 <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold {{ $statusClasses }}">
                                     {{ $labourAttendance->display_status }}
                                 </span>
                             </td>
 
-                            <td class="whitespace-nowrap px-4 py-4">
+                            <td class="whitespace-nowrap px-3 py-4">
                                 @if ((int) $labourAttendance->revision_number > 0)
                                     <span class="inline-flex rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700">
                                         Revision {{ $labourAttendance->revision_number }}
@@ -414,14 +414,10 @@
                                 @endif
                             </td>
 
-                            <td class="px-4 py-4">
+                            <td class="px-3 py-4">
                                 <div class="flex flex-wrap items-start justify-end gap-2">
                                     <a
-                                        href="{{ route('labour-attendances.show', $labourAttendance) }}"
-                                        class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50"
-                                    >
-                                        View
-                                    </a>
+                                        href="{{ route('labour-attendances.show', $labourAttendance) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if ($canEdit)
                                         <a

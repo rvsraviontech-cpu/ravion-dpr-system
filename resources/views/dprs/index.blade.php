@@ -313,16 +313,10 @@
                             </td>
                             <td class="p-4">
                                 <div class="flex flex-wrap gap-2">
-                                    <a href="{{ route('dprs.show', $dpr) }}"
-                                       class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                        View
-                                    </a>
+                                    <a href="{{ route('dprs.show', $dpr) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if($dpr->status === 'Rejected')
-                                        <a href="{{ route('dprs.edit', $dpr) }}"
-                                           class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                            Edit
-                                        </a>
+                                        <a href="{{ route('dprs.edit', $dpr) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                     @endif
 
                                     @if($dpr->status !== 'Approved')
@@ -330,10 +324,7 @@
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
-                                                    onclick="return confirm('Delete this DPR?')"
-                                                    class="rounded px-3 py-1.5 text-xs font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
-                                                Delete
-                                            </button>
+                                                    onclick="return confirm('Delete this DPR?')" class="action-icon action-icon-danger" title="Delete" aria-label="Delete"><x-action-icon name="delete" /></button>
                                         </form>
                                     @endif
                                 </div>

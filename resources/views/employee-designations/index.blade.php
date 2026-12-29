@@ -176,17 +176,11 @@
 
                                 <div class="inline-flex items-center gap-1">
 
-                                    <a href="{{ route('employee-designations.show', $designation->id) }}"
-                                       class="rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100">
-                                        View
-                                    </a>
+                                    <a href="{{ route('employee-designations.show', $designation->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if(auth()->user()?->hasPermission('employee_designations.manage'))
 
-                                        <a href="{{ route('employee-designations.edit', $designation->id) }}"
-                                           class="rounded-md px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50">
-                                            Edit
-                                        </a>
+                                        <a href="{{ route('employee-designations.edit', $designation->id) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
                                         @if($designation->is_active)
                                             <form method="POST"

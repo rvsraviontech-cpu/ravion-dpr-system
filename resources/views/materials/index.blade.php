@@ -226,12 +226,7 @@ Clear
 
                         <td class="p-3 text-center">
 
-<a href="{{ route('materials.edit',$material) }}"
-class="px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-
-Edit
-
-</a>
+<a href="{{ route('materials.edit',$material) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
 <form
 method="POST"

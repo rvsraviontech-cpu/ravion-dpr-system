@@ -700,22 +700,22 @@
 
         <div class="overflow-x-auto">
 
-            <table class="table-sticky-actions min-w-[1180px] w-full text-sm">
+            <table class="table-sticky-actions w-full text-sm">
 
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
-                        <th class="px-3 py-3 text-center">#</th>
-                        <th class="px-3 py-3 text-left">Date</th>
-                        <th class="px-3 py-3 text-left">Project</th>
-                        <th class="px-3 py-3 text-left">Material</th>
-                        <th class="px-3 py-3 text-left">Specification</th>
-                        <th class="px-3 py-3 text-left">Brand</th>
-                        <th class="px-3 py-3 text-right">Qty</th>
-                        <th class="px-3 py-3 text-left">Unit</th>
-                        <th class="px-3 py-3 text-left">Vendor</th>
-                        <th class="px-3 py-3 text-left">Receipt Status</th>
-                        <th class="px-3 py-3 text-left">Accounts Status</th>
-                        <th class="px-3 py-3 text-center">Actions</th>
+                        <th class="px-2 py-3 text-center">#</th>
+                        <th class="px-2 py-3 text-left">Date</th>
+                        <th class="px-2 py-3 text-left">Project</th>
+                        <th class="px-2 py-3 text-left">Material</th>
+                        <th class="px-2 py-3 text-left">Specification</th>
+                        <th class="px-2 py-3 text-left">Brand</th>
+                        <th class="px-2 py-3 text-right">Qty</th>
+                        <th class="px-2 py-3 text-left">Unit</th>
+                        <th class="px-2 py-3 text-left">Vendor</th>
+                        <th class="px-2 py-3 text-left">Receipt Status</th>
+                        <th class="px-2 py-3 text-left">Accounts Status</th>
+                        <th class="px-2 py-3 text-center">Actions</th>
                     </tr>
                 </thead>
 
@@ -744,15 +744,15 @@
 
                         <tr class="align-top hover:bg-gray-50">
 
-                            <td class="px-3 py-3 text-center">
+                            <td class="px-2 py-3 text-center">
                                 {{ $materialReceiveds->firstItem() + $index }}
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-3">
+                            <td class="whitespace-nowrap px-2 py-3">
                                 {{ $materialReceived->received_date?->format('d M Y') ?? '-' }}
                             </td>
 
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 <div class="font-semibold text-gray-800">
                                     {{ $materialReceived->project?->project_name ?? '-' }}
                                 </div>
@@ -765,7 +765,7 @@
                             </td>
 
                             {{-- Material --}}
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
                                         @foreach($materialReceived->items as $item)
@@ -798,7 +798,7 @@
                             </td>
 
                             {{-- Specification --}}
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
                                         @foreach($materialReceived->items as $item)
@@ -813,7 +813,7 @@
                             </td>
 
                             {{-- Brand --}}
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
                                         @foreach($materialReceived->items as $item)
@@ -828,7 +828,7 @@
                             </td>
 
                             {{-- Quantity --}}
-                            <td class="px-3 py-3 text-right">
+                            <td class="px-2 py-3 text-right">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
                                         @foreach($materialReceived->items as $item)
@@ -843,7 +843,7 @@
                             </td>
 
                             {{-- Unit --}}
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
                                         @foreach($materialReceived->items as $item)
@@ -857,19 +857,19 @@
                                 @endif
                             </td>
 
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 {{ $materialReceived->vendor?->vendor_name
                                     ?? $materialReceived->vendor_name
                                     ?? '-' }}
                             </td>
 
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $receiptStatusClasses }}">
                                     {{ $materialReceived->status }}
                                 </span>
                             </td>
 
-                            <td class="px-3 py-3">
+                            <td class="px-2 py-3">
                                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $accountsStatusClasses }}">
                                     {{ $accountsStatus }}
                                 </span>
@@ -886,22 +886,16 @@
                                 @endif
                             </td>
 
-                            <td class="px-3 py-3">
-                                <div class="flex flex-col gap-2">
+                            <td class="px-2 py-3">
+                                <div class="flex flex-wrap items-center gap-1.5">
 
-                                    <a href="{{ route('material-received.show', $materialReceived) }}"
-                                       class="rounded px-3 py-1.5 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                        View
-                                    </a>
+                                    <a href="{{ route('material-received.show', $materialReceived) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
 
                                     @if(
                                         $materialReceived->status === 'Draft'
                                         && $canEdit
                                     )
-                                        <a href="{{ route('material-received.edit', $materialReceived) }}"
-                                           class="rounded px-3 py-1.5 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                            Edit
-                                        </a>
+                                        <a href="{{ route('material-received.edit', $materialReceived) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
                                     @endif
 
                                     @if(

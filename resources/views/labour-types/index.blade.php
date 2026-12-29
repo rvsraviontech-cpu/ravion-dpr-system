@@ -221,12 +221,7 @@ Actions
 <td class="text-center">
 
 <a
-href="{{ route('labour-types.edit',$type) }}"
-class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-
-Edit
-
-</a>
+href="{{ route('labour-types.edit',$type) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
 
 <form method="POST"
       action="{{ route('labour-types.toggle',$type) }}"
