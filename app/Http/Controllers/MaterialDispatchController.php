@@ -761,7 +761,7 @@ class MaterialDispatchController extends Controller
 
         $prefix = "MD-{$year}-";
 
-        $last = MaterialDispatch::query()
+        $last = MaterialDispatch::acrossProjects()
             ->where('dispatch_number', 'like', "{$prefix}%")
             ->orderByDesc('id')
             ->value('dispatch_number');

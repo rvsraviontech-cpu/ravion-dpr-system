@@ -223,7 +223,7 @@ class RfqAwardController extends Controller
     {
         // Serialize numbering through the same PO table lock as normal creation.
         $prefix = 'PO-'.now()->format('Y').'-';
-        $last = PurchaseOrder::query()->where('po_number', 'like', $prefix.'%')
+        $last = PurchaseOrder::acrossProjects()->where('po_number', 'like', $prefix.'%')
             ->lockForUpdate()->orderByDesc('po_number')->value('po_number');
         $next = $last && preg_match('/(\d+)$/', $last, $m) ? (int)$m[1] + 1 : 1;
         return $prefix.str_pad((string)$next, 4, '0', STR_PAD_LEFT);

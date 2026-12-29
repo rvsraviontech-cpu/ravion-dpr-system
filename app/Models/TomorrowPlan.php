@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LimitedToOwnProjects;
 use Illuminate\Database\Eloquent\Model;
 
 class TomorrowPlan extends Model
 {
+    use LimitedToOwnProjects;
+
     protected $fillable = [
         'dpr_id',
         'project_id',

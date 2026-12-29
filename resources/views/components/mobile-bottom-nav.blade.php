@@ -77,6 +77,7 @@
                 {{ request()->routeIs('labour-attendances.*')
                     || request()->routeIs('labour-attendance-corrections.*')
                     || request()->routeIs('labour-attendance-register.*')
+                    || request()->routeIs('labour-reports.*')
                         ? 'text-[#0F2A52] font-semibold'
                         : 'text-gray-500' }}"
             >
@@ -108,6 +109,8 @@
                 {{ request()->routeIs('material-received.*')
                     || request()->routeIs('material-consumed.*')
                     || request()->routeIs('material-requirements.*')
+                    || request()->routeIs('incoming-materials.*')
+                    || request()->routeIs('purchase-orders.*')
                         ? 'text-[#0F2A52] font-semibold'
                         : 'text-gray-500' }}"
             >
@@ -320,6 +323,36 @@
                     </a>
                 @endif
 
+                @if(Route::has('labour-reports.index') && auth()->user()?->hasPermission('labour_reports.view'))
+                    <a
+                        href="{{ route('labour-reports.index') }}"
+                        class="
+                            flex
+                            items-center
+                            justify-between
+                            rounded-xl
+                            border
+                            border-gray-200
+                            px-4
+                            py-4
+                        "
+                    >
+                        <div>
+                            <div class="font-semibold text-gray-900">
+                                Labour Reporting
+                            </div>
+
+                            <div class="text-xs text-gray-500 mt-1">
+                                Record labour count by work
+                            </div>
+                        </div>
+
+                        <span class="text-gray-400">
+                            ›
+                        </span>
+                    </a>
+                @endif
+
             </div>
 
         </div>
@@ -508,6 +541,36 @@
 
                             <div class="text-xs text-gray-500 mt-1">
                                 Submit upcoming site requirements
+                            </div>
+                        </div>
+
+                        <span class="text-gray-400">
+                            ›
+                        </span>
+                    </a>
+                @endif
+
+                @if(Route::has('purchase-orders.index') && auth()->user()?->hasPermission('purchase_orders.view'))
+                    <a
+                        href="{{ route('purchase-orders.index') }}"
+                        class="
+                            flex
+                            items-center
+                            justify-between
+                            rounded-xl
+                            border
+                            border-gray-200
+                            px-4
+                            py-4
+                        "
+                    >
+                        <div>
+                            <div class="font-semibold text-gray-900">
+                                Purchase Orders
+                            </div>
+
+                            <div class="text-xs text-gray-500 mt-1">
+                                View and create orders
                             </div>
                         </div>
 

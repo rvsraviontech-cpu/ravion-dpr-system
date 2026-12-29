@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LimitedToOwnProjects;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialRequirement extends Model
 {
+    use LimitedToOwnProjects;
+
     protected $fillable = [
         'dpr_id',
 

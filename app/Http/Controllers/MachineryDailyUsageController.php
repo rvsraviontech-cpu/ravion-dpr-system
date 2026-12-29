@@ -103,6 +103,7 @@ class MachineryDailyUsageController extends Controller
         ->withQueryString();
 
     $projects = Project::query()
+            ->selectable()
         ->select([
             'id',
             'project_code',
@@ -153,6 +154,7 @@ class MachineryDailyUsageController extends Controller
     public function create(Request $request): View
     {
         $projects = Project::query()
+            ->selectable()
             ->select([
                 'id',
                 'project_code',
@@ -295,6 +297,7 @@ class MachineryDailyUsageController extends Controller
         }
 
         $projects = Project::query()
+            ->selectable()
             ->select([
                 'id',
                 'project_code',

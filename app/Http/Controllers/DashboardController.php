@@ -9,6 +9,9 @@ class DashboardController extends Controller
 {
     public function admin()
     {
+        // Shows every project, so it is not for site engineers.
+        abort_if(\App\Support\ProjectAccess::isLimitedToAssignedProjects(), 403);
+
         $today = today();
 
         $totalProjects = \App\Models\Project::count();

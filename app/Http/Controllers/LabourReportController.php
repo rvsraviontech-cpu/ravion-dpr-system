@@ -56,7 +56,7 @@ class LabourReportController extends Controller
 
     $labourReports = $query->latest()->paginate(20)->withQueryString();
 
-    $projects = Project::orderBy('project_name')->get();
+    $projects = Project::selectable()->orderBy('project_name')->get();
 
     $contractors = Contractor::orderBy('contractor_name')->get();
 

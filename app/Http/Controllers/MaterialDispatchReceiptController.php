@@ -48,6 +48,7 @@ class MaterialDispatchReceiptController extends Controller
         $dispatches = $query->paginate(25)->withQueryString();
 
         $projects = Project::query()
+            ->selectable()
             ->orderBy('project_name')
             ->get(['id', 'project_code', 'project_name']);
 
@@ -462,7 +463,7 @@ class MaterialDispatchReceiptController extends Controller
         $year = now()->format('Y');
         $prefix = "MDR-{$year}-";
 
-        $last = MaterialDispatchReceipt::query()
+        $last = MaterialDispatchReceipt::acrossProjects()
             ->where('receipt_number', 'like', "{$prefix}%")
             ->orderByDesc('id')
             ->value('receipt_number');

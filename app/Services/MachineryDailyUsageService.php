@@ -561,7 +561,7 @@ class MachineryDailyUsageService
      * occurred BEFORE this record — not against the equipment snapshot,
      * because that snapshot may already include this record or later records.
      */
-    $query = MachineryDailyUsage::query()
+    $query = MachineryDailyUsage::acrossProjects()
         ->where(
             'machinery_equipment_id',
             $equipment->id
@@ -650,7 +650,7 @@ protected function validateNextMeterContinuity(
         return;
     }
 
-    $nextUsage = MachineryDailyUsage::query()
+    $nextUsage = MachineryDailyUsage::acrossProjects()
         ->where(
             'machinery_equipment_id',
             $equipment->id
@@ -1067,7 +1067,7 @@ protected function validateNextMeterContinuity(
      * edit to the latest record may legitimately correct its
      * closing reading downward.
      */
-    $latestClosing = MachineryDailyUsage::query()
+    $latestClosing = MachineryDailyUsage::acrossProjects()
         ->where(
             'machinery_equipment_id',
             $equipment->id
