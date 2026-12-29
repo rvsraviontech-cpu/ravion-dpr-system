@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     PMO Exception Dashboard
 </h1>
 
@@ -69,7 +69,7 @@
                     </td>
 
                     <td class="p-4">
-                        {{ $dpr->dpr_date }}
+                        {{ formatDate($dpr->dpr_date) }}
                     </td>
 
                     <td class="p-4">

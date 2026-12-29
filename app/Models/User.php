@@ -47,6 +47,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /** @var array<string, int>|null Permission names of this user's role, loaded once. */
+    protected ?array $activePermissionNames = null;
+
     /**
      * Attribute casts.
      *
@@ -144,15 +147,19 @@ class User extends Authenticatable
      */
     public function hasPermission(string $permissionName): bool
     {
-        if (!$this->role) {
+        if (! $this->role) {
             return false;
         }
 
-        return $this->role
+        // One query per request: the menu alone checks about a hundred permissions.
+        $this->activePermissionNames ??= $this->role
             ->permissions()
-            ->where('name', $permissionName)
             ->where('is_active', true)
-            ->exists();
+            ->pluck('name')
+            ->flip()
+            ->all();
+
+        return isset($this->activePermissionNames[$permissionName]);
     }
 
     /**

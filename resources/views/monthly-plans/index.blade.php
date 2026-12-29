@@ -4,14 +4,14 @@
 
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">Monthly Plans</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Monthly Plans</h1>
         <p class="text-gray-500 mt-1">
             Manage monthly project targets, resources and progress status.
         </p>
     </div>
 
     <a href="{{ route('monthly-plans.create') }}"
-       class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow">
+       class="px-4 py-2 rounded shadow bg-brand text-white hover:bg-brand-hover">
         + Add Monthly Plan
     </a>
 </div>
@@ -74,12 +74,12 @@
 
         <div class="flex items-end gap-2">
             <button type="submit"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                    class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
                 Filter
             </button>
 
             <a href="{{ route('monthly-plans.index') }}"
-               class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">
+               class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Clear
             </a>
         </div>
@@ -90,7 +90,7 @@
 <div class="bg-white rounded shadow overflow-hidden">
     <div class="overflow-x-auto">
 
-        <table class="min-w-full text-sm">
+        <table class="table-sticky-actions min-w-full text-sm">
             <thead class="bg-gray-100 text-gray-700 uppercase text-xs">
                 <tr>
                     <th class="p-3 text-left">#</th>
@@ -157,12 +157,12 @@
                     <td class="p-3 whitespace-nowrap">
                         <div class="flex gap-2">
                             <a href="{{ route('monthly-plans.show', $plan) }}"
-                               class="bg-gray-700 hover:bg-gray-800 text-white px-3 py-1 rounded">
+                               class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 View
                             </a>
 
                             <a href="{{ route('monthly-plans.edit', $plan) }}"
-                               class="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded">
+                               class="px-3 py-1 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 Edit
                             </a>
                         </div>

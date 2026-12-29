@@ -16,7 +16,7 @@
     </div>
 
     <a href="{{ route('material-types.create') }}"
-       class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+       class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
         + Add Product
     </a>
 </div>
@@ -144,7 +144,7 @@
 
         <div class="flex flex-wrap items-end gap-2 xl:col-span-8">
             <button type="submit"
-                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 Filter / Search
             </button>
 
@@ -167,7 +167,7 @@
 {{-- Results --}}
 <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
     <div class="overflow-x-auto">
-        <table class="min-w-full text-sm">
+        <table class="table-sticky-actions min-w-full text-sm">
             <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                 <tr>
                     <th class="px-3 py-3 text-left">#</th>
@@ -265,7 +265,7 @@
                                 </a>
 
                                 <a href="{{ route('material-types.edit', $type) }}"
-                                   class="rounded bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600">
+                                   class="rounded px-2.5 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                     Edit
                                 </a>
 
@@ -276,7 +276,7 @@
                                     @method('DELETE')
                                     <button type="submit"
                                             onclick="return confirm('Change this Product status?')"
-                                            class="rounded px-2.5 py-1.5 text-xs font-semibold text-white {{ $type->is_active ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700' }}">
+                                            class="rounded px-2.5 py-1.5 text-xs font-semibold {{ $type->is_active ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                                         {{ $type->is_active ? 'Deactivate' : 'Activate' }}
                                     </button>
                                 </form>

@@ -17,7 +17,7 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
         <div>
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
+                <h1 class="text-2xl font-bold text-gray-900">
                     Site Photos #{{ $sitePhoto->id }}
                 </h1>
 
@@ -34,13 +34,13 @@
         <div class="flex flex-wrap gap-2">
             @if(is_null($sitePhoto->dpr_id))
                 <a href="{{ route('site-photos.edit', $sitePhoto) }}"
-                   class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                   class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Edit Entry
                 </a>
             @endif
 
             <a href="{{ route('site-photos.index') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-slate-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-700">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back to Site Photos
             </a>
         </div>

@@ -4,7 +4,7 @@
 <div class="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
     <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-semibold text-slate-900">Incoming Materials</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Incoming Materials</h1>
             <p class="mt-1 text-sm text-slate-500">
                 Head Office dispatches awaiting site receipt confirmation.
             </p>
@@ -60,7 +60,7 @@
 
             <div class="flex items-end gap-2 md:col-span-3">
                 <button type="submit"
-                        class="inline-flex flex-1 items-center justify-center rounded-lg bg-[#10212F] px-4 py-2.5 text-sm font-medium text-white hover:opacity-95">
+                        class="inline-flex flex-1 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
                 <a href="{{ route('incoming-materials.index') }}"
@@ -73,7 +73,7 @@
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <table class="table-sticky-actions min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50">
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <th class="px-4 py-3">#</th>
@@ -112,10 +112,10 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-slate-700">
-                                {{ optional($dispatch->dispatch_date)->format('d/m/Y') ?? $dispatch->dispatch_date }}
+                                {{ optional($dispatch->dispatch_date)->format('d M Y') ?? $dispatch->dispatch_date }}
                             </td>
                             <td class="px-4 py-3 text-slate-700">
-                                {{ optional($dispatch->expected_delivery_date)->format('d/m/Y') ?? ($dispatch->expected_delivery_date ?: '—') }}
+                                {{ optional($dispatch->expected_delivery_date)->format('d M Y') ?? ($dispatch->expected_delivery_date ?: '—') }}
                             </td>
                             <td class="px-4 py-3 text-right font-medium text-slate-700">
                                 {{ $dispatch->items->count() }}
@@ -127,7 +127,7 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <a href="{{ route('incoming-materials.receive', $dispatch) }}"
-                                   class="inline-flex items-center justify-center rounded-lg bg-[#10212F] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95">
+                                   class="inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                     Receive Materials
                                 </a>
                             </td>

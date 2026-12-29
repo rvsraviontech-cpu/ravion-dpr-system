@@ -3,7 +3,7 @@
 @section('content')
 <div class="mx-auto max-w-4xl px-4 py-6">
     <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h1 class="text-xl font-semibold text-gray-900">
+        <h1 class="text-2xl font-bold text-gray-900">
             Product Selector Test
         </h1>
 

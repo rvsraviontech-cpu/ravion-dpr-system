@@ -12,7 +12,7 @@
     <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
         <div>
-            <h1 class="text-3xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Add Material Grade / Rating
             </h1>
 
@@ -22,7 +22,7 @@
         </div>
 
         <a href="{{ route('material-grades.index') }}"
-           class="inline-flex items-center justify-center rounded-lg bg-gray-600 px-5 py-2.5 font-semibold text-white hover:bg-gray-700">
+           class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Back
         </a>
 
@@ -160,12 +160,12 @@
         <div class="mt-6 flex flex-wrap gap-3">
 
             <button type="submit"
-                    class="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">
+                    class="rounded-lg px-6 py-3 font-semibold bg-brand text-white hover:bg-brand-hover">
                 Save Grade / Rating
             </button>
 
             <a href="{{ route('material-grades.index') }}"
-               class="rounded-lg bg-gray-500 px-6 py-3 font-semibold text-white hover:bg-gray-600">
+               class="rounded-lg px-6 py-3 font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
 

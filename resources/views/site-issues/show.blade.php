@@ -26,7 +26,7 @@
 
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Site Issue Details
             </h1>
 
@@ -37,12 +37,12 @@
 
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <a href="{{ route('site-issues.index') }}"
-               class="rounded-lg bg-gray-600 px-5 py-3 text-center font-semibold text-white hover:bg-gray-700 sm:py-2.5">
+               class="rounded-lg px-5 py-3 text-center font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back
             </a>
 
             <a href="{{ route('site-issues.edit', $siteIssue) }}"
-               class="rounded-lg bg-amber-500 px-5 py-3 text-center font-semibold text-white hover:bg-amber-600 sm:py-2.5">
+               class="rounded-lg px-5 py-3 text-center font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Edit Issue
             </a>
         </div>
@@ -109,7 +109,7 @@
                 </div>
 
                 <div class="mt-1 font-semibold text-gray-800">
-                    {{ $siteIssue->issue_date?->format('d/m/Y') ?? '-' }}
+                    {{ $siteIssue->issue_date?->format('d M Y') ?? '-' }}
                 </div>
             </div>
 
@@ -262,7 +262,7 @@
                     </div>
 
                     <div class="mt-1 font-medium text-gray-800">
-                        {{ $siteIssue->target_closure_date?->format('d/m/Y') ?? '-' }}
+                        {{ $siteIssue->target_closure_date?->format('d M Y') ?? '-' }}
                     </div>
                 </div>
 
@@ -272,7 +272,7 @@
                     </div>
 
                     <div class="mt-1 font-medium text-gray-800">
-                        {{ $siteIssue->actual_closure_date?->format('d/m/Y') ?? '-' }}
+                        {{ $siteIssue->actual_closure_date?->format('d M Y') ?? '-' }}
                     </div>
                 </div>
 
@@ -467,7 +467,7 @@
                 </div>
 
                 <div class="mt-1 text-sm text-gray-800">
-                    {{ $siteIssue->created_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $siteIssue->created_at?->format('d M Y, h:i A') ?? '-' }}
                 </div>
             </div>
 
@@ -477,7 +477,7 @@
                 </div>
 
                 <div class="mt-1 text-sm text-gray-800">
-                    {{ $siteIssue->updated_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $siteIssue->updated_at?->format('d M Y, h:i A') ?? '-' }}
                 </div>
             </div>
 
@@ -497,12 +497,12 @@
     <div class="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
 
         <a href="{{ route('site-issues.edit', $siteIssue) }}"
-           class="rounded-xl bg-amber-500 px-6 py-3 text-center font-semibold text-white hover:bg-amber-600">
+           class="rounded-xl px-6 py-3 text-center font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Edit Issue
         </a>
 
         <a href="{{ route('site-issues.index') }}"
-           class="rounded-xl bg-gray-600 px-6 py-3 text-center font-semibold text-white hover:bg-gray-700">
+           class="rounded-xl px-6 py-3 text-center font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Back to Register
         </a>
 

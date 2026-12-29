@@ -3,7 +3,7 @@
     'hover' => true,
 ])
 
-<div class="rounded-xl border border-gray-200 bg-white shadow-sm">
+<div class="max-lg:overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
     <table {{ $attributes->merge([
         'class' => 'min-w-full divide-y divide-gray-200 text-sm'
     ]) }}>

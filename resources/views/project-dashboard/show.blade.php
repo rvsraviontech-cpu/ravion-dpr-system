@@ -2,13 +2,13 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
     {{ $project->project_name }} Dashboard
 </h1>
 <div class="mb-6">
     <a
         href="{{ route('activity-progress.index', $project) }}"
-        class="bg-blue-600 text-white px-4 py-2 rounded"
+        class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
     >
         View Activity Progress
     </a>
@@ -134,7 +134,7 @@
                 @forelse($dprs as $dpr)
 
                     <tr class="border-t">
-                        <td class="p-3">{{ $dpr->dpr_date }}</td>
+                        <td class="p-3">{{ formatDate($dpr->dpr_date) }}</td>
                         <td class="p-3">{{ $dpr->weather }}</td>
                         <td class="p-3">{{ $dpr->status }}</td>
                     </tr>
@@ -178,7 +178,7 @@
                 @forelse($labourReports as $report)
 
                     <tr class="border-t">
-                        <td class="p-3">{{ $report->entry_date }}</td>
+                        <td class="p-3">{{ formatDate($report->entry_date) }}</td>
                         <td class="p-3">
                             {{ optional($report->contractor)->contractor_name }}
                         </td>

@@ -7,7 +7,7 @@
 
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-xl font-semibold text-gray-900">Create Purchase Order</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Create Purchase Order</h1>
             <p class="mt-1 text-sm text-gray-500">
                 Build a Draft PO from approved Material Requirements.
             </p>
@@ -128,7 +128,7 @@
                            placeholder="Search Product / Specification..."
                            class="min-w-0 flex-1 rounded-lg border-gray-300 text-sm xl:w-72 focus:border-slate-500 focus:ring-slate-500">
                     <button type="button" @click="loadRequirements"
-                            class="rounded-lg bg-[#10212F] px-4 py-2 text-sm font-medium text-white">
+                            class="rounded-lg px-4 py-2 text-sm font-medium bg-brand text-white hover:bg-brand-hover">
                         Search
                     </button>
                 </div>
@@ -199,14 +199,14 @@
                                     </button>
                                     <button type="button" @click="addAllPending(group)"
                                             :disabled="isGroupFullyAdded(group)"
-                                            class="rounded-md bg-[#10212F] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40">
+                                            class="rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-40 bg-brand text-white hover:bg-brand-hover">
                                         + Add All Pending
                                     </button>
                                 </div>
                             </div>
 
                             <div x-show="group.open" x-collapse class="overflow-x-auto">
-                                <table class="min-w-[950px] w-full text-sm">
+                                <table class="table-sticky-actions min-w-[950px] w-full text-sm">
                                     <thead class="bg-white text-xs uppercase tracking-wide text-gray-500">
                                         <tr>
                                             <th class="px-3 py-2 text-left">Product</th>
@@ -383,7 +383,7 @@
             <a href="{{ route('purchase-orders.index') }}"
                class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700">Cancel</a>
             <button type="submit" :disabled="items.length === 0 || submitting"
-                    class="rounded-lg bg-[#10212F] px-5 py-2 text-sm font-medium text-white disabled:opacity-40">
+                    class="rounded-lg px-5 py-2 text-sm font-medium disabled:opacity-40 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 <span x-text="submitting ? 'Saving...' : 'Save Draft Purchase Order'"></span>
             </button>
         </div>

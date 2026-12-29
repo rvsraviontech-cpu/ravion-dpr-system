@@ -4,7 +4,7 @@
 
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">Plan vs Actual Report</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Plan vs Actual Report</h1>
         <p class="text-gray-500 mt-1">
             Compare approved tomorrow plans against actual DPR work completed.
         </p>
@@ -47,12 +47,12 @@
 
         <div class="flex items-end gap-2">
             <button type="submit"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                    class="px-4 py-2 rounded bg-brand text-white hover:bg-brand-hover">
                 Filter
             </button>
 
             <a href="{{ route('plan-vs-actual.index') }}"
-               class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">
+               class="px-4 py-2 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Clear
             </a>
         </div>
@@ -134,7 +134,7 @@
                     </td>
 
                     <td class="p-3 whitespace-nowrap">
-                        {{ $plan->planned_date ?? '-' }}
+                        {{ formatDate($plan->planned_date) }}
                     </td>
 
                     <td class="p-3 whitespace-nowrap">
@@ -146,7 +146,7 @@
                         /
                         {{ $plan->floor?->name ?? '-' }}
                         /
-                        {{ $plan->unit?->name ?? '-' }}
+                        {{ $plan->projectUnit?->name ?? '-' }}
                         /
                         {{ $plan->room?->name ?? '-' }}
                     </td>

@@ -69,7 +69,7 @@
                 @if(in_array($decision->status, explode('|', $config[0]), true) && auth()->user()?->hasPermission('client_control.decisions.'.$config[1]))
                     <form method="POST" action="{{ route('client-control.admin.decisions.transition', [$decision->id, $action]) }}" onsubmit="return confirm('Confirm {{ $action }}?')">
                         @csrf
-                        <button type="submit" class="rounded-xl bg-[#0F2A52] text-white px-4 py-2 capitalize">{{ $action }}</button>
+                        <button type="submit" class="rounded-xl px-4 py-2 capitalize border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">{{ $action }}</button>
                     </form>
                 @endif
             @endforeach
@@ -90,7 +90,7 @@
                         <label for="reply-{{ $c->id }}" class="font-semibold text-sm">PMO/Admin reply</label>
                         <textarea id="reply-{{ $c->id }}" name="reply" required maxlength="10000" rows="4" class="w-full rounded-xl border p-3">{{ old('reply') }}</textarea>
                         @error('reply')<p class="text-red-700 text-sm">{{ $message }}</p>@enderror
-                        <button type="submit" class="rounded-xl bg-teal-700 text-white px-4 py-2" onclick="return confirm('Send this clarification reply?')">Send clarification reply</button>
+                        <button type="submit" class="rounded-xl px-4 py-2 bg-brand text-white hover:bg-brand-hover" onclick="return confirm('Send this clarification reply?')">Send clarification reply</button>
                     </form>
                 @else
                     <p class="text-amber-700">Awaiting PMO/Admin reply.</p>
@@ -111,7 +111,7 @@
                 @if(in_array($r->response, ['Approve', 'Reject'], true) && !$r->acknowledged_at && $decision->status === 'Responded' && auth()->user()?->hasPermission('client_control.decisions.acknowledge'))
                     <form class="mt-2" method="POST" action="{{ route('client-control.admin.decisions.acknowledge', [$decision->id, $r->id]) }}">
                         @csrf
-                        <button type="submit" class="bg-teal-700 text-white px-4 py-2 rounded-xl">Acknowledge</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white hover:bg-brand-hover">Acknowledge</button>
                     </form>
                 @endif
             </div>

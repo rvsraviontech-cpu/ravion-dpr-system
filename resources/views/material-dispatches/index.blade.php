@@ -11,7 +11,7 @@
         </div>
 
         <a href="{{ route('material-dispatches.create') }}"
-           class="inline-flex items-center justify-center rounded-lg bg-[#10212F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800">
+           class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
             + New Dispatch
         </a>
     </div>
@@ -64,7 +64,7 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
@@ -78,7 +78,7 @@
 
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[1050px] text-sm">
+            <table class="table-sticky-actions w-full min-w-[1050px] text-sm">
                 <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
                         <th class="w-14 px-4 py-3 text-center">#</th>
@@ -126,7 +126,7 @@
                             </td>
 
                             <td class="px-4 py-3 text-gray-700">
-                                {{ $dispatch->dispatch_date?->format('d/m/Y') }}
+                                {{ $dispatch->dispatch_date?->format('d M Y') }}
                             </td>
 
                             <td class="px-4 py-3">

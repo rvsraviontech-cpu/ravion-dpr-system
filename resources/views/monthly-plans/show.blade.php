@@ -4,12 +4,12 @@
 
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">Monthly Plan Details</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Monthly Plan Details</h1>
         <p class="text-gray-500 mt-1">View monthly planning target, resources and risks.</p>
     </div>
 
     <a href="{{ route('monthly-plans.index') }}"
-       class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded shadow">
+       class="px-4 py-2 rounded shadow border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
         Back
     </a>
 </div>
@@ -22,8 +22,8 @@
         <div><strong>Month:</strong><br>{{ DateTime::createFromFormat('!m', $monthlyPlan->plan_month)->format('F') }} {{ $monthlyPlan->plan_year }}</div>
         <div><strong>Status:</strong><br>{{ $monthlyPlan->status }}</div>
 
-        <div><strong>Start Date:</strong><br>{{ $monthlyPlan->month_start_date ?? '-' }}</div>
-        <div><strong>End Date:</strong><br>{{ $monthlyPlan->month_end_date ?? '-' }}</div>
+        <div><strong>Start Date:</strong><br>{{ formatDate($monthlyPlan->month_start_date) }}</div>
+        <div><strong>End Date:</strong><br>{{ formatDate($monthlyPlan->month_end_date) }}</div>
         <div><strong>Engineer:</strong><br>{{ $monthlyPlan->user?->name ?? '-' }}</div>
 
         <div><strong>Activity:</strong><br>{{ $monthlyPlan->activity?->activity_name ?? '-' }}</div>

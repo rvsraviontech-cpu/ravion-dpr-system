@@ -13,14 +13,14 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Site Photos</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Site Photos</h1>
             <p class="mt-2 text-sm text-slate-600">
                 Daily site photo register. Open an entry to view photographs and complete details.
             </p>
         </div>
 
         <a href="{{ route('site-photos.create') }}"
-           class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+           class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
             + Add Site Photos
         </a>
     </div>
@@ -116,7 +116,7 @@
 
             <div class="mt-4 flex flex-wrap gap-2">
                 <button type="submit"
-                        class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                        class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Apply Filters
                 </button>
 
@@ -224,7 +224,7 @@
                     {{ $filtersActive ? 'No entries match the selected filters.' : 'Start recording daily visual evidence from the site.' }}
                 </p>
                 <a href="{{ route('site-photos.create') }}"
-                   class="mt-5 inline-flex rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                   class="mt-5 inline-flex rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     + Add Site Photos
                 </a>
             </div>
@@ -233,7 +233,7 @@
 
     {{-- Compact desktop register: intentionally no horizontal scrolling --}}
     <section class="hidden lg:block overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table class="w-full table-fixed divide-y divide-slate-200">
+        <table class="table-sticky-actions w-full table-fixed divide-y divide-slate-200">
             <colgroup>
                 <col class="w-[10%]">
                 <col class="w-[14%]">
@@ -349,7 +349,7 @@
                                 {{ $filtersActive ? 'No entries match the selected filters.' : 'Start recording daily visual evidence from the site.' }}
                             </p>
                             <a href="{{ route('site-photos.create') }}"
-                               class="mt-5 inline-flex rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                               class="mt-5 inline-flex rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                                 + Add Site Photos
                             </a>
                         </td>

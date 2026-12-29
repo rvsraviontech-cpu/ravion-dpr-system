@@ -21,7 +21,7 @@
             </a>
 
             <a href="{{ route('machinery-equipment-allocations.create') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 + New Movement
             </a>
         </div>
@@ -142,7 +142,7 @@
 
             <div class="flex items-end gap-2 xl:col-span-4">
                 <button type="submit"
-                        class="rounded-lg bg-gray-900 px-5 py-2 text-sm font-semibold text-white hover:bg-gray-800">
+                        class="rounded-lg px-5 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Apply Filters
                 </button>
 
@@ -157,7 +157,7 @@
     {{-- Desktop Table --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="px-4 py-3 text-left font-semibold text-gray-700">

@@ -8,7 +8,7 @@
     {{-- Page Header --}}
     <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-xl font-semibold tracking-tight text-gray-900">
+            <h1 class="tracking-tight text-2xl font-bold text-gray-900">
                 Material Catalogue Mapping
             </h1>
 
@@ -202,7 +202,7 @@
             <div class="flex items-end gap-2 lg:col-span-2">
                 <button
                     type="submit"
-                    class="inline-flex h-[38px] flex-1 items-center justify-center rounded-md bg-[#10212F] px-4 text-sm font-medium text-white hover:bg-[#1b3447]"
+                    class="inline-flex h-[38px] flex-1 items-center justify-center rounded-md px-4 text-sm font-medium bg-brand text-white hover:bg-brand-hover"
                 >
                     Filter
                 </button>
@@ -220,7 +220,7 @@
     {{-- Catalogue Table --}}
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
         <div class="overflow-x-auto">
-            <table class="min-w-[1200px] w-full border-collapse text-left">
+            <table class="table-sticky-actions min-w-[1200px] w-full border-collapse text-left">
                 <thead class="bg-gray-50">
                     <tr class="border-b border-gray-200">
                         <th class="w-14 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -336,7 +336,7 @@
                                     <button
                                         type="button"
                                         @click="openMapping({{ $item->id }})"
-                                        class="rounded-md bg-[#10212F] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1b3447]"
+                                        class="rounded-md px-3 py-1.5 text-xs font-medium bg-brand text-white hover:bg-brand-hover"
                                     >
                                         Map / Create
                                     </button>
@@ -619,7 +619,7 @@
                                 <button
                                     type="submit"
                                     :disabled="!selectedMaterial"
-                                    class="rounded-md bg-[#10212F] px-4 py-2 text-sm font-medium text-white hover:bg-[#1b3447] disabled:cursor-not-allowed disabled:opacity-40"
+                                    class="rounded-md px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 bg-brand text-white hover:bg-brand-hover"
                                 >
                                     Map Material
                                 </button>
@@ -750,7 +750,7 @@
 
                                 <button
                                     type="submit"
-                                    class="rounded-md bg-[#10212F] px-4 py-2 text-sm font-medium text-white hover:bg-[#1b3447]"
+                                    class="rounded-md px-4 py-2 text-sm font-medium bg-brand text-white hover:bg-brand-hover"
                                 >
                                     Create & Map Material
                                 </button>

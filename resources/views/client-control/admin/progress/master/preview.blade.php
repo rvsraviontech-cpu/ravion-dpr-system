@@ -17,7 +17,7 @@
         </div>
         <p class="text-sm text-amber-800">Selected stage weights plus the current {{ number_format($assignedWeight, 2) }}% must not exceed 100%. New tasks start at 0%. Existing progress and published snapshots remain unchanged.</p>
         <label class="flex gap-2 items-start text-sm text-slate-700"><input type="checkbox" name="confirm_import" value="1" required class="rounded mt-1">I have checked the selected stages and understand they will be added to this project.</label>
-        <button class="bg-teal-700 text-white px-6 py-3 rounded-xl font-semibold">Import Selected Stages</button>
+        <button class="px-6 py-3 rounded-xl font-semibold bg-brand text-white hover:bg-brand-hover">Import Selected Stages</button>
     </form>
 </div>
 @endsection

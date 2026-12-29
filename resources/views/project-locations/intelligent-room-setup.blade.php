@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
 <div class="max-w-5xl mx-auto px-4 py-6 space-y-5">
- <div class="flex justify-between items-center"><div><p class="text-xs text-slate-500">Project Structure / Intelligent Room Setup</p><h1 class="text-2xl font-bold">{{ $projectRoom->name }}</h1><p class="text-sm text-slate-500">{{ $projectRoom->floor?->block?->name }} / {{ $projectRoom->floor?->name }} / {{ $projectRoom->unit?->name ?? 'Floor common space' }}</p></div><a href="{{ route('project-locations.rooms.designer',$projectRoom) }}" class="border rounded-lg px-4 py-2 text-sm">Advanced Room Designer →</a></div>
+ <div class="flex justify-between items-center"><div><p class="text-xs text-slate-500">Project Structure / Intelligent Room Setup</p><h1 class="text-2xl font-bold text-gray-900">{{ $projectRoom->name }}</h1><p class="text-sm text-slate-500">{{ $projectRoom->floor?->block?->name }} / {{ $projectRoom->floor?->name }} / {{ $projectRoom->unit?->name ?? 'Floor common space' }}</p></div><a href="{{ route('project-locations.rooms.designer',$projectRoom) }}" class="border rounded-lg px-4 py-2 text-sm">Advanced Room Designer →</a></div>
  @if($errors->any())<div class="bg-red-50 border border-red-200 text-red-800 p-3 rounded-lg">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
  <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">Existing geometry, walls and openings will not be overwritten. Select each proposed opening's actual wall on the next screen. Attached rooms are created only when explicitly enabled and named.</div>
  <form action="{{ route('project-locations.rooms.quick-setup.preview',$projectRoom) }}" method="POST" class="bg-white border rounded-xl p-5 space-y-5">@csrf
@@ -14,7 +14,7 @@
  @foreach(['washroom'=>'Attached Washroom','balcony'=>'Balcony','wardrobe'=>'Walk-in Wardrobe / Dressing'] as $key=>$label)
  <div class="border rounded-lg p-3 space-y-2"><label class="font-semibold text-sm"><input type="checkbox" name="attached[{{ $key }}][enabled]" value="1" @checked(old('attached.'.$key.'.enabled'))> Create {{ $label }}</label><div class="grid md:grid-cols-5 gap-2"><label class="text-xs">Room name<input name="attached[{{ $key }}][name]" value="{{ old('attached.'.$key.'.name',$projectRoom->name.' '.$label) }}" class="block w-full rounded-lg border-slate-300" maxlength="255"></label><label class="text-xs">Space Type<select name="attached[{{ $key }}][spatial_space_type_id]" class="block w-full rounded-lg border-slate-300"><option value="">Choose type</option>@foreach($spaceTypes as $spaceType)<option value="{{ $spaceType->id }}" @selected(old('attached.'.$key.'.spatial_space_type_id')==$spaceType->id)>{{ $spaceType->name }}</option>@endforeach</select></label>@foreach(['length'=>'Length','width'=>'Width','clear_height'=>'Height'] as $field=>$fieldLabel)<label class="text-xs">{{ $fieldLabel }}<input type="number" step="0.001" min="0.001" name="attached[{{ $key }}][{{ $field }}]" value="{{ old('attached.'.$key.'.'.$field) }}" class="block w-full rounded-lg border-slate-300"></label>@endforeach</div></div>
  @endforeach
- <button class="bg-blue-700 text-white rounded-lg px-6 py-3 font-semibold">Preview room and openings →</button>
+ <button class="rounded-lg px-6 py-3 font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Preview room and openings →</button>
  </form>
 </div>
 @endsection

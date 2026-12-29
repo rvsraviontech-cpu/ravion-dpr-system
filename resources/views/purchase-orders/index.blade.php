@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-[1600px]">
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-xl font-semibold text-gray-900">Purchase Orders</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Purchase Orders</h1>
             <p class="mt-1 text-sm text-gray-500">Procurement orders created from approved Material Requirements.</p>
         </div>
 
         <a href="{{ route('purchase-orders.create') }}"
-           class="inline-flex items-center justify-center rounded-lg bg-[#10212F] px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+           class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium bg-brand text-white hover:bg-brand-hover">
             + Create Purchase Order
         </a>
     </div>
@@ -37,7 +37,7 @@
             </select>
 
             <div class="flex gap-2">
-                <button class="rounded-lg bg-[#10212F] px-4 py-2 text-sm font-medium text-white">Filter</button>
+                <button class="rounded-lg px-4 py-2 text-sm font-medium bg-brand text-white hover:bg-brand-hover">Filter</button>
                 <a href="{{ route('purchase-orders.index') }}"
                    class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700">
                     Reset
@@ -52,8 +52,8 @@
             <h2 class="text-sm font-semibold text-gray-900">Pending Purchase Orders</h2>
             <span class="text-xs text-gray-500">{{ $pendingRequirements->count() }} MRs · {{ $pendingItemCount }} pending items</span>
         </div>
-        <div class="max-h-[220px] overflow-y-auto overscroll-contain">
-            <table class="w-full table-fixed text-xs sm:text-sm">
+        <div class="max-h-[220px] overflow-auto overscroll-contain">
+            <table class="table-sticky-actions w-full min-w-[820px] table-fixed text-xs sm:text-sm">
                 <thead class="sticky top-0 z-10 bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="w-[105px] px-3 py-2 text-left">MR</th>
@@ -78,7 +78,7 @@
                         <tr class="hover:bg-gray-50">
                             <td class="whitespace-nowrap px-3 py-2 font-semibold text-gray-900">MR-{{ str_pad((string) $mrId, 4, '0', STR_PAD_LEFT) }}</td>
                             <td class="truncate px-3 py-2 text-gray-700" title="{{ $mr?->project?->project_name ?? '-' }}">{{ $mr?->project?->project_name ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-2 py-2 text-gray-600">{{ $mr?->required_date ? \Illuminate\Support\Carbon::parse($mr->required_date)->format('d/m/Y') : '-' }}</td>
+                            <td class="whitespace-nowrap px-2 py-2 text-gray-600">{{ $mr?->required_date ? \Illuminate\Support\Carbon::parse($mr->required_date)->format('d M Y') : '-' }}</td>
                             <td class="max-w-0 px-3 py-2 text-gray-700">
                                 <div class="truncate" title="{{ $firstLabel }}{{ $remaining > 0 ? ' +'.$remaining.' more' : '' }}">
                                     {{ $firstLabel }}@if($remaining > 0) <span class="font-medium text-gray-500">+{{ $remaining }} more</span>@endif
@@ -87,7 +87,7 @@
                             <td class="px-2 py-2 text-center tabular-nums text-gray-700">{{ $mrItems->count() }}</td>
                             <td class="px-3 py-1.5 text-right">
                                 <a href="{{ route('purchase-orders.create', ['project_id' => $mr?->project_id, 'material_requirement_id' => $mrId]) }}"
-                                   class="inline-flex whitespace-nowrap rounded-md bg-[#10212F] px-2.5 py-1.5 text-xs font-medium text-white hover:opacity-90">Create PO →</a>
+                                   class="inline-flex whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium bg-brand text-white hover:bg-brand-hover">Create PO →</a>
                             </td>
                         </tr>
                     @empty
@@ -103,7 +103,7 @@
             <h2 class="text-sm font-semibold text-gray-900">Existing Purchase Orders</h2>
         </div>
         <div class="max-h-[470px] overflow-auto">
-            <table class="w-full table-fixed text-xs sm:text-sm">
+            <table class="table-sticky-actions w-full min-w-[820px] table-fixed text-xs sm:text-sm">
                 <thead class="sticky top-0 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="w-[115px] px-2 py-2 text-left">PO</th>
@@ -128,7 +128,7 @@
                         @endphp
                         <tr class="hover:bg-gray-50">
                             <td class="whitespace-nowrap px-2 py-2 font-semibold text-gray-900">{{ $po->po_number }}</td>
-                            <td class="whitespace-nowrap px-2 py-2 text-gray-700">{{ optional($po->po_date)->format('d/m/Y') }}</td>
+                            <td class="whitespace-nowrap px-2 py-2 text-gray-700">{{ optional($po->po_date)->format('d M Y') }}</td>
                             <td class="max-w-0 px-2 py-2 text-gray-700"><div class="truncate" title="{{ $po->project_name }}">{{ $po->project_name }}</div></td>
                             <td class="max-w-0 px-2 py-2 text-gray-700"><div class="truncate" title="{{ $po->vendor_name }}">{{ $po->vendor_name }}</div></td>
                             <td class="max-w-0 px-2 py-2 text-gray-700">

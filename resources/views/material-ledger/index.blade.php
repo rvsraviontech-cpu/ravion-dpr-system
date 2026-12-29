@@ -33,7 +33,7 @@
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
         <div>
-            <h1 class="text-3xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Material Ledger
             </h1>
 
@@ -44,7 +44,7 @@
 
         <button type="button"
                 onclick="window.print()"
-                class="print:hidden inline-flex items-center justify-center rounded-lg bg-slate-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                class="print:hidden inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Print
         </button>
 
@@ -190,12 +190,12 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ route('material-ledger.index') }}"
-                   class="rounded-lg bg-gray-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700">
+                   class="rounded-lg px-5 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>

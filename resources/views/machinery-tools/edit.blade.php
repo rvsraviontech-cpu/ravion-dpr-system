@@ -48,7 +48,7 @@
 
             <button
                 type="submit"
-                class="px-5 py-2.5 rounded-lg bg-[#0F2A52] text-white text-sm font-semibold hover:opacity-90"
+                class="px-5 py-2.5 rounded-lg text-sm font-semibold bg-brand text-white hover:bg-brand-hover"
             >
                 Update Equipment Type
             </button>

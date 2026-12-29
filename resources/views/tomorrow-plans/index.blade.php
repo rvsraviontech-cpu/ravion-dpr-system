@@ -10,14 +10,14 @@
 
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">Tomorrow Plans</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Tomorrow Plans</h1>
             <p class="mt-1 text-gray-500">
                 Manage tomorrow work plans, resources, dependencies and approvals.
             </p>
         </div>
 
         <a href="{{ route('tomorrow-plans.create') }}"
-           class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto sm:py-2.5">
+           class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
             + Add Tomorrow Plan
         </a>
     </div>
@@ -91,12 +91,12 @@
 
                     <div class="grid grid-cols-2 gap-2">
                         <button type="submit"
-                                class="rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+                                class="rounded-lg px-4 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                             Filter
                         </button>
 
                         <a href="{{ route('tomorrow-plans.index') }}"
-                           class="rounded-lg bg-gray-500 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-gray-600">
+                           class="rounded-lg px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Clear
                         </a>
                     </div>
@@ -144,12 +144,12 @@
 
                     <div class="flex items-end gap-2">
                         <button type="submit"
-                                class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                                class="rounded-lg px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                             Filter
                         </button>
 
                         <a href="{{ route('tomorrow-plans.index') }}"
-                           class="rounded-lg bg-gray-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-600">
+                           class="rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Clear
                         </a>
                     </div>
@@ -201,7 +201,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="text-xs font-medium text-blue-100">
-                                {{ $plan->planned_date ?? '-' }}
+                                {{ formatDate($plan->planned_date) }}
                             </div>
 
                             <h3 class="mt-1 truncate text-base font-bold">
@@ -262,13 +262,13 @@
 
                     <div class="mt-4 grid grid-cols-2 gap-2">
                         <a href="{{ route('tomorrow-plans.show', $plan) }}"
-                           class="rounded-xl bg-[#0F2A52] px-4 py-3 text-center text-sm font-semibold text-white">
+                           class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             View
                         </a>
 
                         @if($plan->status === 'Draft')
                             <a href="{{ route('tomorrow-plans.edit', $plan) }}"
-                               class="rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-semibold text-white">
+                               class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 Edit
                             </a>
                         @else
@@ -287,7 +287,7 @@
 
                             <button type="submit"
                                     onclick="return confirm('Submit this tomorrow plan for approval?')"
-                                    class="w-full rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white">
+                                    class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                                 Submit Plan
                             </button>
                         </form>
@@ -303,7 +303,7 @@
 
                             <button type="submit"
                                     onclick="return confirm('Approve this tomorrow plan?')"
-                                    class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">
+                                    class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                                 Approve Plan
                             </button>
                         </form>
@@ -316,7 +316,7 @@
                 <p class="mt-2 text-sm text-gray-500">Adjust the filters or create the first plan.</p>
 
                 <a href="{{ route('tomorrow-plans.create') }}"
-                   class="mt-4 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white">
+                   class="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     + Add Tomorrow Plan
                 </a>
             </div>
@@ -332,31 +332,40 @@
     {{-- Desktop Table --}}
     <div class="hidden overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:block">
         <div class="overflow-x-auto">
-            <table class="min-w-full text-sm">
+            <table class="table-sticky-actions min-w-full text-sm">
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
-                        <th class="p-3 text-left">#</th>
-                        <th class="p-3 text-left">Date</th>
-                        <th class="p-3 text-left">Project</th>
-                        <th class="p-3 text-left">Location</th>
-                        <th class="p-3 text-left">Activity</th>
-                        <th class="p-3 text-center">Qty</th>
-                        <th class="p-3 text-left">Unit</th>
-                        <th class="p-3 text-center">Labour</th>
-                        <th class="p-3 text-left">Priority</th>
-                        <th class="p-3 text-left">Status</th>
-                        <th class="p-3 text-left">Actions</th>
+                        <th class="px-2 py-3 text-left">#</th>
+                        <th class="px-2 py-3 text-left">Date</th>
+                        <th class="px-2 py-3 text-left">Project</th>
+                        <th class="px-2 py-3 text-left">Status</th>
+                        <th class="px-2 py-3 text-left">Location</th>
+                        <th class="px-2 py-3 text-left">Activity</th>
+                        <th class="px-2 py-3 text-center">Qty</th>
+                        <th class="px-2 py-3 text-left">Unit</th>
+                        <th class="px-2 py-3 text-center">Labour</th>
+                        <th class="px-2 py-3 text-left">Priority</th>
+                        <th class="px-2 py-3 text-left">Actions</th>
                     </tr>
                 </thead>
 
                 <tbody class="divide-y divide-gray-200">
                     @forelse($tomorrowPlans as $index => $plan)
                         <tr class="hover:bg-gray-50">
-                            <td class="p-3">{{ $tomorrowPlans->firstItem() + $index }}</td>
-                            <td class="whitespace-nowrap p-3">{{ $plan->planned_date ?? '-' }}</td>
-                            <td class="whitespace-nowrap p-3">{{ $plan->project?->project_name ?? '-' }}</td>
+                            <td class="px-2 py-3">{{ $tomorrowPlans->firstItem() + $index }}</td>
+                            <td class="whitespace-nowrap px-2 py-3">{{ formatDate($plan->planned_date) }}</td>
+                            <td class="whitespace-nowrap px-2 py-3">{{ $plan->project?->project_name ?? '-' }}</td>
 
-                            <td class="min-w-[220px] p-3">
+                            <td class="px-2 py-3">
+                                <span class="rounded px-2 py-1 text-xs
+                                    {{ $plan->status === 'Draft' ? 'bg-yellow-100 text-yellow-800' : '' }}
+                                    {{ $plan->status === 'Submitted' ? 'bg-orange-100 text-orange-800' : '' }}
+                                    {{ $plan->status === 'Approved' ? 'bg-green-100 text-green-800' : '' }}">
+                                    {{ $plan->status }}
+                                </span>
+                            </td>
+
+                            <td class="min-w-[160px] px-2 py-3">
                                 {{ collect([
                                     $plan->block?->name,
                                     $plan->floor?->name,
@@ -366,16 +375,16 @@
                                 ])->filter()->implode(' / ') ?: '-' }}
                             </td>
 
-                            <td class="min-w-[180px] p-3">{{ $plan->activity?->activity_name ?? '-' }}</td>
+                            <td class="min-w-[130px] px-2 py-3">{{ $plan->activity?->activity_name ?? '-' }}</td>
 
-                            <td class="p-3 text-center font-bold">
+                            <td class="px-2 py-3 text-center font-bold">
                                 {{ rtrim(rtrim(number_format((float) $plan->planned_quantity, 2, '.', ''), '0'), '.') }}
                             </td>
 
-                            <td class="p-3">{{ $plan->unit ?? '-' }}</td>
-                            <td class="p-3 text-center">{{ $plan->planned_labour ?? 0 }}</td>
+                            <td class="px-2 py-3">{{ $plan->unit ?? '-' }}</td>
+                            <td class="px-2 py-3 text-center">{{ $plan->planned_labour ?? 0 }}</td>
 
-                            <td class="p-3">
+                            <td class="px-2 py-3">
                                 <span class="rounded px-2 py-1 text-xs
                                     {{ $plan->priority === 'Normal' ? 'bg-blue-100 text-blue-800' : '' }}
                                     {{ $plan->priority === 'Urgent' ? 'bg-orange-100 text-orange-800' : '' }}
@@ -384,25 +393,16 @@
                                 </span>
                             </td>
 
-                            <td class="p-3">
-                                <span class="rounded px-2 py-1 text-xs
-                                    {{ $plan->status === 'Draft' ? 'bg-yellow-100 text-yellow-800' : '' }}
-                                    {{ $plan->status === 'Submitted' ? 'bg-orange-100 text-orange-800' : '' }}
-                                    {{ $plan->status === 'Approved' ? 'bg-green-100 text-green-800' : '' }}">
-                                    {{ $plan->status }}
-                                </span>
-                            </td>
-
-                            <td class="whitespace-nowrap p-3">
+                            <td class="whitespace-nowrap px-2 py-3">
                                 <div class="flex gap-2">
                                     <a href="{{ route('tomorrow-plans.show', $plan) }}"
-                                       class="rounded bg-gray-700 px-3 py-1 text-white hover:bg-gray-800">
+                                       class="rounded px-3 py-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                         View
                                     </a>
 
                                     @if($plan->status === 'Draft')
                                         <a href="{{ route('tomorrow-plans.edit', $plan) }}"
-                                           class="rounded bg-yellow-500 px-3 py-1 text-white hover:bg-yellow-600">
+                                           class="rounded px-3 py-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                             Edit
                                         </a>
 
@@ -411,7 +411,7 @@
                                             @method('PATCH')
 
                                             <button type="submit"
-                                                    class="rounded bg-green-600 px-3 py-1 text-white hover:bg-green-700">
+                                                    class="rounded px-3 py-1 bg-brand text-white hover:bg-brand-hover">
                                                 Submit
                                             </button>
                                         </form>
@@ -424,7 +424,7 @@
                                             @method('PATCH')
 
                                             <button type="submit"
-                                                    class="rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700">
+                                                    class="rounded px-3 py-1 bg-green-700 text-white hover:bg-green-800">
                                                 Approve
                                             </button>
                                         </form>

@@ -29,7 +29,7 @@
 
                 <div class="flex flex-wrap items-center gap-2">
 
-                    <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+                    <h1 class="tracking-tight text-2xl font-bold text-gray-900">
                         Edit Construction Work Package
                     </h1>
 

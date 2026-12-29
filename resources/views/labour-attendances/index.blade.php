@@ -100,19 +100,19 @@
 <x-rds.card :padding="false">
 
     <div class="w-full overflow-hidden">
-        <div class="max-h-[336px] overflow-y-auto overflow-x-auto">
+        <div class="overflow-x-auto">
 
-            <table class="w-full min-w-[900px] table-fixed border-collapse">
+            <table class="table-sticky-actions w-full min-w-[900px] table-fixed border-collapse">
 
                 <colgroup>
-                    <col style="width: 6%;">
-                    <col style="width: 28%;">
-                    <col style="width: 14%;">
-                    <col style="width: 9%;">
-                    <col style="width: 9%;">
-                    <col style="width: 9%;">
-                    <col style="width: 11%;">
-                    <col style="width: 14%;">
+                    <col style="width: 5%;">
+                    <col style="width: 25%;">
+                    <col style="width: 12%;">
+                    <col style="width: 8%;">
+                    <col style="width: 8%;">
+                    <col style="width: 8%;">
+                    <col style="width: 12%;">
+                    <col style="width: 22%;">
                 </colgroup>
 
                 <thead class="sticky top-0 z-10 bg-gray-50">

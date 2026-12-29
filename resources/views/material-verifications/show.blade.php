@@ -4,14 +4,14 @@
 
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-3xl font-bold text-gray-800">Verify Material Received</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Verify Material Received</h1>
         <p class="text-gray-500 mt-1">
             Review received material quantity, condition and verification status.
         </p>
     </div>
 
     <a href="{{ route('material-verifications.index') }}"
-       class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded shadow">
+       class="px-4 py-2 rounded shadow border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
         Back
     </a>
 </div>
@@ -29,7 +29,7 @@
         <div><strong>Material:</strong><br>{{ $materialReceived->material?->material_name ?? $materialReceived->material_name ?? '-' }}</div>
         <div><strong>Category:</strong><br>{{ $materialReceived->materialCategory?->category_name ?? '-' }}</div>
 
-        <div><strong>Received Date:</strong><br>{{ $materialReceived->received_date ?? '-' }}</div>
+        <div><strong>Received Date:</strong><br>{{ formatDate($materialReceived->received_date) }}</div>
         <div><strong>Received Qty:</strong><br>{{ number_format($materialReceived->quantity_received, 2) }} {{ $materialReceived->unit }}</div>
         <div><strong>Condition:</strong><br>{{ $materialReceived->material_condition ?? '-' }}</div>
 
@@ -109,7 +109,7 @@
         </div>
 
         <button type="submit"
-                class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded">
+                class="px-6 py-2 rounded bg-brand text-white hover:bg-brand-hover">
             Save Verification
         </button>
 

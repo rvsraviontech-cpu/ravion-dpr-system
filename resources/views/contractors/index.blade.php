@@ -179,7 +179,7 @@
                             </a>
 
                             <a href="{{ route('contractors.edit', $contractor) }}"
-                               class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                               class="rounded-lg px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 Edit
                             </a>
                         </div>

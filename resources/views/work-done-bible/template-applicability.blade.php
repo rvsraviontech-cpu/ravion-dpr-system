@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
 <div class="mx-auto max-w-7xl space-y-5">
-  <div><h1 class="text-2xl font-bold text-slate-900">Work Done Bible · Template Operations</h1>
+  <div><h1 class="text-2xl font-bold text-gray-900">Work Done Bible · Template Operations</h1>
     <p class="mt-1 text-sm text-slate-600">Admin / PMO only · Review Bible operations for each project type · Active Bible operations are enabled by default; disable only exceptions</p></div>
   @if(session('success'))<div class="rounded-lg border border-green-200 bg-green-50 p-3 text-green-800">{{ session('success') }}</div>@endif
   @if($errors->any())<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"><ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -15,7 +15,7 @@
       <label class="text-sm font-medium">Search operations<input name="search" value="{{ $search }}" placeholder="Operation, trade or element" class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></label>
       <label class="text-sm font-medium">Bible stage<select name="stage_id" class="mt-1 block w-full rounded-lg border-slate-300 text-sm"><option value="">All stages</option>@foreach($stages as $stage)<option value="{{ $stage }}" @selected($stageId === (int) $stage)>Stage {{ $stage }}</option>@endforeach</select></label>
       <label class="text-sm font-medium">Operation type<select name="record_type" class="mt-1 block w-full rounded-lg border-slate-300 text-sm"><option value="">All types</option>@foreach(['PHYSICAL','CONTROL','TEST'] as $type)<option value="{{ $type }}" @selected($recordType === $type)>{{ ucfirst(strtolower($type)) }}</option>@endforeach</select></label>
-      <button class="rounded-lg bg-slate-900 px-4 py-2.5 font-semibold text-white">Load operations</button>
+      <button class="rounded-lg px-4 py-2.5 font-semibold bg-brand text-white hover:bg-brand-hover">Load operations</button>
     </form>
   </div>
   @if($selected)
@@ -31,7 +31,7 @@
         <div class="grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 md:grid-cols-4 md:items-end">
           <label class="text-sm font-medium">Action<select name="decision" required class="mt-1 block w-full rounded-lg border-slate-300 text-sm"><option value="Disable">Disable selected</option><option value="Approve">Enable selected</option></select></label>
           <label class="text-sm font-medium md:col-span-2">Reason / verification note<input name="reason" required minlength="3" maxlength="1000" placeholder="Reason for enabling or disabling these operations" class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></label>
-          <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2.5 font-semibold text-white">Save selected & audit</button>
+          <button type="submit" class="rounded-lg px-4 py-2.5 font-semibold bg-brand text-white hover:bg-brand-hover">Save selected & audit</button>
         </div>
         <div class="mt-4 overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-100 text-slate-700"><tr>
           <th class="w-10 p-2"><input type="checkbox" aria-label="Select all operations on this page" onclick="document.querySelectorAll('.wd-template-row').forEach(e => e.checked = this.checked)"></th>

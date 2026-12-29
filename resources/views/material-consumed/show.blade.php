@@ -49,7 +49,7 @@
     <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-2xl font-bold text-gray-900 sm:text-[28px]">
+                <h1 class="sm:text-[28px] text-2xl font-bold text-gray-900">
                     Material Consumption #{{ $materialConsumed->id }}
                 </h1>
 
@@ -61,14 +61,14 @@
             <p class="mt-1 text-sm text-gray-500">
                 {{ $materialConsumed->project?->project_name ?? '-' }}
                 <span class="mx-1 text-gray-300">•</span>
-                {{ $materialConsumed->consumed_date?->format('d/m/Y') ?? '-' }}
+                {{ $materialConsumed->consumed_date?->format('d M Y') ?? '-' }}
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 print:hidden">
             @if($materialConsumed->status === 'Draft' && $canEdit)
                 <a href="{{ route('material-consumed.edit', $materialConsumed) }}"
-                   class="inline-flex items-center justify-center rounded-md bg-amber-500 px-3.5 py-2 text-sm font-semibold text-white hover:bg-amber-600">
+                   class="inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Edit
                 </a>
             @endif
@@ -80,7 +80,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Submit this material consumption entry for approval?')"
-                            class="inline-flex items-center justify-center rounded-md bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                            class="inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Submit
                     </button>
                 </form>
@@ -93,7 +93,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Approve this material consumption entry?')"
-                            class="inline-flex items-center justify-center rounded-md bg-green-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-green-700">
+                            class="inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                         Approve
                     </button>
                 </form>
@@ -101,12 +101,12 @@
 
             <button type="button"
                     onclick="window.print()"
-                    class="inline-flex items-center justify-center rounded-md bg-slate-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+                    class="inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Print
             </button>
 
             <a href="{{ route('material-consumed.index') }}"
-               class="inline-flex items-center justify-center rounded-md bg-gray-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+               class="inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back
             </a>
         </div>
@@ -150,7 +150,7 @@
                 <div>
                     <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Consumed Date</dt>
                     <dd class="mt-1 text-sm font-medium text-gray-800">
-                        {{ $materialConsumed->consumed_date?->format('d/m/Y') ?? '-' }}
+                        {{ $materialConsumed->consumed_date?->format('d M Y') ?? '-' }}
                     </dd>
                 </div>
 
@@ -470,14 +470,14 @@
             <div>
                 Created
                 <span class="ml-1 font-semibold text-gray-700">
-                    {{ $materialConsumed->created_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $materialConsumed->created_at?->format('d M Y, h:i A') ?? '-' }}
                 </span>
             </div>
 
             <div>
                 Last Updated
                 <span class="ml-1 font-semibold text-gray-700">
-                    {{ $materialConsumed->updated_at?->format('d/m/Y h:i A') ?? '-' }}
+                    {{ $materialConsumed->updated_at?->format('d M Y, h:i A') ?? '-' }}
                 </span>
             </div>
 

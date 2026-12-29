@@ -12,20 +12,13 @@
     $attendanceDetails = $dpr->labourAttendances
         ->flatMap(fn ($attendance) => $attendance->details ?? collect());
 
-    $presentCount = $attendanceDetails
-        ->filter(fn ($detail) => strtolower((string) ($detail->attendanceStatus?->code ?? $detail->attendanceStatus?->name ?? '')) === 'present')
+    $countStatus = fn (string $name) => $attendanceDetails
+        ->filter(fn ($detail) => strcasecmp((string) $detail->attendanceStatus?->name, $name) === 0)
         ->count();
 
-    $absentCount = $attendanceDetails
-        ->filter(fn ($detail) => strtolower((string) ($detail->attendanceStatus?->code ?? $detail->attendanceStatus?->name ?? '')) === 'absent')
-        ->count();
-
-    $halfDayCount = $attendanceDetails
-        ->filter(fn ($detail) => str_contains(
-            strtolower((string) ($detail->attendanceStatus?->code ?? $detail->attendanceStatus?->name ?? '')),
-            'half'
-        ))
-        ->count();
+    $presentCount = $countStatus('Present');
+    $absentCount = $countStatus('Absent');
+    $halfDayCount = $countStatus('Half Day');
 
     $uniqueLabourCount = $attendanceDetails
         ->pluck('labour_id')
@@ -58,7 +51,7 @@
 
         <div>
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+                <h1 class="text-2xl font-bold text-gray-900">
                     Daily Progress Report
                 </h1>
 
@@ -75,18 +68,18 @@
         <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
 
             <a href="{{ route('dprs.index') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-600 px-3 py-3 text-sm font-semibold text-white hover:bg-gray-700 sm:px-5 sm:py-2.5">
+               class="inline-flex items-center justify-center rounded-lg px-3 py-3 text-sm font-semibold sm:px-5 sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back
             </a>
 
             <button type="button"
                     onclick="window.print()"
-                    class="inline-flex items-center justify-center rounded-lg bg-slate-700 px-3 py-3 text-sm font-semibold text-white hover:bg-slate-800 sm:px-5 sm:py-2.5">
+                    class="inline-flex items-center justify-center rounded-lg px-3 py-3 text-sm font-semibold sm:px-5 sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Print
             </button>
 
             <a href="{{ route('dprs.pdf', $dpr->id) }}"
-               class="inline-flex items-center justify-center rounded-lg bg-green-600 px-3 py-3 text-center text-sm font-semibold text-white hover:bg-green-700 sm:px-5 sm:py-2.5">
+               class="inline-flex items-center justify-center rounded-lg px-3 py-3 text-center text-sm font-semibold sm:px-5 sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Download PDF
             </a>
 
@@ -143,7 +136,7 @@
                 </div>
 
                 <div class="mt-1 font-semibold text-gray-800">
-                    {{ $dpr->dpr_date?->format('d/m/Y') ?? '-' }}
+                    {{ $dpr->dpr_date?->format('d M Y') ?? '-' }}
                 </div>
             </div>
 
@@ -270,7 +263,7 @@
                             @foreach($attendance->details as $detail)
                                 <tr>
                                     <td class="px-4 py-3">
-                                        {{ $detail->labour?->name ?? '-' }}
+                                        {{ $detail->labour?->full_name ?? '-' }}
                                     </td>
 
                                     <td class="px-4 py-3">
@@ -629,7 +622,7 @@
                                     </td>
 
                                     <td class="px-4 py-3">
-                                        {{ $requirement->required_date?->format('d/m/Y') ?? '-' }}
+                                        {{ $requirement->required_date?->format('d M Y') ?? '-' }}
                                     </td>
 
                                     <td class="px-4 py-3">
@@ -646,7 +639,7 @@
                                     <td class="px-4 py-3">{{ $requirement->material?->material_name ?? 'Material' }}</td>
                                     <td class="px-4 py-3 text-right">{{ $formatQty($requirement->required_quantity) }}</td>
                                     <td class="px-4 py-3">{{ $requirement->unit ?? '-' }}</td>
-                                    <td class="px-4 py-3">{{ $requirement->required_date?->format('d/m/Y') ?? '-' }}</td>
+                                    <td class="px-4 py-3">{{ $requirement->required_date?->format('d M Y') ?? '-' }}</td>
                                     <td class="px-4 py-3">{{ $requirement->priority ?? '-' }}</td>
                                     <td class="px-4 py-3">{{ $requirement->status ?? '-' }}</td>
                                 </tr>
@@ -730,7 +723,7 @@
 
                     <div>
                         <div class="text-xs font-semibold uppercase text-gray-500">Target Closure</div>
-                        <div class="mt-1 text-sm text-gray-800">{{ $issue->target_closure_date?->format('d/m/Y') ?? '-' }}</div>
+                        <div class="mt-1 text-sm text-gray-800">{{ $issue->target_closure_date?->format('d M Y') ?? '-' }}</div>
                     </div>
 
                 </div>
@@ -1209,7 +1202,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Approve this DPR?')"
-                            class="mt-4 w-full rounded-lg bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700 sm:w-auto">
+                            class="mt-4 w-full rounded-lg px-6 py-3 font-semibold sm:w-auto bg-green-700 text-white hover:bg-green-800">
                         Approve DPR
                     </button>
 
@@ -1233,7 +1226,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Return this DPR for correction?')"
-                            class="mt-4 w-full rounded-lg bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700 sm:w-auto">
+                            class="mt-4 w-full rounded-lg px-6 py-3 font-semibold sm:w-auto border border-red-200 bg-white text-red-700 hover:bg-red-50">
                         Return for Correction
                     </button>
 

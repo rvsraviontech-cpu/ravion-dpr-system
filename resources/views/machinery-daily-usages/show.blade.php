@@ -110,7 +110,7 @@
 
             @if (auth()->user()?->hasPermission('machinery_daily_usages.create'))
     <a href="{{ route('machinery-daily-usages.create') }}"
-       class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
+       class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
         + New Daily Log
     </a>
 @endif
@@ -687,7 +687,7 @@
                         <button
                             type="submit"
                             onclick="return confirm('Verify this machinery usage record? Once verified, it will be locked from editing.')"
-                            class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
+                            class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                             Verify Usage
                         </button>
 

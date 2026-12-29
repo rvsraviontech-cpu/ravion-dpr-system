@@ -92,7 +92,7 @@
                    class="rounded-xl border-slate-300">
 
             <button type="submit"
-                    class="rounded-xl bg-teal-700 px-5 py-3 text-white font-semibold">
+                    class="rounded-xl px-5 py-3 font-semibold bg-brand text-white hover:bg-brand-hover">
                 Add Stage
             </button>
 
@@ -151,7 +151,7 @@
                                     <textarea name="description" maxlength="5000" rows="2" class="mt-1 w-full rounded-xl border-slate-300">{{ $stage->description }}</textarea>
                                 </label>
                                 <p class="text-xs text-amber-700">Changing weightage can recalculate current progress. Previously published snapshots remain unchanged.</p>
-                                <button type="submit" class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Save Stage Changes</button>
+                                <button type="submit" class="rounded-xl px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Save Stage Changes</button>
                             </form>
                         </details>
                         <details class="rounded-xl border border-red-200 bg-red-50/40 p-4">
@@ -199,7 +199,7 @@
                                 </select>
 
                                 <button type="submit"
-                                        class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white">
+                                        class="rounded-xl px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                                     Save
                                 </button>
                             </form>

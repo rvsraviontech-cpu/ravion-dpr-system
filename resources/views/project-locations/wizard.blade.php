@@ -350,7 +350,7 @@
             <div class="flex justify-end">
                 <button type="submit"
                         onclick="return confirm('Generate project structure now?')"
-                        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md text-sm font-semibold">
+                        class="px-6 py-2 rounded-md text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Generate Structure
                 </button>
             </div>

@@ -32,7 +32,7 @@
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Material Consumed
             </h1>
 
@@ -43,7 +43,7 @@
 
         @if($canCreate)
             <a href="{{ route('material-consumed.create') }}"
-               class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto sm:py-2.5">
+               class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                 + Add Material Consumed
             </a>
         @endif
@@ -205,12 +205,12 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto sm:py-2.5">
+                        class="w-full rounded-lg px-5 py-3 text-sm font-semibold sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ route('material-consumed.index') }}"
-                   class="w-full rounded-lg bg-gray-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
+                   class="w-full rounded-lg px-5 py-3 text-center text-sm font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -292,12 +292,12 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ route('material-consumed.index') }}"
-                   class="rounded-lg bg-gray-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700">
+                   class="rounded-lg px-5 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -440,13 +440,13 @@
 
                     <div class="mt-4 grid grid-cols-2 gap-2">
                         <a href="{{ route('material-consumed.show', $materialConsumed) }}"
-                           class="rounded-xl bg-[#0F2A52] px-4 py-3 text-center text-sm font-semibold text-white">
+                           class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             View
                         </a>
 
                         @if($materialConsumed->status === 'Draft' && $canEdit)
                             <a href="{{ route('material-consumed.edit', $materialConsumed) }}"
-                               class="rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-semibold text-white">
+                               class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 Edit
                             </a>
                         @else
@@ -465,7 +465,7 @@
 
                             <button type="submit"
                                     onclick="return confirm('Approve this material consumption entry?')"
-                                    class="w-full rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white">
+                                    class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                                 Approve Consumption
                             </button>
                         </form>
@@ -479,7 +479,7 @@
 
                 @if($canCreate)
                     <a href="{{ route('material-consumed.create') }}"
-                       class="mt-4 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white">
+                       class="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         + Add Material Consumed
                     </a>
                 @endif
@@ -510,8 +510,8 @@
             </div>
         </div>
 
-        <div class="max-h-[470px] overflow-auto overscroll-contain">
-            <table class="w-full min-w-[940px] table-fixed text-[13px] text-gray-700">
+        <div class="overflow-x-auto">
+            <table class="table-sticky-actions w-full min-w-[940px] table-fixed text-[13px] text-gray-700">
 
                 <colgroup>
                     <col class="w-[48px]">
@@ -601,7 +601,7 @@
                                 <td class="whitespace-nowrap px-3 py-2.5">
                                     @if($isFirstItem)
                                         <div class="font-medium text-gray-800">
-                                            {{ $materialConsumed->consumed_date?->format('d/m/Y') ?? '-' }}
+                                            {{ $materialConsumed->consumed_date?->format('d M Y') ?? '-' }}
                                         </div>
                                     @else
                                         <span class="text-gray-300">—</span>
@@ -659,13 +659,13 @@
                                     @if($isFirstItem)
                                         <div class="flex items-center justify-start gap-1.5">
                                             <a href="{{ route('material-consumed.show', $materialConsumed) }}"
-                                               class="inline-flex min-w-[46px] items-center justify-center rounded-md bg-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800">
+                                               class="inline-flex min-w-[46px] items-center justify-center rounded-md px-2.5 py-1.5 text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                                 View
                                             </a>
 
                                             @if($materialConsumed->status === 'Draft' && $canEdit)
                                                 <a href="{{ route('material-consumed.edit', $materialConsumed) }}"
-                                                   class="inline-flex min-w-[42px] items-center justify-center rounded-md bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-600">
+                                                   class="inline-flex min-w-[42px] items-center justify-center rounded-md px-2.5 py-1.5 text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                                     Edit
                                                 </a>
                                             @endif
@@ -678,7 +678,7 @@
 
                                                     <button type="submit"
                                                             onclick="return confirm('Approve this material consumption entry?')"
-                                                            class="inline-flex min-w-[58px] items-center justify-center rounded-md bg-green-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-green-700">
+                                                            class="inline-flex min-w-[58px] items-center justify-center rounded-md px-2.5 py-1.5 text-[11px] font-semibold bg-green-700 text-white hover:bg-green-800">
                                                         Approve
                                                     </button>
                                                 </form>

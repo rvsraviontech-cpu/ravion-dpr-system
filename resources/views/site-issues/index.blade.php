@@ -10,7 +10,7 @@
 
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
+            <h1 class="text-2xl font-bold text-gray-900">
                 Site Issues Register
             </h1>
 
@@ -20,7 +20,7 @@
         </div>
 
         <a href="{{ route('site-issues.create') }}"
-           class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto sm:py-2.5">
+           class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
             + Add Site Issue
         </a>
     </div>
@@ -159,12 +159,12 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto sm:py-2.5">
+                        class="w-full rounded-lg px-5 py-3 text-sm font-semibold sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ route('site-issues.index') }}"
-                   class="w-full rounded-lg bg-gray-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
+                   class="w-full rounded-lg px-5 py-3 text-center text-sm font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -280,12 +280,12 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit"
-                        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     Filter
                 </button>
 
                 <a href="{{ route('site-issues.index') }}"
-                   class="rounded-lg bg-gray-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700">
+                   class="rounded-lg px-5 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Clear
                 </a>
             </div>
@@ -404,11 +404,11 @@
 
                     <div class="mt-4 grid grid-cols-2 gap-2">
                         <a href="{{ route('site-issues.show', $issue) }}"
-                           class="rounded-xl bg-[#0F2A52] px-4 py-3 text-center text-sm font-semibold text-white">
+                           class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             View
                         </a>
                         <a href="{{ route('site-issues.edit', $issue) }}"
-                           class="rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-semibold text-white">
+                           class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Edit
                         </a>
                     </div>
@@ -434,7 +434,7 @@
                 <div class="text-base font-semibold text-gray-700">No Site Issues found</div>
                 <p class="mt-2 text-sm text-gray-500">Adjust the filters or report the first site issue.</p>
                 <a href="{{ route('site-issues.create') }}"
-                   class="mt-4 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white">
+                   class="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                     + Add Site Issue
                 </a>
             </div>
@@ -476,7 +476,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-[1150px] w-full text-sm">
+            <table class="table-sticky-actions min-w-[1150px] w-full text-sm">
 
                 <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
@@ -534,7 +534,7 @@
 
                             <td class="whitespace-nowrap px-4 py-4">
                                 <div class="font-semibold text-gray-800">
-                                    {{ $issue->issue_date?->format('d/m/Y') ?? '-' }}
+                                    {{ $issue->issue_date?->format('d M Y') ?? '-' }}
                                 </div>
                             </td>
 
@@ -574,7 +574,7 @@
 
                             <td class="whitespace-nowrap px-4 py-4">
                                 <div class="font-medium text-gray-800">
-                                    {{ $issue->target_closure_date?->format('d/m/Y') ?? '-' }}
+                                    {{ $issue->target_closure_date?->format('d M Y') ?? '-' }}
                                 </div>
 
                                 @if($isOverdue)
@@ -608,12 +608,12 @@
                                 <div class="flex flex-col gap-2">
 
                                     <a href="{{ route('site-issues.show', $issue) }}"
-                                       class="rounded-lg bg-slate-700 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-slate-800">
+                                       class="rounded-lg px-3 py-2 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                         View
                                     </a>
 
                                     <a href="{{ route('site-issues.edit', $issue) }}"
-                                       class="rounded-lg bg-amber-500 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-amber-600">
+                                       class="rounded-lg px-3 py-2 text-center text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                         Edit
                                     </a>
 
@@ -625,7 +625,7 @@
 
                                             <button type="submit"
                                                     onclick="return confirm('Delete this Site Issue and its photos?')"
-                                                    class="w-full rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700">
+                                                    class="w-full rounded-lg px-3 py-2 text-xs font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                                 Delete
                                             </button>
                                         </form>
@@ -652,7 +652,7 @@
                                     </p>
 
                                     <a href="{{ route('site-issues.create') }}"
-                                       class="mt-4 inline-flex rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                                       class="mt-4 inline-flex rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                                         + Add Site Issue
                                     </a>
                                 </div>

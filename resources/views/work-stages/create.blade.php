@@ -4,7 +4,7 @@
 
 <div class="max-w-4xl mx-auto">
 
-<h1 class="text-3xl font-bold mb-6">
+<h1 class="mb-6 text-2xl font-bold text-gray-900">
 Create Work Stage
 </h1>
 
@@ -92,7 +92,7 @@ Active
 <div class="mt-6">
 
 <button
-class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded">
+class="px-6 py-2 rounded bg-brand text-white hover:bg-brand-hover">
 
 Save Work Stage
 

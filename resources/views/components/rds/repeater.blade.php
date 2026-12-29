@@ -23,7 +23,7 @@
         </div>
 
         <button type="button"
-                class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto sm:py-2.5"
+                class="w-full rounded-lg px-4 py-3 text-sm font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                 data-ref-add-activity
                 data-ref-template-id="{{ $templateId }}"
                 data-ref-container-id="{{ $containerId }}">

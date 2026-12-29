@@ -1,6 +1,7 @@
 @props([
     'title' => null,
     'subtitle' => null,
+    'padding' => true,
 ])
 
 <div {{ $attributes->merge(['class' => 'bg-white border border-gray-200 rounded-xl shadow-sm']) }}>
@@ -20,7 +21,7 @@
         </div>
     @endif
 
-    <div class="p-5">
+    <div @class(['p-5' => $padding])>
         {{ $slot }}
     </div>
 </div>

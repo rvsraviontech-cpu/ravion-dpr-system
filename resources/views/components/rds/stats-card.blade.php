@@ -3,23 +3,27 @@
     'value',
     'description' => null,
     'icon' => null,
+    'href' => null,
+    'alert' => false,
 ])
 
-<div {{ $attributes->merge([
-    'class' => 'rounded-xl border border-gray-200 bg-white p-5 shadow-sm'
+@php($tag = $href ? 'a' : 'div')
+
+<{{ $tag }} @if($href) href="{{ $href }}" @endif {{ $attributes->merge([
+    'class' => 'block rounded-xl border border-gray-200 bg-white p-4 shadow-sm' . ($href ? ' transition-colors hover:border-accent' : '')
 ]) }}>
     <div class="flex items-start justify-between gap-4">
         <div>
-            <p class="text-sm font-medium text-gray-500">
+            <p class="text-sm text-gray-500">
                 {{ $title }}
             </p>
 
-            <p class="mt-2 text-2xl font-semibold text-gray-900">
+            <p class="mt-1 text-2xl font-bold {{ $alert && $value ? 'text-red-700' : 'text-gray-900' }}">
                 {{ $value }}
             </p>
 
             @if($description)
-                <p class="mt-1 text-sm text-gray-500">
+                <p class="mt-1 text-xs text-gray-500">
                     {{ $description }}
                 </p>
             @endif
@@ -31,4 +35,4 @@
             </div>
         @endif
     </div>
-</div>
+</{{ $tag }}>

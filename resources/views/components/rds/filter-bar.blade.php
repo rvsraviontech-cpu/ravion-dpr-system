@@ -10,7 +10,7 @@
 >
     <div class="flex flex-wrap items-end gap-4">
 
-        <div class="flex-1 min-w-[240px]">
+        <div class="grid min-w-[240px] flex-1 grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
             {{ $slot }}
         </div>
 

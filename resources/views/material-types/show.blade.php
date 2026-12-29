@@ -18,7 +18,7 @@
         <div class="flex flex-wrap gap-2">
             @if(auth()->user()?->hasPermission('materials.manage'))
                 <a href="{{ route('material-types.edit', $materialType) }}"
-                   class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">
+                   class="rounded-lg px-4 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                     Edit Product
                 </a>
             @endif
@@ -288,7 +288,7 @@
         @endif
 
         <div class="overflow-x-auto">
-            <table class="min-w-full text-sm">
+            <table class="table-sticky-actions min-w-full text-sm">
                 <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
                     <tr>
                         <th class="px-4 py-3 text-left">Brand</th>

@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h1 class="text-3xl font-bold mb-6">Map Activity</h1>
+<h1 class="mb-6 text-2xl font-bold text-gray-900">Map Activity</h1>
 
 <div class="bg-white rounded shadow p-6">
 
@@ -57,7 +57,7 @@
         </div>
 
         <button type="submit"
-                class="bg-green-600 text-white px-6 py-2 rounded">
+                class="px-6 py-2 rounded bg-brand text-white hover:bg-brand-hover">
             Save Mapping
         </button>
 

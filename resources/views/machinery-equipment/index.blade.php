@@ -17,7 +17,7 @@
 
         <a
             href="{{ route('machinery-equipment.create') }}"
-            class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#0F2A52] text-white text-sm font-semibold hover:opacity-90"
+            class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand text-white hover:bg-brand-hover"
         >
             + Register Equipment
         </a>
@@ -97,7 +97,7 @@
             <div class="flex gap-2">
                 <button
                     type="submit"
-                    class="flex-1 rounded-lg bg-gray-900 text-white px-4 py-2 text-sm font-semibold"
+                    class="flex-1 rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover"
                 >
                     Filter
                 </button>
@@ -117,7 +117,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-full divide-y divide-gray-200">
+            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
 
                 <thead class="bg-gray-50">
                     <tr>
@@ -273,7 +273,7 @@
 
                                 <a
                                     href="{{ route('machinery-equipment.create') }}"
-                                    class="mt-4 inline-flex px-4 py-2.5 rounded-lg bg-[#0F2A52] text-white text-sm font-semibold hover:opacity-90"
+                                    class="mt-4 inline-flex px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand text-white hover:bg-brand-hover"
                                 >
                                     Register First Equipment
                                 </a>
