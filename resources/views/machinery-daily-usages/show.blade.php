@@ -127,9 +127,9 @@
     {{-- ============================================================
          EQUIPMENT SUMMARY
     ============================================================ --}}
-    <section class="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section class="mb-6">
 
-        <div class="border-b border-gray-200 px-5 py-4">
+        <div class="sheet-title">
             <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
 
                 <div>
@@ -137,7 +137,7 @@
                         Machinery / Equipment
                     </div>
 
-                    <h2 class="mt-1 text-xl font-bold text-gray-900">
+                    <h2>
                         {{ $equipmentName }}
                     </h2>
 
@@ -163,110 +163,64 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-px bg-gray-200 md:grid-cols-3 lg:grid-cols-6">
+        <dl class="sheet-details">
 
-            <div class="bg-white p-4">
-                <div class="text-xs text-gray-500">Quantity Used</div>
-                <div class="mt-1 font-semibold text-gray-900">
-                    {{ $formatQty($usage->quantity_used) }}
-                    {{ $usage->unit }}
-                </div>
-            </div>
+            <dt>Quantity Used</dt>
+            <dd>
+                {{ $formatQty($usage->quantity_used) }}
+                {{ $usage->unit }}
+            </dd>
 
-            <div class="bg-white p-4">
-                <div class="text-xs text-gray-500">Ownership</div>
-                <div class="mt-1 font-semibold text-gray-900">
-                    {{ ucwords(str_replace('_', ' ', $usage->equipment?->ownership_type ?? '—')) }}
-                </div>
-            </div>
+            <dt>Ownership</dt>
+            <dd>{{ ucwords(str_replace('_', ' ', $usage->equipment?->ownership_type ?? '—')) }}</dd>
 
-            <div class="bg-white p-4">
-                <div class="text-xs text-gray-500">Tracking</div>
-                <div class="mt-1 font-semibold text-gray-900">
-                    {{ ucwords(str_replace('_', ' ', $usage->equipment?->tracking_mode ?? '—')) }}
-                </div>
-            </div>
+            <dt>Tracking</dt>
+            <dd>{{ ucwords(str_replace('_', ' ', $usage->equipment?->tracking_mode ?? '—')) }}</dd>
 
-            <div class="bg-white p-4">
-                <div class="text-xs text-gray-500">Meter Type</div>
-                <div class="mt-1 font-semibold text-gray-900">
-                    {{ ucwords(str_replace('_', ' ', $usage->meter_type ?? 'None')) }}
-                </div>
-            </div>
+            <dt>Meter Type</dt>
+            <dd>{{ ucwords(str_replace('_', ' ', $usage->meter_type ?? 'None')) }}</dd>
 
-            <div class="bg-white p-4">
-                <div class="text-xs text-gray-500">Condition</div>
-                <div class="mt-1 font-semibold text-gray-900">
-                    {{ $conditionLabel }}
-                </div>
-            </div>
+            <dt>Condition</dt>
+            <dd>{{ $conditionLabel }}</dd>
 
-            <div class="bg-white p-4">
-                <div class="text-xs text-gray-500">Status</div>
-                <div class="mt-1 font-semibold text-gray-900">
-                    {{ $statusLabel }}
-                </div>
-            </div>
+            <dt>Status</dt>
+            <dd>{{ $statusLabel }}</dd>
 
-        </div>
+        </dl>
     </section>
 
     {{-- ============================================================
          TIME / UTILISATION
     ============================================================ --}}
-    <section class="mb-6 rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section class="mb-6">
 
-        <div class="border-b border-gray-200 px-5 py-4">
-            <h2 class="font-semibold text-gray-900">
+        <div class="sheet-title">
+            <h2>
                 Usage & Operating Hours
             </h2>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 p-5 md:grid-cols-3 lg:grid-cols-6">
+        <dl class="sheet-details">
 
-            <div>
-                <div class="text-xs text-gray-500">Start Time</div>
-                <div class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $usage->start_time ? \Carbon\Carbon::parse($usage->start_time)->format('h:i A') : '—' }}
-                </div>
-            </div>
+            <dt>Start Time</dt>
+            <dd>{{ $usage->start_time ? \Carbon\Carbon::parse($usage->start_time)->format('h:i A') : '—' }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">End Time</div>
-                <div class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $usage->end_time ? \Carbon\Carbon::parse($usage->end_time)->format('h:i A') : '—' }}
-                </div>
-            </div>
+            <dt>End Time</dt>
+            <dd>{{ $usage->end_time ? \Carbon\Carbon::parse($usage->end_time)->format('h:i A') : '—' }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">Site Duration</div>
-                <div class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $formatHours($usage->site_hours) }}
-                </div>
-            </div>
+            <dt>Site Duration</dt>
+            <dd>{{ $formatHours($usage->site_hours) }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">Operating Hours</div>
-                <div class="mt-1 text-lg font-bold text-gray-900">
-                    {{ $formatHours($usage->final_operating_hours) }}
-                </div>
-            </div>
+            <dt>Operating Hours</dt>
+            <dd>{{ $formatHours($usage->final_operating_hours) }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">Idle Hours</div>
-                <div class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $formatHours($usage->idle_hours) }}
-                </div>
-            </div>
+            <dt>Idle Hours</dt>
+            <dd>{{ $formatHours($usage->idle_hours) }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">Breakdown Hours</div>
-                <div class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $formatHours($usage->breakdown_hours) }}
-                </div>
-            </div>
+            <dt>Breakdown Hours</dt>
+            <dd>{{ $formatHours($usage->breakdown_hours) }}</dd>
 
-        </div>
+        </dl>
 
         @if ($usage->meter_type && $usage->meter_type !== 'none')
             <div class="border-t border-gray-100 px-5 py-4">
@@ -275,56 +229,27 @@
                     Meter Readings
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+                <dl class="sheet-details">
 
-                    <div class="rounded-lg bg-gray-50 p-4">
-                        <div class="text-xs text-gray-500">
-                            Opening Reading
-                        </div>
-                        <div class="mt-1 font-semibold text-gray-900">
-                            {{ $formatQty($usage->opening_meter_reading) }}
-                        </div>
-                    </div>
+                    <dt>Opening Reading</dt>
+                    <dd>{{ $formatQty($usage->opening_meter_reading) }}</dd>
 
-                    <div class="rounded-lg bg-gray-50 p-4">
-                        <div class="text-xs text-gray-500">
-                            Closing Reading
-                        </div>
-                        <div class="mt-1 font-semibold text-gray-900">
-                            {{ $formatQty($usage->closing_meter_reading) }}
-                        </div>
-                    </div>
+                    <dt>Closing Reading</dt>
+                    <dd>{{ $formatQty($usage->closing_meter_reading) }}</dd>
 
-                    <div class="rounded-lg bg-gray-50 p-4">
-                        <div class="text-xs text-gray-500">
-                            Meter Operating
-                        </div>
-                        <div class="mt-1 font-semibold text-gray-900">
-                            {{ $formatHours($usage->meter_operating_hours) }}
-                        </div>
-                    </div>
+                    <dt>Meter Operating</dt>
+                    <dd>{{ $formatHours($usage->meter_operating_hours) }}</dd>
 
-                    <div class="rounded-lg bg-gray-50 p-4">
-                        <div class="text-xs text-gray-500">
-                            Manual Override
-                        </div>
-                        <div class="mt-1 font-semibold text-gray-900">
-                            {{ $formatHours($usage->manual_operating_hours) }}
-                        </div>
-                    </div>
+                    <dt>Manual Override</dt>
+                    <dd>{{ $formatHours($usage->manual_operating_hours) }}</dd>
 
-                </div>
+                </dl>
 
                 @if ($usage->manual_hours_reason)
-                    <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                        <div class="text-xs font-medium text-amber-700">
-                            Manual Hours / Override Reason
-                        </div>
-
-                        <div class="mt-1 text-sm text-amber-900">
-                            {{ $usage->manual_hours_reason }}
-                        </div>
-                    </div>
+                    <dl class="sheet-details mt-4">
+                        <dt>Manual Hours / Override Reason</dt>
+                        <dd>{{ $usage->manual_hours_reason }}</dd>
+                    </dl>
                 @endif
 
             </div>
@@ -336,102 +261,65 @@
     ============================================================ --}}
     <div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
 
-        <section class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <section>
 
-            <div class="border-b border-gray-200 px-5 py-4">
-                <h2 class="font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Work Performed
                 </h2>
             </div>
 
-            <div class="space-y-4 p-5">
+            <dl class="sheet-details">
 
-                <div>
-                    <div class="text-xs text-gray-500">
-                        Work Activity
-                    </div>
+                <dt>Work Activity</dt>
+                <dd>
+                    @if ($usage->workActivity)
+                        {{ $usage->workActivity->code }}
+                        — {{ $usage->workActivity->name }}
+                    @else
+                        —
+                    @endif
+                </dd>
 
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        @if ($usage->workActivity)
-                            {{ $usage->workActivity->code }}
-                            — {{ $usage->workActivity->name }}
-                        @else
-                            —
-                        @endif
-                    </div>
-                </div>
+                <dt>Work Done Entry</dt>
+                <dd>
+                    {{ $usage->work_done_item_id
+                    ? 'Work Item #' . $usage->work_done_item_id
+                    : 'Not Linked' }}
+                </dd>
 
-                <div>
-                    <div class="text-xs text-gray-500">
-                        Work Done Entry
-                    </div>
+                <dt>Work Description</dt>
+                <dd class="whitespace-pre-line">{{ $usage->work_description ?: '—' }}</dd>
 
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->work_done_item_id
-                            ? 'Work Item #' . $usage->work_done_item_id
-                            : 'Not Linked' }}
-                    </div>
-                </div>
-
-                <div>
-                    <div class="text-xs text-gray-500">
-                        Work Description
-                    </div>
-
-                    <div class="mt-1 whitespace-pre-line text-sm text-gray-900">
-                        {{ $usage->work_description ?: '—' }}
-                    </div>
-                </div>
-
-            </div>
+            </dl>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <section>
 
-            <div class="border-b border-gray-200 px-5 py-4">
-                <h2 class="font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Work Location
                 </h2>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+            <dl class="sheet-details">
 
-                <div>
-                    <div class="text-xs text-gray-500">Block</div>
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->projectBlock?->name ?: '—' }}
-                    </div>
-                </div>
+                <dt>Block</dt>
+                <dd>{{ $usage->projectBlock?->name ?: '—' }}</dd>
 
-                <div>
-                    <div class="text-xs text-gray-500">Floor</div>
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->projectFloor?->name ?: '—' }}
-                    </div>
-                </div>
+                <dt>Floor</dt>
+                <dd>{{ $usage->projectFloor?->name ?: '—' }}</dd>
 
-                <div>
-                    <div class="text-xs text-gray-500">Unit</div>
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->projectUnit?->name ?: '—' }}
-                    </div>
-                </div>
+                <dt>Unit</dt>
+                <dd>{{ $usage->projectUnit?->name ?: '—' }}</dd>
 
-                <div>
-                    <div class="text-xs text-gray-500">Room</div>
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->projectRoom?->name ?: $usage->projectRoom?->room_type ?: '—' }}
-                    </div>
-                </div>
+                <dt>Room</dt>
+                <dd>{{ $usage->projectRoom?->name ?: $usage->projectRoom?->room_type ?: '—' }}</dd>
 
-                <div class="sm:col-span-2">
-                    <div class="text-xs text-gray-500">Sub-space</div>
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->projectSubspace?->name ?: '—' }}
-                    </div>
-                </div>
+                <dt>Sub-space</dt>
+                <dd class="sheet-wide">{{ $usage->projectSubspace?->name ?: '—' }}</dd>
 
-            </div>
+            </dl>
         </section>
 
     </div>
@@ -439,61 +327,42 @@
     {{-- ============================================================
          OPERATOR / FUEL
     ============================================================ --}}
-    <section class="mb-6 rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section class="mb-6">
 
-        <div class="border-b border-gray-200 px-5 py-4">
-            <h2 class="font-semibold text-gray-900">
+        <div class="sheet-title">
+            <h2>
                 Operator & Fuel / Energy
             </h2>
         </div>
 
-        <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-2 lg:grid-cols-4">
+        <dl class="sheet-details">
 
-            <div>
-                <div class="text-xs text-gray-500">ERP Operator</div>
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                   {{ $usage->operatorUser?->name ?: '—' }}
-                </div>
-            </div>
+            <dt>ERP Operator</dt>
+            <dd>{{ $usage->operatorUser?->name ?: '—' }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">Operator / Driver</div>
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                    {{ $usage->operator_name ?: '—' }}
-                </div>
-            </div>
+            <dt>Operator / Driver</dt>
+            <dd>{{ $usage->operator_name ?: '—' }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">Operator Mobile</div>
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                    {{ $usage->operator_mobile ?: '—' }}
-                </div>
-            </div>
+            <dt>Operator Mobile</dt>
+            <dd>{{ $usage->operator_mobile ?: '—' }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">Fuel / Energy Used</div>
-                <div class="mt-1 text-sm font-semibold text-gray-900">
-                    @if ($usage->fuel_energy_quantity !== null)
-                        {{ $formatQty($usage->fuel_energy_quantity) }}
-                        {{ $usage->fuel_energy_unit }}
-                    @else
-                        —
-                    @endif
-                </div>
-            </div>
+            <dt>Fuel / Energy Used</dt>
+            <dd>
+                @if ($usage->fuel_energy_quantity !== null)
+                    {{ $formatQty($usage->fuel_energy_quantity) }}
+                    {{ $usage->fuel_energy_unit }}
+                @else
+                    —
+                @endif
+            </dd>
 
-        </div>
+        </dl>
 
         @if ($usage->remarks)
-            <div class="border-t border-gray-100 px-5 py-4">
-                <div class="text-xs text-gray-500">
-                    Remarks
-                </div>
-
-                <div class="mt-1 whitespace-pre-line text-sm text-gray-900">
-                    {{ $usage->remarks }}
-                </div>
-            </div>
+            <dl class="sheet-details mt-3">
+                <dt>Remarks</dt>
+                <dd class="whitespace-pre-line">{{ $usage->remarks }}</dd>
+            </dl>
         @endif
 
     </section>
@@ -536,67 +405,32 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 lg:grid-cols-4">
+        <dl class="sheet-details">
 
-            <div>
-                <div class="text-xs text-gray-500">
-                    Submitted By
-                </div>
+            <dt>Submitted By</dt>
+            <dd>{{ $usage->submittedBy?->name ?: '—' }}</dd>
 
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                    {{ $usage->submittedBy?->name ?: '—' }}
-                </div>
-            </div>
-
-            <div>
-                <div class="text-xs text-gray-500">
-                    Submitted At
-                </div>
-
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                    {{ $usage->submitted_at?->format('d M Y, h:i A') ?? '—' }}
-                </div>
-            </div>
+            <dt>Submitted At</dt>
+            <dd>{{ $usage->submitted_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
             @if ($usage->isVerified())
 
-                <div>
-                    <div class="text-xs text-gray-500">
-                        Verified By
-                    </div>
+                <dt>Verified By</dt>
+                <dd>{{ $usage->verifiedBy?->name ?: '—' }}</dd>
 
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->verifiedBy?->name ?: '—' }}
-                    </div>
-                </div>
-
-                <div>
-                    <div class="text-xs text-gray-500">
-                        Verified At
-                    </div>
-
-                    <div class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $usage->verified_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Verified At</dt>
+                <dd>{{ $usage->verified_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
             @endif
 
-        </div>
+        </dl>
 
         @if ($usage->isVerified() && $usage->verification_remarks)
 
-            <div class="border-t border-gray-100 bg-blue-50 px-5 py-4">
-
-                <div class="text-xs font-medium text-blue-700">
-                    PMO Verification Remarks
-                </div>
-
-                <div class="mt-1 whitespace-pre-line text-sm text-blue-900">
-                    {{ $usage->verification_remarks }}
-                </div>
-
-            </div>
+            <dl class="sheet-details mt-3">
+                <dt>PMO Verification Remarks</dt>
+                <dd class="whitespace-pre-line">{{ $usage->verification_remarks }}</dd>
+            </dl>
 
         @endif
 
@@ -604,40 +438,21 @@
 
             <div class="border-t border-red-100 bg-red-50 px-5 py-4">
 
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <dl class="sheet-details">
 
-                    <div>
-                        <div class="text-xs font-medium text-red-700">
-                            Cancelled By
-                        </div>
+                    <dt>Cancelled By</dt>
+                    <dd class="text-red-900">{{ $usage->cancelledBy?->name ?: '—' }}</dd>
 
-                        <div class="mt-1 text-sm text-red-900">
-                            {{ $usage->cancelledBy?->name ?: '—' }}
-                        </div>
-                    </div>
+                    <dt>Cancelled At</dt>
+                    <dd class="text-red-900">{{ $usage->cancelled_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-medium text-red-700">
-                            Cancelled At
-                        </div>
-
-                        <div class="mt-1 text-sm text-red-900">
-                            {{ $usage->cancelled_at?->format('d M Y, h:i A') ?? '—' }}
-                        </div>
-                    </div>
-
-                </div>
+                </dl>
 
                 @if ($usage->cancellation_reason)
-                    <div class="mt-4">
-                        <div class="text-xs font-medium text-red-700">
-                            Cancellation Reason
-                        </div>
-
-                        <div class="mt-1 whitespace-pre-line text-sm text-red-900">
-                            {{ $usage->cancellation_reason }}
-                        </div>
-                    </div>
+                    <dl class="sheet-details mt-4">
+                        <dt>Cancellation Reason</dt>
+                        <dd class="whitespace-pre-line">{{ $usage->cancellation_reason }}</dd>
+                    </dl>
                 @endif
 
             </div>
@@ -764,44 +579,26 @@
     {{-- ============================================================
          RECORD INFORMATION
     ============================================================ --}}
-    <section class="rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section>
 
-        <div class="border-b border-gray-200 px-5 py-4">
-            <h2 class="font-semibold text-gray-900">
+        <div class="sheet-title">
+            <h2>
                 Record Information
             </h2>
         </div>
 
-        <div class="grid grid-cols-1 gap-5 p-5 md:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <div class="text-xs text-gray-500">
-                    Created By
-                </div>
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                    {{ $usage->createdBy?->name ?: '—' }}
-                </div>
-            </div>
+            <dt>Created By</dt>
+            <dd>{{ $usage->createdBy?->name ?: '—' }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">
-                    Created At
-                </div>
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                    {{ $usage->created_at?->format('d M Y, h:i A') ?? '—' }}
-                </div>
-            </div>
+            <dt>Created At</dt>
+            <dd>{{ $usage->created_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-            <div>
-                <div class="text-xs text-gray-500">
-                    Last Updated
-                </div>
-                <div class="mt-1 text-sm font-medium text-gray-900">
-                    {{ $usage->updated_at?->format('d M Y, h:i A') ?? '—' }}
-                </div>
-            </div>
+            <dt>Last Updated</dt>
+            <dd>{{ $usage->updated_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-        </div>
+        </dl>
     </section>
 
 </div>

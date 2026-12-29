@@ -133,129 +133,71 @@
     {{-- Consumption Information + Compact Quantity Summary --}}
     <div class="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_310px]">
 
-        <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-3.5">
-                <h2 class="text-base font-bold text-gray-900">Consumption Information</h2>
-                <p class="mt-0.5 text-xs text-gray-500">Transaction and site reference details.</p>
+        <section>
+            <div class="sheet-title">
+                <h2>Consumption Information</h2>
+                <p>Transaction and site reference details.</p>
             </div>
 
-            <dl class="grid grid-cols-2 gap-x-6 gap-y-4 p-5 md:grid-cols-3 xl:grid-cols-4">
-                <div class="col-span-2 md:col-span-1">
-                    <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Project</dt>
-                    <dd class="mt-1 text-sm font-semibold text-gray-900">
-                        {{ $materialConsumed->project?->project_name ?? '-' }}
-                    </dd>
-                </div>
+            <dl class="sheet-details">
+                <dt>Project</dt>
+                <dd class="sheet-wide">{{ $materialConsumed->project?->project_name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Consumed Date</dt>
-                    <dd class="mt-1 text-sm font-medium text-gray-800">
-                        {{ $materialConsumed->consumed_date?->format('d M Y') ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Consumed Date</dt>
+                <dd>{{ $materialConsumed->consumed_date?->format('d M Y') ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Consumed Time</dt>
-                    <dd class="mt-1 text-sm font-medium text-gray-800">
-                        {{ $materialConsumed->consumed_time ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Consumed Time</dt>
+                <dd>{{ $materialConsumed->consumed_time ?? '-' }}</dd>
 
                 @if($hasLocation)
-                    <div class="col-span-2">
-                        <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Site Location</dt>
-                        <dd class="mt-1 text-sm font-medium text-gray-800">
-                            {{ $locationParts->implode(' / ') }}
-                        </dd>
-                    </div>
+                    <dt>Site Location</dt>
+                    <dd class="sheet-wide">{{ $locationParts->implode(' / ') }}</dd>
                 @endif
 
                 @if($materialConsumed->contractor)
-                    <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Contractor</dt>
-                        <dd class="mt-1 text-sm font-medium text-gray-800">
-                            {{ $materialConsumed->contractor?->contractor_name }}
-                        </dd>
-                    </div>
+                    <dt>Contractor</dt>
+                    <dd>{{ $materialConsumed->contractor?->contractor_name }}</dd>
                 @endif
 
-                <div>
-                    <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Related Work Output</dt>
-                    <dd class="mt-1 text-sm font-medium text-gray-800">
-                        {{ formatQuantity($materialConsumed->related_work_output_quantity) }}
-                    </dd>
-                </div>
+                <dt>Related Work Output</dt>
+                <dd>{{ formatQuantity($materialConsumed->related_work_output_quantity) }}</dd>
 
-                <div>
-                    <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Created By</dt>
-                    <dd class="mt-1 text-sm font-medium text-gray-800">
-                        {{ $materialConsumed->engineer?->name ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Created By</dt>
+                <dd>{{ $materialConsumed->engineer?->name ?? '-' }}</dd>
 
                 @if($materialConsumed->dpr_id)
-                    <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">DPR Reference</dt>
-                        <dd class="mt-1 text-sm font-medium text-gray-800">#{{ $materialConsumed->dpr_id }}</dd>
-                    </div>
+                    <dt>DPR Reference</dt>
+                    <dd>#{{ $materialConsumed->dpr_id }}</dd>
                 @endif
 
                 @if($materialConsumed->remarks)
-                    <div class="col-span-2 md:col-span-3 xl:col-span-4 border-t border-gray-100 pt-3">
-                        <dt class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Remarks</dt>
-                        <dd class="mt-1 whitespace-pre-line text-sm text-gray-700">{{ $materialConsumed->remarks }}</dd>
-                    </div>
+                    <dt>Remarks</dt>
+                    <dd class="sheet-wide whitespace-pre-line">{{ $materialConsumed->remarks }}</dd>
                 @endif
             </dl>
         </section>
 
-        <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-3.5">
-                <h2 class="text-base font-bold text-gray-900">Quantity Summary</h2>
-                <p class="mt-0.5 text-xs text-gray-500">Consumption and stock issue totals.</p>
-            </div>
+        <section>
+            <h2 class="sheet-title">Quantity Summary</h2>
+            <dl class="sheet-details">
+                <dt>Consumed</dt>
+                <dd class="text-right font-semibold">{{ formatQuantity($materialConsumed->total_quantity_consumed) }}</dd>
 
-            <div class="divide-y divide-gray-100">
-                <div class="flex items-center justify-between px-5 py-3.5">
-                    <span class="text-sm font-medium text-gray-600">Consumed</span>
-                    <span class="text-lg font-bold text-blue-700">
-                        {{ formatQuantity($materialConsumed->total_quantity_consumed) }}
-                    </span>
-                </div>
+                <dt>Wastage</dt>
+                <dd class="text-right {{ (float) $materialConsumed->total_wastage_quantity > 0 ? 'text-red-700' : '' }}">{{ formatQuantity($materialConsumed->total_wastage_quantity) }}</dd>
 
-                <div class="flex items-center justify-between px-5 py-3.5">
-                    <span class="text-sm font-medium text-gray-600">Wastage</span>
-                    <span class="text-lg font-bold {{ (float) $materialConsumed->total_wastage_quantity > 0 ? 'text-red-700' : 'text-gray-700' }}">
-                        {{ formatQuantity($materialConsumed->total_wastage_quantity) }}
-                    </span>
-                </div>
-
-                <div class="flex items-center justify-between px-5 py-3.5">
-                    <div>
-                        <div class="text-sm font-medium text-gray-600">Total Stock Issue</div>
-                        <div class="text-[10px] text-gray-400">Consumed + wastage</div>
-                    </div>
-                    <span class="text-lg font-bold text-purple-700">
-                        {{ formatQuantity($materialConsumed->total_issued_quantity) }}
-                    </span>
-                </div>
-
-                <div class="flex items-center justify-between px-5 py-3.5">
-                    <span class="text-sm font-medium text-gray-600">Status</span>
-                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses }}">
-                        {{ $materialConsumed->status }}
-                    </span>
-                </div>
-            </div>
+                <dt>Total Stock Issue</dt>
+                <dd class="text-right font-semibold">{{ formatQuantity($materialConsumed->total_issued_quantity) }}</dd>
+            </dl>
         </section>
     </div>
 
     {{-- Material Items --}}
-    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3.5">
+    <section>
+        <div class="sheet-title flex items-center justify-between">
             <div>
-                <h2 class="text-base font-bold text-gray-900">Material Items</h2>
-                <p class="mt-0.5 text-xs text-gray-500">
+                <h2>Material Items</h2>
+                <p>
                     {{ $hasNewItems
                         ? $materialConsumed->items->count() . ' material item(s) recorded.'
                         : 'Legacy single-material consumption entry.' }}
@@ -264,7 +206,7 @@
         </div>
 
         {{-- Mobile --}}
-        <div class="space-y-3 p-3 lg:hidden">
+        <div class="space-y-3 lg:hidden">
             @if($hasNewItems)
                 @foreach($materialConsumed->items as $index => $item)
                     @php
@@ -274,7 +216,7 @@
                         ])->filter()->implode(' / ');
                     @endphp
 
-                    <article class="rounded-lg border border-gray-200 bg-white p-4">
+                    <article>
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="text-[10px] font-bold uppercase tracking-wide text-gray-400">
@@ -301,18 +243,16 @@
                             </div>
                         </div>
 
-                        <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-gray-100 pt-3 text-sm">
-                            <div>
-                                <span class="text-xs text-gray-500">Activity</span>
-                                <div class="font-medium text-gray-800">{{ $item->activity?->activity_name ?? '-' }}</div>
-                            </div>
-                            <div>
-                                <span class="text-xs text-gray-500">Wastage</span>
+                        <dl class="sheet-details mt-3">
+                            <dt>Activity</dt>
+                            <dd>{{ $item->activity?->activity_name ?? '-' }}</dd>
+                            <dt>Wastage</dt>
+                            <dd>
                                 <div class="font-semibold {{ (float) $item->wastage_quantity > 0 ? 'text-red-700' : 'text-gray-800' }}">
                                     {{ formatQuantity($item->wastage_quantity) }}
                                 </div>
-                            </div>
-                        </div>
+                            </dd>
+                        </dl>
 
                         @if($item->wastage_reason || $item->remarks)
                             <div class="mt-3 border-t border-gray-100 pt-3 text-sm text-gray-700">
@@ -343,7 +283,7 @@
 
         {{-- Desktop --}}
         <div class="hidden max-h-[430px] overflow-auto lg:block">
-            <table class="w-full min-w-[1280px] table-fixed text-[13px] text-gray-700">
+            <table class="sheet">
                 <colgroup>
                     <col class="w-[48px]">
                     <col class="w-[190px]">
@@ -356,21 +296,21 @@
                     <col class="w-[170px]">
                 </colgroup>
 
-                <thead class="sticky top-0 z-20 bg-slate-100 text-[11px] font-bold uppercase tracking-wide text-slate-600 shadow-[0_1px_0_rgba(0,0,0,0.08)]">
+                <thead>
                     <tr>
-                        <th class="px-3 py-3 text-center">#</th>
-                        <th class="px-3 py-3 text-left">Material</th>
-                        <th class="px-3 py-3 text-left">Brand</th>
-                        <th class="px-3 py-3 text-left">Specification / Grade</th>
-                        <th class="px-3 py-3 text-right">Consumed</th>
-                        <th class="px-3 py-3 text-right">Wastage</th>
-                        <th class="px-3 py-3 text-left">Unit</th>
-                        <th class="px-3 py-3 text-left">Activity</th>
-                        <th class="px-3 py-3 text-left">Wastage Reason / Remarks</th>
+                        <th class="sheet-mid">#</th>
+                        <th>Material</th>
+                        <th>Brand</th>
+                        <th>Specification / Grade</th>
+                        <th class="sheet-num">Consumed</th>
+                        <th class="sheet-num">Wastage</th>
+                        <th>Unit</th>
+                        <th>Activity</th>
+                        <th>Wastage Reason / Remarks</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-200 bg-white">
+                <tbody>
                     @if($hasNewItems)
                         @foreach($materialConsumed->items as $index => $item)
                             @php
@@ -387,26 +327,26 @@
                                 ])->filter()->implode(' • ');
                             @endphp
 
-                            <tr class="align-top hover:bg-slate-50">
-                                <td class="px-3 py-3 text-center font-semibold text-gray-500">
+                            <tr class="align-top">
+                                <td class="sheet-mid">
                                     {{ $index + 1 }}
                                 </td>
 
-                                <td class="px-3 py-3">
-                                    <div class="font-semibold text-gray-900">
+                                <td>
+                                    <div>
                                         {{ $item->materialType?->material_type_name ?? '-' }}
                                     </div>
                                 </td>
 
-                                <td class="px-3 py-3">
+                                <td>
                                     {{ $item->brand?->brand_name ?? '-' }}
                                 </td>
 
-                                <td class="px-3 py-3">
+                                <td>
                                     {{ $specGrade ?: '-' }}
                                 </td>
 
-                                <td class="px-3 py-3 text-right font-semibold text-blue-700">
+                                <td class="sheet-num text-blue-700">
                                     {{ formatQuantity($item->quantity_consumed) }}
                                 </td>
 
@@ -414,12 +354,12 @@
                                     {{ formatQuantity($item->wastage_quantity) }}
                                 </td>
 
-                                <td class="whitespace-nowrap px-3 py-3">
+                                <td class="whitespace-nowrap">
                                     {{ $item->unit?->unit_name ?? '-' }}
                                 </td>
 
-                                <td class="px-3 py-3">
-                                    <div class="font-medium text-gray-800">
+                                <td>
+                                    <div>
                                         {{ $item->activity?->activity_name ?? '-' }}
                                     </div>
                                     @if($item->activityDivision?->name)
@@ -429,7 +369,7 @@
                                     @endif
                                 </td>
 
-                                <td class="px-3 py-3">
+                                <td>
                                     <div class="line-clamp-2 text-gray-600" title="{{ $notes ?: '-' }}">
                                         {{ $notes ?: '-' }}
                                     </div>
@@ -438,23 +378,23 @@
                         @endforeach
                     @else
                         <tr class="align-top">
-                            <td class="px-3 py-3 text-center font-semibold text-gray-500">1</td>
-                            <td class="px-3 py-3 font-semibold text-gray-900">
+                            <td class="sheet-mid">1</td>
+                            <td>
                                 {{ $materialConsumed->material?->material_name ?? '-' }}
                             </td>
-                            <td class="px-3 py-3">-</td>
-                            <td class="px-3 py-3">-</td>
-                            <td class="px-3 py-3 text-right font-semibold text-blue-700">
+                            <td>-</td>
+                            <td>-</td>
+                            <td class="sheet-num text-blue-700">
                                 {{ formatQuantity($materialConsumed->quantity_consumed) }}
                             </td>
-                            <td class="px-3 py-3 text-right">
+                            <td class="sheet-num">
                                 {{ formatQuantity($materialConsumed->wastage_quantity) }}
                             </td>
-                            <td class="px-3 py-3">{{ $materialConsumed->unit ?? '-' }}</td>
-                            <td class="px-3 py-3">
+                            <td>{{ $materialConsumed->unit ?? '-' }}</td>
+                            <td>
                                 {{ $materialConsumed->activity?->activity_name ?? '-' }}
                             </td>
-                            <td class="px-3 py-3">
+                            <td>
                                 {{ collect([$materialConsumed->wastage_reason, $materialConsumed->remarks])->filter()->implode(' • ') ?: '-' }}
                             </td>
                         </tr>

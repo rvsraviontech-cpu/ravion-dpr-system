@@ -126,62 +126,36 @@
     {{-- ============================================================
          COMPACT SUMMARY
     ============================================================ --}}
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div>
 
-        <div class="grid grid-cols-2 divide-x divide-y divide-gray-200 sm:grid-cols-4 sm:divide-y-0">
+        <dl class="sheet-details">
 
-            <div class="px-4 py-3">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                    Type
-                </p>
-
-                <p class="mt-1 text-sm font-bold text-gray-900">
-                    {{ $isRoot ? 'Construction Group' : 'Work Package' }}
-                </p>
-            </div>
+            <dt>Type</dt>
+            <dd>{{ $isRoot ? 'Construction Group' : 'Work Package' }}</dd>
 
 
-            <div class="px-4 py-3">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                    Sort Order
-                </p>
-
-                <p class="mt-1 text-sm font-bold text-gray-900">
-                    {{ $constructionWorkPackage->sort_order }}
-                </p>
-            </div>
+            <dt>Sort Order</dt>
+            <dd>{{ $constructionWorkPackage->sort_order }}</dd>
 
 
-            <div class="px-4 py-3">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                    @if($isRoot)
-                        Child Packages
-                    @else
-                        Material Mappings
-                    @endif
-                </p>
-
-                <p class="mt-1 text-sm font-bold text-gray-900">
-                    @if($isRoot)
-                        {{ $constructionWorkPackage->children->count() }}
-                    @else
-                        {{ $materialCount }}
-                    @endif
-                </p>
-            </div>
+            <dt>@if($isRoot) Child Packages @else Material Mappings @endif</dt>
+            <dd>
+                @if($isRoot)
+                    {{ $constructionWorkPackage->children->count() }}
+                @else
+                    {{ $materialCount }}
+                @endif
+            </dd>
 
 
-            <div class="px-4 py-3">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                    Status
-                </p>
-
+            <dt>Status</dt>
+            <dd>
                 <p class="mt-1 text-sm font-bold {{ $constructionWorkPackage->is_active ? 'text-green-700' : 'text-gray-500' }}">
                     {{ $constructionWorkPackage->is_active ? 'Active' : 'Inactive' }}
                 </p>
-            </div>
+            </dd>
 
-        </div>
+        </dl>
 
     </div>
 
@@ -189,53 +163,36 @@
     {{-- ============================================================
          BASIC INFORMATION
     ============================================================ --}}
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div>
 
-        <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
+        <div class="sheet-title">
 
-            <h2 class="text-sm font-bold text-gray-900">
+            <h2>
                 Classification Details
             </h2>
 
         </div>
 
 
-        <div class="grid grid-cols-1 divide-y divide-gray-100 md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div class="grid grid-cols-1 md:grid-cols-2">
 
-            <div class="space-y-4 p-5">
+            <dl class="sheet-details">
 
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                        Code
-                    </p>
-
-                    <p class="mt-1 font-mono text-sm font-bold text-gray-900">
-                        {{ $constructionWorkPackage->code }}
-                    </p>
-                </div>
+                <dt>Code</dt>
+                <dd class="font-mono">{{ $constructionWorkPackage->code }}</dd>
 
 
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                        Name
-                    </p>
-
-                    <p class="mt-1 text-sm font-semibold text-gray-900">
-                        {{ $constructionWorkPackage->name }}
-                    </p>
-                </div>
+                <dt>Name</dt>
+                <dd>{{ $constructionWorkPackage->name }}</dd>
 
 
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                        Parent Construction Group
-                    </p>
-
+                <dt>Parent Construction Group</dt>
+                <dd>
                     @if($constructionWorkPackage->parent)
 
                         <a
                             href="{{ route('construction-work-packages.show', $constructionWorkPackage->parent) }}"
-                            class="mt-1 inline-flex text-sm font-semibold text-blue-700 hover:text-blue-900"
+                            class="inline-flex text-blue-700 hover:text-blue-900"
                         >
                             {{ $constructionWorkPackage->parent->code }}
                             —
@@ -244,33 +201,30 @@
 
                     @else
 
-                        <p class="mt-1 text-sm text-gray-500">
+                        <p class="text-gray-500">
                             Top-level Construction Group
                         </p>
 
                     @endif
-                </div>
+                </dd>
 
-            </div>
+            </dl>
 
 
-            <div class="space-y-4 p-5">
+            <dl class="sheet-details">
 
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                        Related Activity Division
-                    </p>
-
+                <dt>Related Activity Division</dt>
+                <dd>
                     @if($constructionWorkPackage->activityDivision)
 
-                        <div class="mt-1">
+                        <div>
 
-                            <p class="text-sm font-semibold text-gray-900">
+                            <p>
                                 {{ $constructionWorkPackage->activityDivision->name }}
                             </p>
 
                             @if($constructionWorkPackage->activityDivision->code)
-                                <p class="mt-0.5 font-mono text-xs text-gray-500">
+                                <p class="font-mono text-xs text-gray-500">
                                     {{ $constructionWorkPackage->activityDivision->code }}
                                 </p>
                             @endif
@@ -279,62 +233,42 @@
 
                     @else
 
-                        <p class="mt-1 text-sm text-gray-500">
+                        <p class="text-gray-500">
                             No direct Activity Division mapping
                         </p>
 
                     @endif
-                </div>
+                </dd>
 
 
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                        Sort Order
-                    </p>
-
-                    <p class="mt-1 text-sm font-semibold text-gray-900">
-                        {{ $constructionWorkPackage->sort_order }}
-                    </p>
-                </div>
+                <dt>Sort Order</dt>
+                <dd>{{ $constructionWorkPackage->sort_order }}</dd>
 
 
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                        Status
-                    </p>
+                <dt>Status</dt>
+                <dd>
+                    @if($constructionWorkPackage->is_active)
+                        <span class="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+                            Active
+                        </span>
+                    @else
+                        <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                            Inactive
+                        </span>
+                    @endif
+                </dd>
 
-                    <div class="mt-1">
-                        @if($constructionWorkPackage->is_active)
-                            <span class="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
-                                Active
-                            </span>
-                        @else
-                            <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
-                                Inactive
-                            </span>
-                        @endif
-                    </div>
-
-                </div>
-
-            </div>
+            </dl>
 
         </div>
 
 
         @if($constructionWorkPackage->remarks)
 
-            <div class="border-t border-gray-200 px-5 py-4">
-
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                    Remarks
-                </p>
-
-                <p class="mt-1 whitespace-pre-line text-sm leading-6 text-gray-700">
-                    {{ $constructionWorkPackage->remarks }}
-                </p>
-
-            </div>
+            <dl class="sheet-details mt-3">
+                <dt>Remarks</dt>
+                <dd class="whitespace-pre-line">{{ $constructionWorkPackage->remarks }}</dd>
+            </dl>
 
         @endif
 
@@ -346,16 +280,16 @@
     ============================================================ --}}
     @if($isRoot)
 
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="flex flex-col gap-2 border-b border-gray-200 bg-gray-50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="sheet-title flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 
                 <div>
-                    <h2 class="text-sm font-bold text-gray-900">
+                    <h2>
                         Work Packages
                     </h2>
 
-                    <p class="mt-0.5 text-xs text-gray-500">
+                    <p>
                         Selectable packages contained in this Construction Group.
                     </p>
                 </div>
@@ -371,56 +305,56 @@
 
                 <div class="overflow-x-auto">
 
-                    <table class="table-sticky-actions min-w-full text-sm">
+                    <table class="sheet">
 
-                        <thead class="border-b border-gray-200 bg-white text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                        <thead>
                             <tr>
-                                <th class="w-36 px-4 py-2.5 text-left">
+                                <th>
                                     Code
                                 </th>
 
-                                <th class="px-4 py-2.5 text-left">
+                                <th>
                                     Work Package
                                 </th>
 
-                                <th class="w-64 px-4 py-2.5 text-left">
+                                <th>
                                     Activity Division
                                 </th>
 
-                                <th class="w-28 px-4 py-2.5 text-center">
+                                <th class="sheet-mid">
                                     Materials
                                 </th>
 
-                                <th class="w-24 px-4 py-2.5 text-center">
+                                <th class="sheet-mid">
                                     Status
                                 </th>
 
-                                <th class="w-20 px-4 py-2.5 text-center">
+                                <th class="sheet-mid">
                                     Action
                                 </th>
                             </tr>
                         </thead>
 
 
-                        <tbody class="divide-y divide-gray-100">
+                        <tbody>
 
                             @foreach($constructionWorkPackage->children as $child)
 
-                                <tr class="hover:bg-gray-50">
+                                <tr>
 
-                                    <td class="px-4 py-2.5 font-mono text-xs font-semibold text-gray-600">
+                                    <td class="font-mono">
                                         {{ $child->code }}
                                     </td>
 
-                                    <td class="px-4 py-2.5 font-medium text-gray-800">
+                                    <td>
                                         {{ $child->name }}
                                     </td>
 
-                                    <td class="px-4 py-2.5 text-xs text-gray-600">
+                                    <td>
                                         {{ $child->activityDivision?->name ?? $constructionWorkPackage->activityDivision?->name ?? '—' }}
                                     </td>
 
-                                    <td class="px-4 py-2.5 text-center">
+                                    <td class="sheet-mid">
 
                                         @if($child->active_material_types_count ?? 0)
                                             <span class="inline-flex min-w-8 justify-center rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">
@@ -434,7 +368,7 @@
 
                                     </td>
 
-                                    <td class="px-4 py-2.5 text-center">
+                                    <td class="sheet-mid">
 
                                         @if($child->is_active)
                                             <span class="inline-flex rounded-full bg-green-50 px-2 py-1 text-[11px] font-semibold text-green-700">
@@ -448,7 +382,7 @@
 
                                     </td>
 
-                                    <td class="px-4 py-2.5 text-center">
+                                    <td class="sheet-mid">
 
                                         <a
                                             href="{{ route('construction-work-packages.show', $child) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
@@ -480,16 +414,16 @@
         {{-- ========================================================
              CHILD: MATERIAL MAPPINGS
         ========================================================= --}}
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="flex flex-col gap-2 border-b border-gray-200 bg-gray-50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="sheet-title flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 
                 <div>
-                    <h2 class="text-sm font-bold text-gray-900">
+                    <h2>
                         Mapped Material Types
                     </h2>
 
-                    <p class="mt-0.5 text-xs text-gray-500">
+                    <p>
                         Materials currently associated with this Work Package.
                     </p>
                 </div>
@@ -513,52 +447,52 @@
 
                 <div class="overflow-x-auto">
 
-                    <table class="min-w-full text-sm">
+                    <table class="sheet">
 
-                        <thead class="border-b border-gray-200 bg-white text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-2.5 text-left">
+                                <th>
                                     Material Group
                                 </th>
 
-                                <th class="px-4 py-2.5 text-left">
+                                <th>
                                     Material Type
                                 </th>
 
-                                <th class="w-32 px-4 py-2.5 text-center">
+                                <th class="sheet-mid">
                                     Unit
                                 </th>
 
-                                <th class="w-28 px-4 py-2.5 text-center">
+                                <th class="sheet-mid">
                                     Preferred
                                 </th>
 
-                                <th class="w-24 px-4 py-2.5 text-center">
+                                <th class="sheet-mid">
                                     Status
                                 </th>
                             </tr>
                         </thead>
 
 
-                        <tbody class="divide-y divide-gray-100">
+                        <tbody>
 
                             @foreach($constructionWorkPackage->materialTypes as $materialType)
 
-                                <tr class="hover:bg-gray-50">
+                                <tr>
 
-                                    <td class="px-4 py-2.5 text-xs font-semibold text-gray-600">
+                                    <td>
                                         {{ $materialType->material_group ?: '—' }}
                                     </td>
 
-                                    <td class="px-4 py-2.5 font-medium text-gray-800">
+                                    <td>
                                         {{ $materialType->material_type_name }}
                                     </td>
 
-                                    <td class="px-4 py-2.5 text-center text-xs text-gray-600">
+                                    <td class="sheet-mid">
                                         {{ $materialType->unit?->unit_name ?? $materialType->unit?->name ?? '—' }}
                                     </td>
 
-                                    <td class="px-4 py-2.5 text-center">
+                                    <td class="sheet-mid">
 
                                         @if($materialType->pivot?->is_preferred)
                                             <span class="inline-flex rounded-full bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700">
@@ -572,7 +506,7 @@
 
                                     </td>
 
-                                    <td class="px-4 py-2.5 text-center">
+                                    <td class="sheet-mid">
 
                                         @if($materialType->pivot?->is_active)
                                             <span class="inline-flex rounded-full bg-green-50 px-2 py-1 text-[11px] font-semibold text-green-700">

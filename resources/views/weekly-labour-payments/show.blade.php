@@ -77,36 +77,22 @@
 
     <x-rds.alert />
 
-    <div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Labours</p>
-            <p class="mt-1 text-xl font-bold text-gray-900">{{ $register->total_labours }}</p>
-        </div>
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Payable Days</p>
-            <p class="mt-1 text-xl font-bold text-gray-900">{{ rtrim(rtrim(number_format((float)$register->total_payable_days, 2, '.', ''), '0'), '.') }}</p>
-        </div>
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Normal Wages</p>
-            <p class="mt-1 text-lg font-bold">₹{{ number_format((float)$register->total_normal_wages, 2) }}</p>
-        </div>
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">OT Amount</p>
-            <p class="mt-1 text-lg font-bold">₹{{ number_format((float)$register->total_ot_wages, 2) }}</p>
-        </div>
-        <div class="rounded-xl border border-green-200 bg-green-50 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-green-700">Additions</p>
-            <p class="mt-1 text-lg font-bold text-green-800">₹{{ number_format((float)$register->total_additions, 2) }}</p>
-        </div>
-        <div class="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-red-700">Deductions</p>
-            <p class="mt-1 text-lg font-bold text-red-800">₹{{ number_format((float)$register->total_deductions, 2) }}</p>
-        </div>
-        <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Net Payable</p>
-            <p class="mt-1 text-xl font-bold text-[#0F2A52]">₹{{ number_format((float)$register->net_payable, 2) }}</p>
-        </div>
-    </div>
+    <dl class="sheet-details mb-5">
+        <dt>Labours</dt>
+        <dd>{{ $register->total_labours }}</dd>
+        <dt>Payable Days</dt>
+        <dd>{{ rtrim(rtrim(number_format((float)$register->total_payable_days, 2, '.', ''), '0'), '.') }}</dd>
+        <dt>Normal Wages</dt>
+        <dd>₹{{ number_format((float)$register->total_normal_wages, 2) }}</dd>
+        <dt>OT Amount</dt>
+        <dd>₹{{ number_format((float)$register->total_ot_wages, 2) }}</dd>
+        <dt>Additions</dt>
+        <dd class="text-green-800">₹{{ number_format((float)$register->total_additions, 2) }}</dd>
+        <dt>Deductions</dt>
+        <dd class="text-red-800">₹{{ number_format((float)$register->total_deductions, 2) }}</dd>
+        <dt>Net Payable</dt>
+        <dd>₹{{ number_format((float)$register->net_payable, 2) }}</dd>
+    </dl>
 
     @if($register->details->isEmpty())
         <div class="rounded-xl border border-dashed border-gray-300 bg-white px-5 py-12 text-center shadow-sm">
@@ -133,54 +119,54 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-[1360px] w-full border-collapse text-xs">
-                        <thead class="bg-[#0F2A52] text-white">
+                    <table class="sheet">
+                        <thead>
                             <tr>
-                                <th class="px-3 py-3 text-left">#</th>
-                                <th class="px-3 py-3 text-left">Labour</th>
-                                <th class="px-3 py-3 text-left">Group / Designation</th>
-                                <th class="px-3 py-3 text-right">Days</th>
-                                <th class="px-3 py-3 text-right">Rate</th>
-                                <th class="px-3 py-3 text-right">Normal</th>
-                                <th class="px-3 py-3 text-right">OT Hrs</th>
-                                <th class="px-3 py-3 text-right">OT Rate</th>
-                                <th class="px-3 py-3 text-right">OT Amount</th>
-                                <th class="px-3 py-3 text-right">Additions</th>
-                                <th class="px-3 py-3 text-right">Deductions</th>
-                                <th class="px-3 py-3 text-right">Net Payable</th>
-                                <th class="px-3 py-3 text-center">Projects</th>
+                                <th>#</th>
+                                <th>Labour</th>
+                                <th>Group / Designation</th>
+                                <th class="sheet-num">Days</th>
+                                <th class="sheet-num">Rate</th>
+                                <th class="sheet-num">Normal</th>
+                                <th class="sheet-num">OT Hrs</th>
+                                <th class="sheet-num">OT Rate</th>
+                                <th class="sheet-num">OT Amount</th>
+                                <th class="sheet-num">Additions</th>
+                                <th class="sheet-num">Deductions</th>
+                                <th class="sheet-num">Net Payable</th>
+                                <th class="sheet-mid">Projects</th>
                             </tr>
                         </thead>
 
                         @foreach($register->details->groupBy(fn($detail) => $detail->labourGroup?->name ?? $detail->labour?->labourGroup?->name ?? 'Un-grouped Labour') as $groupName => $groupDetails)
                             <tbody>
-                                <tr class="bg-blue-50">
-                                    <td colspan="13" class="border-y border-blue-200 px-3 py-2 font-bold uppercase tracking-wide text-[#0F2A52]">
+                                <tr class="sheet-group">
+                                    <td colspan="13">
                                         {{ $groupName }}
-                                        <span class="ml-2 font-medium normal-case tracking-normal text-blue-700">
+                                        <span class="ml-2 normal-case tracking-normal text-blue-700">
                                             {{ $groupDetails->count() }} labour{{ $groupDetails->count() === 1 ? '' : 's' }}
                                         </span>
                                     </td>
                                 </tr>
 
                                 @foreach($groupDetails as $detail)
-                                    <tr class="border-b border-gray-100 hover:bg-gray-50">
-                                        <td class="px-3 py-3 text-gray-500">{{ $loop->iteration }}</td>
-                                        <td class="px-3 py-3">
-                                            <div class="font-semibold text-gray-900">{{ $detail->labour?->full_name ?? '-' }}</div>
+                                    <tr>
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>
+                                            <div>{{ $detail->labour?->full_name ?? '-' }}</div>
                                             <div class="mt-0.5 text-[10px] text-gray-500">{{ $detail->labour?->labour_code ?? '' }}</div>
                                         </td>
-                                        <td class="px-3 py-3">
-                                            <div class="font-medium text-gray-700">{{ $detail->labourGroup?->name ?? $detail->labour?->labourGroup?->name ?? '-' }}</div>
+                                        <td>
+                                            <div>{{ $detail->labourGroup?->name ?? $detail->labour?->labourGroup?->name ?? '-' }}</div>
                                             <div class="mt-0.5 text-[10px] text-gray-500">{{ $detail->designationRole?->name ?? '-' }}</div>
                                         </td>
-                                        <td class="px-3 py-3 text-right font-semibold">{{ rtrim(rtrim(number_format((float)$detail->payable_days, 2, '.', ''), '0'), '.') }}</td>
-                                        <td class="px-3 py-3 text-right">₹{{ number_format((float)$detail->daily_wage_rate, 2) }}</td>
-                                        <td class="px-3 py-3 text-right">₹{{ number_format((float)$detail->normal_wage, 2) }}</td>
-                                        <td class="px-3 py-3 text-right">{{ rtrim(rtrim(number_format((float)$detail->ot_hours, 2, '.', ''), '0'), '.') }}</td>
-                                        <td class="px-3 py-3 text-right">₹{{ number_format((float)$detail->ot_hourly_rate, 2) }}</td>
-                                        <td class="px-3 py-3 text-right font-semibold text-violet-700">₹{{ number_format((float)$detail->ot_wage, 2) }}</td>
-                                        <td class="px-3 py-3 text-right">
+                                        <td class="sheet-num">{{ rtrim(rtrim(number_format((float)$detail->payable_days, 2, '.', ''), '0'), '.') }}</td>
+                                        <td class="sheet-num">₹{{ number_format((float)$detail->daily_wage_rate, 2) }}</td>
+                                        <td class="sheet-num">₹{{ number_format((float)$detail->normal_wage, 2) }}</td>
+                                        <td class="sheet-num">{{ rtrim(rtrim(number_format((float)$detail->ot_hours, 2, '.', ''), '0'), '.') }}</td>
+                                        <td class="sheet-num">₹{{ number_format((float)$detail->ot_hourly_rate, 2) }}</td>
+                                        <td class="sheet-num">₹{{ number_format((float)$detail->ot_wage, 2) }}</td>
+                                        <td class="sheet-num">
                                             <input type="hidden" name="details[{{ $detail->id }}][id]" value="{{ $detail->id }}">
                                             <input type="number" step="0.01" min="0"
                                                    name="details[{{ $detail->id }}][additions]"
@@ -188,7 +174,7 @@
                                                    @disabled(!$canAdjust)
                                                    class="w-24 rounded-md border border-gray-300 px-2 py-1.5 text-right text-xs disabled:bg-gray-100">
                                         </td>
-                                        <td class="px-3 py-3 text-right">
+                                        <td class="sheet-num">
                                             <input type="number" step="0.01" min="0"
                                                    name="details[{{ $detail->id }}][deductions]"
                                                    value="{{ old('details.'.$detail->id.'.deductions', $detail->deductions) }}"
@@ -197,8 +183,8 @@
                                             <input type="hidden" name="details[{{ $detail->id }}][adjustment_reason]" value="{{ $detail->adjustment_reason }}">
                                             <input type="hidden" name="details[{{ $detail->id }}][remarks]" value="{{ $detail->remarks }}">
                                         </td>
-                                        <td class="px-3 py-3 text-right font-bold text-[#0F2A52]">₹{{ number_format((float)$detail->net_payable, 2) }}</td>
-                                        <td class="px-3 py-3 text-center">
+                                        <td class="sheet-num">₹{{ number_format((float)$detail->net_payable, 2) }}</td>
+                                        <td class="sheet-mid">
                                             <button type="button"
                                                     class="project-toggle rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700"
                                                     data-target="allocation-{{ $detail->id }}">
@@ -207,35 +193,35 @@
                                         </td>
                                     </tr>
 
-                                    <tr id="allocation-{{ $detail->id }}" class="hidden bg-slate-50">
-                                        <td colspan="13" class="px-5 py-4">
-                                            <div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                                                <table class="w-full text-xs">
-                                                    <thead class="bg-slate-100 text-slate-700">
+                                    <tr id="allocation-{{ $detail->id }}">
+                                        <td colspan="13">
+                                            <div>
+                                                <table class="sheet">
+                                                    <thead>
                                                         <tr>
-                                                            <th class="px-3 py-2 text-left">Project</th>
-                                                            <th class="px-3 py-2 text-left">Attendance Dates</th>
-                                                            <th class="px-3 py-2 text-right">Days</th>
-                                                            <th class="px-3 py-2 text-right">Normal Wage</th>
-                                                            <th class="px-3 py-2 text-right">OT Hrs</th>
-                                                            <th class="px-3 py-2 text-right">OT Rate</th>
-                                                            <th class="px-3 py-2 text-right">OT Amount</th>
-                                                            <th class="px-3 py-2 text-right">Project Total</th>
+                                                            <th>Project</th>
+                                                            <th>Attendance Dates</th>
+                                                            <th class="sheet-num">Days</th>
+                                                            <th class="sheet-num">Normal Wage</th>
+                                                            <th class="sheet-num">OT Hrs</th>
+                                                            <th class="sheet-num">OT Rate</th>
+                                                            <th class="sheet-num">OT Amount</th>
+                                                            <th class="sheet-num">Project Total</th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody class="divide-y divide-slate-100">
+                                                    <tbody>
                                                         @foreach($detail->allocations as $allocation)
                                                             <tr>
-                                                                <td class="px-3 py-2 font-semibold text-gray-800">{{ $allocation->project_name }}</td>
-                                                                <td class="px-3 py-2 text-gray-600">
+                                                                <td>{{ $allocation->project_name }}</td>
+                                                                <td>
                                                                     {{ collect($allocation->attendance_dates ?? [])->map(fn($date) => \Carbon\Carbon::parse($date)->format('d M'))->implode(', ') ?: '-' }}
                                                                 </td>
-                                                                <td class="px-3 py-2 text-right">{{ rtrim(rtrim(number_format((float)$allocation->payable_days, 2, '.', ''), '0'), '.') }}</td>
-                                                                <td class="px-3 py-2 text-right">₹{{ number_format((float)$allocation->normal_wage, 2) }}</td>
-                                                                <td class="px-3 py-2 text-right">{{ rtrim(rtrim(number_format((float)$allocation->ot_hours, 2, '.', ''), '0'), '.') }}</td>
-                                                                <td class="px-3 py-2 text-right">₹{{ number_format((float)$detail->ot_hourly_rate, 2) }}</td>
-                                                                <td class="px-3 py-2 text-right font-semibold text-violet-700">₹{{ number_format((float)$allocation->ot_wage, 2) }}</td>
-                                                                <td class="px-3 py-2 text-right font-bold">₹{{ number_format((float)$allocation->total_wage, 2) }}</td>
+                                                                <td class="sheet-num">{{ rtrim(rtrim(number_format((float)$allocation->payable_days, 2, '.', ''), '0'), '.') }}</td>
+                                                                <td class="sheet-num">₹{{ number_format((float)$allocation->normal_wage, 2) }}</td>
+                                                                <td class="sheet-num">{{ rtrim(rtrim(number_format((float)$allocation->ot_hours, 2, '.', ''), '0'), '.') }}</td>
+                                                                <td class="sheet-num">₹{{ number_format((float)$detail->ot_hourly_rate, 2) }}</td>
+                                                                <td class="sheet-num">₹{{ number_format((float)$allocation->ot_wage, 2) }}</td>
+                                                                <td class="sheet-num">₹{{ number_format((float)$allocation->total_wage, 2) }}</td>
                                                             </tr>
                                                         @endforeach
                                                     </tbody>

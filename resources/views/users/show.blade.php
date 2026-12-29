@@ -90,216 +90,151 @@
     <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
 
         {{-- Employee Information --}}
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Employee Information
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Employee Code</div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">{{ $user->employee_code ?? '—' }}</div>
-                </div>
+                <dt>Employee Code</dt>
+                <dd>{{ $user->employee_code ?? '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Full Name</div>
-                    <div class="col-span-2 text-sm text-gray-900">{{ $user->name }}</div>
-                </div>
+                <dt>Full Name</dt>
+                <dd>{{ $user->name }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Mobile</div>
-                    <div class="col-span-2 text-sm text-gray-900">{{ $user->mobile ?: '—' }}</div>
-                </div>
+                <dt>Mobile</dt>
+                <dd>{{ $user->mobile ?: '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Email</div>
-                    <div class="col-span-2 text-sm text-gray-900">{{ $user->email }}</div>
-                </div>
+                <dt>Email</dt>
+                <dd>{{ $user->email }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Department</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->departmentMaster?->name ?? $user->department ?? '—' }}
-                    </div>
-                </div>
+                <dt>Department</dt>
+                <dd>{{ $user->departmentMaster?->name ?? $user->department ?? '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Designation</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->employeeDesignation?->name ?? $user->designation ?? '—' }}
-                    </div>
-                </div>
+                <dt>Designation</dt>
+                <dd>{{ $user->employeeDesignation?->name ?? $user->designation ?? '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Joining Date</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->joining_date?->format('d M Y') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Joining Date</dt>
+                <dd>{{ $user->joining_date?->format('d M Y') ?? '—' }}</dd>
 
-            </div>
+            </dl>
 
         </div>
 
 
         {{-- ERP Access --}}
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     ERP Access
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Role</div>
-                    <div class="col-span-2">
-                        <span class="inline-flex rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">
-                            {{ $user->role?->name ?? 'No Role' }}
-                        </span>
-                    </div>
-                </div>
+                <dt>Role</dt>
+                <dd>
+                    <span class="inline-flex rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">
+                        {{ $user->role?->name ?? 'No Role' }}
+                    </span>
+                </dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Project Access</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->project_access_scope === 'all' ? 'All Projects' : 'Selected Projects' }}
-                    </div>
-                </div>
+                <dt>Project Access</dt>
+                <dd>{{ $user->project_access_scope === 'all' ? 'All Projects' : 'Selected Projects' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Assigned Projects</div>
+                <dt>Assigned Projects</dt>
+                <dd>
+                    @if($user->project_access_scope === 'all')
+                        <span class="text-sm font-medium text-blue-700">All projects</span>
+                    @elseif($user->projects->isNotEmpty())
+                        <div class="space-y-1.5">
+                            @foreach($user->projects as $project)
+                                <div class="text-sm text-gray-900">
+                                    <span class="font-semibold">{{ $project->project_code }}</span>
+                                    <span class="text-gray-400">—</span>
+                                    {{ $project->project_name }}
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <span class="text-sm text-gray-500">No projects assigned</span>
+                    @endif
+                </dd>
 
-                    <div class="col-span-2">
-                        @if($user->project_access_scope === 'all')
-                            <span class="text-sm font-medium text-blue-700">All projects</span>
-                        @elseif($user->projects->isNotEmpty())
-                            <div class="space-y-1.5">
-                                @foreach($user->projects as $project)
-                                    <div class="text-sm text-gray-900">
-                                        <span class="font-semibold">{{ $project->project_code }}</span>
-                                        <span class="text-gray-400">—</span>
-                                        {{ $project->project_name }}
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <span class="text-sm text-gray-500">No projects assigned</span>
-                        @endif
-                    </div>
-                </div>
-
-            </div>
+            </dl>
 
         </div>
 
 
         {{-- Security --}}
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Security
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Last Login</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->last_login_at?->format('d M Y, h:i A') ?? 'Never' }}
-                    </div>
-                </div>
+                <dt>Last Login</dt>
+                <dd>{{ $user->last_login_at?->format('d M Y, h:i A') ?? 'Never' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Last Login IP</div>
-                    <div class="col-span-2 text-sm text-gray-900">{{ $user->last_login_ip ?: '—' }}</div>
-                </div>
+                <dt>Last Login IP</dt>
+                <dd>{{ $user->last_login_ip ?: '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Password Changed</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->password_changed_at?->format('d M Y, h:i A') ?? 'Not recorded' }}
-                    </div>
-                </div>
+                <dt>Password Changed</dt>
+                <dd>{{ $user->password_changed_at?->format('d M Y, h:i A') ?? 'Not recorded' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Change Required</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->must_change_password ? 'Yes' : 'No' }}
-                    </div>
-                </div>
+                <dt>Change Required</dt>
+                <dd>{{ $user->must_change_password ? 'Yes' : 'No' }}</dd>
 
-            </div>
+            </dl>
 
         </div>
 
 
         {{-- Account Information --}}
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Account Information
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Status</div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">{{ $user->account_status }}</div>
-                </div>
+                <dt>Status</dt>
+                <dd>{{ $user->account_status }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Created</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->created_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Created</dt>
+                <dd>{{ $user->created_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Updated</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $user->updated_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Updated</dt>
+                <dd>{{ $user->updated_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
                 @if($user->deactivated_at)
-                    <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Disabled At</div>
-                        <div class="col-span-2 text-sm text-gray-900">
-                            {{ $user->deactivated_at->format('d M Y, h:i A') }}
-                        </div>
-                    </div>
+                    <dt>Disabled At</dt>
+                    <dd>{{ $user->deactivated_at->format('d M Y, h:i A') }}</dd>
                 @endif
 
                 @if($user->deactivatedBy)
-                    <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Changed By</div>
-                        <div class="col-span-2 text-sm text-gray-900">
-                            {{ $user->deactivatedBy->name }}
-                        </div>
-                    </div>
+                    <dt>Changed By</dt>
+                    <dd>{{ $user->deactivatedBy->name }}</dd>
                 @endif
 
                 @if($user->exit_date)
-                    <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                        <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Exit Date</div>
-                        <div class="col-span-2 text-sm text-gray-900">
-                            {{ $user->exit_date->format('d M Y') }}
-                        </div>
-                    </div>
+                    <dt>Exit Date</dt>
+                    <dd>{{ $user->exit_date->format('d M Y') }}</dd>
                 @endif
 
-            </div>
+            </dl>
 
         </div>
 

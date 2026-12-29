@@ -15,7 +15,7 @@
         </x-slot>
     @endisset
 
-    <x-rds.card>
+    <x-rds.card flat>
         {{ $slot }}
     </x-rds.card>
 

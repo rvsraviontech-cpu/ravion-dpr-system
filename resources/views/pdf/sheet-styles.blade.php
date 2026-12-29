@@ -24,8 +24,28 @@ table { width: 100%; border-collapse: collapse; }
 .sheet .num { text-align: right; white-space: nowrap; }
 .sheet .mid { text-align: center; white-space: nowrap; }
 
+.sheet .group td { background: #dfe6ef; color: #0F2A52; font-weight: bold; }
+.sheet .total td { background: #eef2f7; font-weight: bold; border-top: 1pt solid #0F2A52; }
+.sheet .sub { font-size: .88em; color: #6b7280; }
+
+/* Row of headline figures: small label above its value. */
+.tally { margin-top: 6px; table-layout: fixed; }
+.tally td { border: .6pt solid #b8c0cc; padding: 3px 4px; text-align: center; }
+.tally .label { font-size: .85em; color: #4b5563; }
+.tally .value { font-weight: bold; }
+
+h2 { font-size: 10pt; font-weight: bold; color: #0F2A52; margin: 12px 0 4px; page-break-after: avoid; }
+h2 + .sheet, h2 + .details, h2 + .tally { margin-top: 0; }
+.muted { color: #6b7280; }
+.note { font-size: .88em; color: #6b7280; margin-top: 6px; }
+
+/* Wide landscape registers: add to body. */
+.dense { font-size: 7.5pt; }
+.dense .sheet thead th { font-size: 7pt; }
+.dense .sheet td, .dense .sheet th { padding: 2.5px 3px; }
+
 .signatures { margin-top: 38px; page-break-inside: avoid; }
-.signatures td { border-top: .6pt solid #6b7280; padding-top: 4px; font-size: 8.5pt; }
+.signatures td { vertical-align: top; border-top: .6pt solid #6b7280; padding-top: 4px; font-size: 8.5pt; }
 .signatures .gap { border-top: 0; width: 20%; }
 
 .footer { position: fixed; bottom: -24px; left: 0; right: 0; font-size: 7.5pt; color: #6b7280; }

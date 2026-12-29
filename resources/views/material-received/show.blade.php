@@ -149,185 +149,89 @@
     {{-- Receipt Information --}}
     <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
 
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 xl:col-span-2">
+        <div class="xl:col-span-2">
 
-            <h2 class="mb-5 text-xl font-bold text-gray-800">
+            <h2 class="sheet-title">
                 Receipt Information
             </h2>
 
-            <dl class="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
+            <dl class="sheet-details">
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Receipt Source</dt>
-                    <dd class="mt-1 font-semibold text-gray-800">{{ $materialReceived->receipt_source === 'PO' ? 'Against Purchase Order' : ($materialReceived->receipt_source === 'HO_DISPATCH' ? 'Head Office Dispatch' : ($materialReceived->receipt_source === 'DIRECT' ? 'Direct / Unplanned' : 'Legacy Receipt')) }}</dd>
-                </div>
+                <dt>Receipt Source</dt>
+                <dd>{{ $materialReceived->receipt_source === 'PO' ? 'Against Purchase Order' : ($materialReceived->receipt_source === 'HO_DISPATCH' ? 'Head Office Dispatch' : ($materialReceived->receipt_source === 'DIRECT' ? 'Direct / Unplanned' : 'Legacy Receipt')) }}</dd>
                 @if($materialReceived->purchaseOrder)
-                    <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Purchase Order</dt>
-                        <dd class="mt-1 font-semibold text-blue-700">{{ $materialReceived->purchaseOrder->po_number }}</dd>
-                    </div>
+                    <dt>Purchase Order</dt>
+                    <dd class="text-blue-700">{{ $materialReceived->purchaseOrder->po_number }}</dd>
                 @endif
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Project
-                    </dt>
-                    <dd class="mt-1 font-semibold text-gray-800">
-                        {{ $materialReceived->project?->project_name ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Project</dt>
+                <dd>{{ $materialReceived->project?->project_name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Received Date
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->received_date?->format('d M Y') ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Received Date</dt>
+                <dd>{{ $materialReceived->received_date?->format('d M Y') ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Received Time
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->received_time ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Received Time</dt>
+                <dd>{{ $materialReceived->received_time ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Block
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->block?->name ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Block</dt>
+                <dd>{{ $materialReceived->block?->name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Floor
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->floor?->name ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Floor</dt>
+                <dd>{{ $materialReceived->floor?->name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Unit
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->unit?->name ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Unit</dt>
+                <dd>{{ $materialReceived->unit?->name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Storage Location
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->storage_location ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Storage Location</dt>
+                <dd>{{ $materialReceived->storage_location ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Vendor
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->vendor?->vendor_name
-                            ?? $materialReceived->vendor_name
-                            ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Vendor</dt>
+                <dd>
+                    {{ $materialReceived->vendor?->vendor_name
+                    ?? $materialReceived->vendor_name
+                    ?? '-' }}
+                </dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Contractor Supply
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        @if($materialReceived->supplied_by_contractor)
-                            Yes
-                            @if($materialReceived->contractor)
-                                — {{ $materialReceived->contractor->contractor_name }}
-                            @endif
-                        @else
-                            No
+                <dt>Contractor Supply</dt>
+                <dd>
+                    @if($materialReceived->supplied_by_contractor)
+                        Yes
+                        @if($materialReceived->contractor)
+                            — {{ $materialReceived->contractor->contractor_name }}
                         @endif
-                    </dd>
-                </div>
+                    @else
+                        No
+                    @endif
+                </dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Vehicle Number
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->vehicle_number ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Vehicle Number</dt>
+                <dd>{{ $materialReceived->vehicle_number ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Driver Name
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->driver_name ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Driver Name</dt>
+                <dd>{{ $materialReceived->driver_name ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Challan Number
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->challan_number ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Challan Number</dt>
+                <dd>{{ $materialReceived->challan_number ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Bill Number
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->bill_number ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Bill Number</dt>
+                <dd>{{ $materialReceived->bill_number ?? '-' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Material Condition
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->material_condition ?? 'Pending Verification' }}
-                    </dd>
-                </div>
+                <dt>Material Condition</dt>
+                <dd>{{ $materialReceived->material_condition ?? 'Pending Verification' }}</dd>
 
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Created By
-                    </dt>
-                    <dd class="mt-1 text-gray-800">
-                        {{ $materialReceived->engineer?->name ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Created By</dt>
+                <dd>{{ $materialReceived->engineer?->name ?? '-' }}</dd>
 
-                <div class="md:col-span-2 xl:col-span-3">
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Remarks
-                    </dt>
-                    <dd class="mt-1 whitespace-pre-line text-gray-800">
-                        {{ $materialReceived->remarks ?? '-' }}
-                    </dd>
-                </div>
+                <dt>Remarks</dt>
+                <dd class="sheet-wide whitespace-pre-line">{{ $materialReceived->remarks ?? '-' }}</dd>
 
             </dl>
         </div>
 
         {{-- Verification Status --}}
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <div>
 
-            <h2 class="mb-5 text-xl font-bold text-gray-800">
+            <h2 class="sheet-title">
                 Verification Status
             </h2>
 
@@ -402,29 +306,17 @@
                     @endif
                 </div>
 
-                <div class="border-t border-gray-200 pt-4">
-                    <dl class="space-y-3 text-sm">
+                <div>
+                    <dl class="sheet-details">
 
-                        <div class="flex justify-between gap-4">
-                            <dt class="text-gray-500">Submitted At</dt>
-                            <dd class="text-right text-gray-800">
-                                {{ $materialReceived->submitted_at?->format('d M Y, h:i A') ?? '-' }}
-                            </dd>
-                        </div>
+                        <dt>Submitted At</dt>
+                        <dd>{{ $materialReceived->submitted_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
-                        <div class="flex justify-between gap-4">
-                            <dt class="text-gray-500">PMO Approved At</dt>
-                            <dd class="text-right text-gray-800">
-                                {{ $materialReceived->approved_at?->format('d M Y, h:i A') ?? '-' }}
-                            </dd>
-                        </div>
+                        <dt>PMO Approved At</dt>
+                        <dd>{{ $materialReceived->approved_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
-                        <div class="flex justify-between gap-4">
-                            <dt class="text-gray-500">Accounts Verified At</dt>
-                            <dd class="text-right text-gray-800">
-                                {{ $materialReceived->accountant_verified_at?->format('d M Y, h:i A') ?? '-' }}
-                            </dd>
-                        </div>
+                        <dt>Accounts Verified At</dt>
+                        <dd>{{ $materialReceived->accountant_verified_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
                     </dl>
                 </div>
@@ -435,15 +327,15 @@
     </div>
 
     {{-- Material Items --}}
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div>
 
-        <div class="flex flex-col gap-3 border-b border-gray-200 p-5 md:flex-row md:items-center md:justify-between">
+        <div class="sheet-title flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-                <h2 class="text-xl font-bold text-gray-800">
+                <h2>
                     Material Items
                 </h2>
 
-                <p class="mt-1 text-sm text-gray-500">
+                <p>
                     {{ $hasNewItems
                         ? $materialReceived->items->count() . ' item(s) recorded under this delivery.'
                         : 'Legacy single-material receipt.' }}
@@ -459,10 +351,10 @@
         </div>
 
         {{-- Mobile Material Items --}}
-        <div class="space-y-3 p-3 lg:hidden">
+        <div class="space-y-3 lg:hidden">
             @if($hasNewItems)
                 @foreach($materialReceived->items as $index => $item)
-                    <article class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                    <article>
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">
@@ -490,43 +382,27 @@
                             </div>
                         </div>
 
-                        <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
-                            <div class="rounded-lg bg-gray-50 px-3 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Brand</div>
-                                <div class="mt-1 font-semibold text-gray-800">{{ $item->brand?->brand_name ?? $item->pendingClassification?->raw_brand ?? '-' }}</div>
-                            </div>
-                            <div class="rounded-lg bg-gray-50 px-3 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Specification</div>
-                                <div class="mt-1 font-semibold text-gray-800">{{ $item->specification?->specification_name ?? $item->pendingClassification?->raw_specification ?? '-' }}</div>
-                            </div>
-                            <div class="rounded-lg bg-gray-50 px-3 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Grade</div>
-                                <div class="mt-1 font-semibold text-gray-800">{{ $item->grade?->grade_name ?? $item->pendingClassification?->raw_grade ?? '-' }}</div>
-                            </div>
-                            <div class="rounded-lg bg-gray-50 px-3 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Condition</div>
-                                <div class="mt-1 font-semibold text-gray-800">{{ $item->material_condition ?? 'Pending Verification' }}</div>
-                            </div>
-                        </div>
+                        <dl class="sheet-details mt-3">
+                            <dt>Brand</dt>
+                            <dd>{{ $item->brand?->brand_name ?? $item->pendingClassification?->raw_brand ?? '-' }}</dd>
+                            <dt>Specification</dt>
+                            <dd>{{ $item->specification?->specification_name ?? $item->pendingClassification?->raw_specification ?? '-' }}</dd>
+                            <dt>Grade</dt>
+                            <dd>{{ $item->grade?->grade_name ?? $item->pendingClassification?->raw_grade ?? '-' }}</dd>
+                            <dt>Condition</dt>
+                            <dd>{{ $item->material_condition ?? 'Pending Verification' }}</dd>
+                        </dl>
 
-                        <div class="mt-3 grid grid-cols-4 gap-2 text-center">
-                            <div class="rounded-lg bg-green-50 px-2 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-green-700">Accepted</div>
-                                <div class="mt-1 text-sm font-bold text-green-800">{{ formatQuantity($item->accepted_quantity) }}</div>
-                            </div>
-                            <div class="rounded-lg bg-yellow-50 px-2 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-yellow-700">Short</div>
-                                <div class="mt-1 text-sm font-bold text-yellow-800">{{ formatQuantity($item->short_quantity) }}</div>
-                            </div>
-                            <div class="rounded-lg bg-orange-50 px-2 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-orange-700">Damaged</div>
-                                <div class="mt-1 text-sm font-bold text-orange-800">{{ formatQuantity($item->damaged_quantity) }}</div>
-                            </div>
-                            <div class="rounded-lg bg-red-50 px-2 py-2">
-                                <div class="text-[10px] font-bold uppercase tracking-wide text-red-700">Rejected</div>
-                                <div class="mt-1 text-sm font-bold text-red-800">{{ formatQuantity($item->rejected_quantity) }}</div>
-                            </div>
-                        </div>
+                        <dl class="sheet-details mt-3">
+                            <dt>Accepted</dt>
+                            <dd class="text-green-800">{{ formatQuantity($item->accepted_quantity) }}</dd>
+                            <dt>Short</dt>
+                            <dd class="text-yellow-800">{{ formatQuantity($item->short_quantity) }}</dd>
+                            <dt>Damaged</dt>
+                            <dd class="text-orange-800">{{ formatQuantity($item->damaged_quantity) }}</dd>
+                            <dt>Rejected</dt>
+                            <dd class="text-red-800">{{ formatQuantity($item->rejected_quantity) }}</dd>
+                        </dl>
 
                         @if($item->remarks)
                             <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
@@ -546,56 +422,52 @@
                         {{ formatQuantity($materialReceived->quantity_received) }}
                         {{ $materialReceived->unit ?? '' }}
                     </div>
-                    <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
-                        <div class="rounded-lg bg-gray-50 px-3 py-2">
-                            <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Brand</div>
-                            <div class="mt-1 font-semibold">{{ $materialReceived->brand ?? '-' }}</div>
-                        </div>
-                        <div class="rounded-lg bg-gray-50 px-3 py-2">
-                            <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Specification</div>
-                            <div class="mt-1 font-semibold">{{ $materialReceived->specification ?? '-' }}</div>
-                        </div>
-                    </div>
+                    <dl class="sheet-details mt-3">
+                        <dt>Brand</dt>
+                        <dd>{{ $materialReceived->brand ?? '-' }}</dd>
+                        <dt>Specification</dt>
+                        <dd>{{ $materialReceived->specification ?? '-' }}</dd>
+                    </dl>
                 </article>
             @endif
         </div>
 
         <div class="hidden overflow-x-auto lg:block">
 
-            <table class="min-w-[1500px] w-full text-sm">
+            <table class="sheet">
 
-                <thead class="bg-gray-100 text-xs uppercase tracking-wide text-gray-600">
+                <thead>
                     <tr>
-                        <th class="px-4 py-3 text-center">#</th>
-                        <th class="px-4 py-3 text-left">Classification</th>
-                        <th class="px-4 py-3 text-left">Material Type</th>
-                        <th class="px-4 py-3 text-left">Brand</th>
-                        <th class="px-4 py-3 text-left">Specification</th>
-                        <th class="px-4 py-3 text-left">Grade / Rating</th>
-                        <th class="px-4 py-3 text-right">Quantity</th>
-                        <th class="px-4 py-3 text-left">Unit</th>
-                        <th class="px-4 py-3 text-left">Condition</th>
-                        <th class="px-4 py-3 text-right">Accepted</th>
-                        <th class="px-4 py-3 text-right">Short</th>
-                        <th class="px-4 py-3 text-right">Damaged</th>
-                        <th class="px-4 py-3 text-right">Rejected</th>
-                        <th class="px-4 py-3 text-left">Remarks</th>
+                        <th class="sheet-mid">#</th>
+                        <th>Classification</th>
+                        <th>Material Type</th>
+                        <th>Brand</th>
+                        <th>Specification</th>
+                        <th>Grade / Rating</th>
+                        <th class="sheet-num">Quantity</th>
+                        <th>Unit</th>
+                        <th>Condition</th>
+                        <th class="sheet-num">Accepted</th>
+                        <th class="sheet-num">Short</th>
+                        <th class="sheet-num">Damaged</th>
+                        <th class="sheet-num">Rejected</th>
+                        <th>Remarks</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-200">
+                <tbody>
 
                     @if($hasNewItems)
 
                         @foreach($materialReceived->items as $index => $item)
 
-                            <tr class="align-top hover:bg-gray-50">
+                            <tr class="align-top">
 
-                                <td class="px-4 py-3 text-center">
+                                <td class="sheet-mid">
                                     {{ $index + 1 }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     @if($item->is_pending_classification)
                                         <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
                                             Pending Classification
@@ -607,53 +479,53 @@
                                     @endif
                                 </td>
 
-                                <td class="px-4 py-3 font-semibold text-gray-800">
+                                <td>
                                     {{ $item->materialType?->material_type_name
                                         ?? $item->pendingClassification?->raw_material_name
                                         ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $item->brand?->brand_name ?? $item->pendingClassification?->raw_brand ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $item->specification?->specification_name ?? $item->pendingClassification?->raw_specification ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $item->grade?->grade_name ?? $item->pendingClassification?->raw_grade ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right font-semibold">
+                                <td class="sheet-num">
                                     {{ formatQuantity($item->quantity_received) }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $item->unit?->unit_name ?? '-' }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $item->material_condition ?? 'Pending Verification' }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right">
+                                <td class="sheet-num">
                                     {{ formatQuantity($item->accepted_quantity) }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right">
+                                <td class="sheet-num">
                                     {{ formatQuantity($item->short_quantity) }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right">
+                                <td class="sheet-num">
                                     {{ formatQuantity($item->damaged_quantity) }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right">
+                                <td class="sheet-num">
                                     {{ formatQuantity($item->rejected_quantity) }}
                                 </td>
 
-                                <td class="px-4 py-3">
+                                <td>
                                     {{ $item->remarks ?? '-' }}
                                 </td>
 
@@ -665,54 +537,54 @@
 
                         <tr class="align-top">
 
-                            <td class="px-4 py-3 text-center">1</td>
-                            <td class="px-4 py-3">-</td>
+                            <td class="sheet-mid">1</td>
+                            <td>-</td>
 
-                            <td class="px-4 py-3 font-semibold text-gray-800">
+                            <td>
                                 {{ $materialReceived->material_name
                                     ?? $materialReceived->material?->material_name
                                     ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td>
                                 {{ $materialReceived->brand ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td>
                                 {{ $materialReceived->specification ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3">-</td>
+                            <td>-</td>
 
-                            <td class="px-4 py-3 text-right font-semibold">
+                            <td class="sheet-num">
                                 {{ formatQuantity($materialReceived->quantity_received) }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td>
                                 {{ $materialReceived->unit ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td>
                                 {{ $materialReceived->material_condition ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="sheet-num">
                                 {{ formatQuantity($materialReceived->accepted_quantity) }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="sheet-num">
                                 {{ formatQuantity($materialReceived->short_quantity) }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="sheet-num">
                                 {{ formatQuantity($materialReceived->damaged_quantity) }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="sheet-num">
                                 {{ formatQuantity($materialReceived->rejected_quantity) }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td>
                                 {{ $materialReceived->remarks ?? '-' }}
                             </td>
 
@@ -729,15 +601,15 @@
 
 
     {{-- Material Receipt Photos --}}
-    <div class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="mt-6">
 
-        <div class="flex flex-col gap-3 border-b border-gray-200 p-5 md:flex-row md:items-center md:justify-between">
+        <div class="sheet-title flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-                <h2 class="text-xl font-bold text-gray-800">
+                <h2>
                     Material Receipt Photos
                 </h2>
 
-                <p class="mt-1 text-sm text-gray-500">
+                <p>
                     Supporting site photos, challans, invoices, vehicle, unloading and material-condition images.
                 </p>
             </div>
@@ -752,7 +624,7 @@
 
         @if($materialReceived->photos->isNotEmpty())
 
-            <div class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 
                 @foreach($materialReceived->photos as $photo)
 
@@ -768,7 +640,7 @@
                         ])->filter()->implode(' • ');
                     @endphp
 
-                    <article class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                    <article class="overflow-hidden">
 
                         <button type="button"
                                 class="group block w-full bg-gray-100 text-left print:pointer-events-none"
@@ -783,7 +655,7 @@
                                  class="h-56 w-full object-cover transition duration-200 group-hover:scale-[1.02]">
                         </button>
 
-                        <div class="p-4">
+                        <div>
 
                             <div class="mb-3 flex flex-wrap items-center gap-2">
                                 <span class="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
@@ -807,69 +679,36 @@
                                 </p>
                             @endif
 
-                            <dl class="space-y-2 text-sm">
+                            <dl class="sheet-details">
 
-                                <div>
-                                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Related Material
-                                    </dt>
+                                <dt>Related Material</dt>
+                                <dd>
+                                    @if($relatedMaterial)
+                                        <span class="font-semibold">
+                                            {{ $relatedMaterial }}
+                                        </span>
 
-                                    <dd class="mt-1 text-gray-800">
-                                        @if($relatedMaterial)
-                                            <span class="font-semibold">
-                                                {{ $relatedMaterial }}
+                                        @if($relatedVariant)
+                                            <span class="text-gray-500">
+                                                — {{ $relatedVariant }}
                                             </span>
-
-                                            @if($relatedVariant)
-                                                <span class="text-gray-500">
-                                                    — {{ $relatedVariant }}
-                                                </span>
-                                            @endif
-                                        @else
-                                            General / Whole Receipt
                                         @endif
-                                    </dd>
-                                </div>
+                                    @else
+                                        General / Whole Receipt
+                                    @endif
+                                </dd>
 
-                                <div>
-                                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Uploaded By
-                                    </dt>
+                                <dt>Uploaded By</dt>
+                                <dd>{{ $photo->uploader?->name ?? '-' }}</dd>
 
-                                    <dd class="mt-1 text-gray-800">
-                                        {{ $photo->uploader?->name ?? '-' }}
-                                    </dd>
-                                </div>
+                                <dt>Uploaded At</dt>
+                                <dd>{{ $photo->created_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
-                                <div>
-                                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Uploaded At
-                                    </dt>
+                                <dt>Original File</dt>
+                                <dd class="break-all">{{ $photo->original_name ?? basename($photo->file_path) }}</dd>
 
-                                    <dd class="mt-1 text-gray-800">
-                                        {{ $photo->created_at?->format('d M Y, h:i A') ?? '-' }}
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Original File
-                                    </dt>
-
-                                    <dd class="mt-1 break-all text-gray-800">
-                                        {{ $photo->original_name ?? basename($photo->file_path) }}
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Size
-                                    </dt>
-
-                                    <dd class="mt-1 text-gray-800">
-                                        {{ $photo->formatted_file_size }}
-                                    </dd>
-                                </div>
+                                <dt>Size</dt>
+                                <dd>{{ $photo->formatted_file_size }}</dd>
 
                             </dl>
 
@@ -902,34 +741,22 @@
 
 
     {{-- Record Information --}}
-    <div class="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div class="mt-6">
 
-        <h2 class="mb-4 text-lg font-bold text-gray-800">
+        <h2 class="sheet-title">
             Record Information
         </h2>
 
-        <dl class="grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <dt class="text-gray-500">Created At</dt>
-                <dd class="mt-1 font-medium text-gray-800">
-                    {{ $materialReceived->created_at?->format('d M Y, h:i A') ?? '-' }}
-                </dd>
-            </div>
+            <dt>Created At</dt>
+            <dd>{{ $materialReceived->created_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
-            <div>
-                <dt class="text-gray-500">Last Updated</dt>
-                <dd class="mt-1 font-medium text-gray-800">
-                    {{ $materialReceived->updated_at?->format('d M Y, h:i A') ?? '-' }}
-                </dd>
-            </div>
+            <dt>Last Updated</dt>
+            <dd>{{ $materialReceived->updated_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
-            <div>
-                <dt class="text-gray-500">Receipt ID</dt>
-                <dd class="mt-1 font-medium text-gray-800">
-                    #{{ $materialReceived->id }}
-                </dd>
-            </div>
+            <dt>Receipt ID</dt>
+            <dd>#{{ $materialReceived->id }}</dd>
 
         </dl>
     </div>

@@ -31,7 +31,7 @@
     </div>
 
     {{-- Bible classification: authoritative display; legacy columns remain untouched in database. --}}
-    <div class="mb-5 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div class="mb-5">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-lg font-bold text-gray-900">Material Bible Classification</h2>
@@ -43,23 +43,34 @@
             </div>
         </div>
         @forelse(($biblePaths ?? collect()) as $path)
-            <div class="mb-3 grid grid-cols-1 gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div><p class="text-xs font-semibold uppercase text-gray-500">Trade Category</p><p class="mt-1 text-sm font-medium text-gray-900">{{ $path->trade_name }}</p></div>
-                <div><p class="text-xs font-semibold uppercase text-gray-500">Main Category</p><p class="mt-1 text-sm font-medium text-gray-900">{{ $path->main_name }}</p></div>
-                <div><p class="text-xs font-semibold uppercase text-gray-500">Sub Category</p><p class="mt-1 text-sm font-medium text-gray-900">{{ $path->sub_name }}</p></div>
-                <div><p class="text-xs font-semibold uppercase text-gray-500">Item</p><p class="mt-1 text-sm font-bold text-gray-900">{{ $materialType->material_type_name }}</p></div>
-            </div>
+            <dl class="sheet-details mb-3">
+                <dt>Trade Category</dt>
+                <dd>{{ $path->trade_name }}</dd>
+                <dt>Main Category</dt>
+                <dd>{{ $path->main_name }}</dd>
+                <dt>Sub Category</dt>
+                <dd>{{ $path->sub_name }}</dd>
+                <dt>Item</dt>
+                <dd>{{ $materialType->material_type_name }}</dd>
+            </dl>
         @empty
             <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">No active Material Bible classification mapping exists for this product. Historical product details remain preserved.</div>
         @endforelse
-        <div class="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div><p class="text-xs font-semibold uppercase text-gray-500">Default Unit</p><p class="mt-1 text-sm text-gray-900">{{ $materialType->unit?->unit_code ?? $materialType->unit?->unit_name ?? '-' }}</p></div>
-            <div><p class="text-xs font-semibold uppercase text-gray-500">Item Nature / Inventory Type</p><p class="mt-1 text-sm text-gray-900">{{ $materialType->inventory_type ?? '-' }}</p></div>
-            <div><p class="text-xs font-semibold uppercase text-gray-500">Internal Code</p><p class="mt-1 text-sm text-gray-900">{{ $materialType->material_type_code ?? '-' }}</p></div>
-            <div><p class="text-xs font-semibold uppercase text-gray-500">Catalogue Source</p><p class="mt-1 text-sm text-gray-900">{{ $materialType->catalogue_source_code ?? '-' }}</p></div>
-        </div>
+        <dl class="sheet-details mt-3">
+            <dt>Default Unit</dt>
+            <dd>{{ $materialType->unit?->unit_code ?? $materialType->unit?->unit_name ?? '-' }}</dd>
+            <dt>Item Nature / Inventory Type</dt>
+            <dd>{{ $materialType->inventory_type ?? '-' }}</dd>
+            <dt>Internal Code</dt>
+            <dd>{{ $materialType->material_type_code ?? '-' }}</dd>
+            <dt>Catalogue Source</dt>
+            <dd>{{ $materialType->catalogue_source_code ?? '-' }}</dd>
+        </dl>
         @if($materialType->remarks)
-            <div class="mt-4 border-t border-gray-100 pt-3"><p class="text-xs font-semibold uppercase text-gray-500">Product Remarks</p><p class="mt-1 whitespace-pre-line text-sm text-gray-700">{{ $materialType->remarks }}</p></div>
+            <dl class="sheet-details mt-4">
+                <dt>Product Remarks</dt>
+                <dd class="whitespace-pre-line">{{ $materialType->remarks }}</dd>
+            </dl>
         @endif
     </div>
 
@@ -288,25 +299,25 @@
         @endif
 
         <div class="overflow-x-auto">
-            <table class="table-sticky-actions min-w-full text-sm">
-                <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+            <table class="sheet">
+                <thead>
                     <tr>
-                        <th class="px-4 py-3 text-left">Brand</th>
-                        <th class="px-4 py-3 text-center">Preferred</th>
-                        <th class="px-4 py-3 text-center">Sort Order</th>
-                        <th class="px-4 py-3 text-center">Mapping Status</th>
-                        <th class="px-4 py-3 text-center">Brand Status</th>
-                        <th class="px-4 py-3 text-left">Remarks</th>
+                        <th>Brand</th>
+                        <th class="sheet-mid">Preferred</th>
+                        <th class="sheet-mid">Sort Order</th>
+                        <th class="sheet-mid">Mapping Status</th>
+                        <th class="sheet-mid">Brand Status</th>
+                        <th>Remarks</th>
                         @if(auth()->user()?->hasPermission('materials.manage'))
-                            <th class="px-4 py-3 text-right">Actions</th>
+                            <th class="sheet-num">Actions</th>
                         @endif
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-200">
+                <tbody>
                     @forelse($materialType->productBrandMappings->sortBy('sort_order') as $mapping)
                         <tr>
-                            <td class="px-4 py-3">
-                                <div class="font-semibold text-gray-900">
+                            <td>
+                                <div>
     {{ $mapping->brand?->brand_name ?? 'Missing Brand' }}
 </div>
 
@@ -319,28 +330,28 @@
     </div>
 @endif
                             </td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="sheet-mid">
                                 @if($mapping->is_preferred)
                                     <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Yes</span>
                                 @else
                                     <span class="text-gray-500">No</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-center text-gray-700">{{ $mapping->sort_order ?? 0 }}</td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="sheet-mid">{{ $mapping->sort_order ?? 0 }}</td>
+                            <td class="sheet-mid">
                                 <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $mapping->is_active ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700' }}">
                                     {{ $mapping->is_active ? 'Active' : 'Inactive' }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="sheet-mid">
                                 <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $mapping->brand?->is_active ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700' }}">
                                     {{ $mapping->brand?->is_active ? 'Active' : 'Inactive' }}
                                 </span>
                             </td>
-                            <td class="max-w-xs px-4 py-3 text-gray-700">{{ $mapping->remarks ?: '-' }}</td>
+                            <td class="max-w-xs">{{ $mapping->remarks ?: '-' }}</td>
 
                             @if(auth()->user()?->hasPermission('materials.manage'))
-                                <td class="px-4 py-3 text-right">
+                                <td class="sheet-num">
                                     <div class="flex flex-wrap justify-end gap-2">
                                         <details class="text-left">
                                             <summary class="cursor-pointer list-none rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
@@ -390,8 +401,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-8 text-center">
-                                <div class="font-medium text-gray-700">No Brand Associations yet.</div>
+                            <td colspan="7" class="sheet-mid">
+                                <div>No Brand Associations yet.</div>
                                 <div class="mt-1 text-xs text-gray-500">
                                     Assign existing Brand Masters to this Product to make them available in canonical material workflows.
                                 </div>
@@ -404,25 +415,25 @@
     </div>
 
     {{-- Bible row-level display: F and G remain distinct; imported remarks are read-only. --}}
-    <div id="bible-variants" class="mt-5 rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-4">
+    <div id="bible-variants" class="mt-5">
+        <div class="sheet-title flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h2 class="font-bold text-gray-900">Material Bible — Sub Items &amp; Specifications</h2>
-                <p class="mt-1 text-xs text-gray-500">Workbook columns F and G are displayed separately. Imported metadata is available under each row.</p>
+                <h2>Material Bible — Sub Items &amp; Specifications</h2>
+                <p>Workbook columns F and G are displayed separately. Imported metadata is available under each row.</p>
             </div>
             <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">{{ $materialType->variants->count() }} variants</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="min-w-full text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-600"><tr>
-                    <th class="px-4 py-3 text-left">Sub Item / Variant</th>
-                    <th class="px-4 py-3 text-left">Size / Grade / Finish / Specification</th>
-                    <th class="px-4 py-3 text-left">Unit</th>
-                    <th class="px-4 py-3 text-left">Bible Category</th>
-                    <th class="px-4 py-3 text-left">Status</th>
-                    <th class="px-4 py-3 text-right">Details</th>
+            <table class="sheet">
+                <thead><tr>
+                    <th>Sub Item / Variant</th>
+                    <th>Size / Grade / Finish / Specification</th>
+                    <th>Unit</th>
+                    <th>Bible Category</th>
+                    <th>Status</th>
+                    <th class="sheet-num">Details</th>
                 </tr></thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
                     @forelse($materialType->variants->sortBy('sort_order') as $variant)
                         @php
                             $fullVariantName = trim((string) $variant->variant_name);
@@ -444,28 +455,30 @@
                             if (preg_match('/(?:^|;\s*)Controlled:\s*(.*)$/s', $metadata, $match)) $controlled = trim($match[1]);
                         @endphp
                         <tr class="align-top">
-                            <td class="px-4 py-3 font-medium text-gray-900">{{ $subItemValue !== '' ? $subItemValue : '—' }}</td>
-                            <td class="px-4 py-3 text-gray-800">{{ $sizeValue !== '' ? $sizeValue : '—' }}</td>
-                            <td class="px-4 py-3 text-gray-800">{{ $variant->unit?->unit_code ?? $variant->unit?->unit_name ?? $materialType->unit?->unit_code ?? '-' }}</td>
-                            <td class="px-4 py-3 text-xs text-gray-600">
+                            <td>{{ $subItemValue !== '' ? $subItemValue : '—' }}</td>
+                            <td>{{ $sizeValue !== '' ? $sizeValue : '—' }}</td>
+                            <td>{{ $variant->unit?->unit_code ?? $variant->unit?->unit_name ?? $materialType->unit?->unit_code ?? '-' }}</td>
+                            <td>
                                 @forelse($variantBiblePaths->unique('sub_id') as $mappedPath)
                                     <div>{{ $mappedPath->trade_name }} / {{ $mappedPath->main_name }} / {{ $mappedPath->sub_name }}</div>
                                 @empty
                                     <span class="text-gray-400">Product-level classification</span>
                                 @endforelse
                             </td>
-                            <td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs font-semibold {{ $variant->is_active ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700' }}">{{ $variant->is_active ? 'Active' : 'Inactive' }}</span></td>
-                            <td class="px-4 py-3 text-right">
+                            <td><span class="rounded-full px-2 py-1 text-xs font-semibold {{ $variant->is_active ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700' }}">{{ $variant->is_active ? 'Active' : 'Inactive' }}</span></td>
+                            <td class="sheet-num">
                                 <details class="group relative inline-block text-left">
                                     <summary class="cursor-pointer whitespace-nowrap rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-gray-50">View details</summary>
-                                    <div class="mt-2 w-72 max-w-[75vw] rounded-lg border border-gray-200 bg-gray-50 p-3 text-left shadow-sm sm:w-96">
+                                    <div class="mt-2 w-72 max-w-[75vw] text-left sm:w-96">
                                         <dl class="space-y-2 text-xs">
                                             <div><dt class="font-semibold text-gray-500">Item Nature</dt><dd class="mt-0.5 break-words text-gray-800">{{ $nature ?: 'Not separately recorded' }}</dd></div>
                                             <div><dt class="font-semibold text-gray-500">Used In / Application</dt><dd class="mt-0.5 break-words text-gray-800">{{ $application ?: 'Not separately recorded' }}</dd></div>
-                                            <div class="grid grid-cols-2 gap-3">
-                                                <div><dt class="font-semibold text-gray-500">Daily Use / Fast Moving</dt><dd class="mt-0.5 text-gray-800">{{ $fastMoving ?: 'Not recorded' }}</dd></div>
-                                                <div><dt class="font-semibold text-gray-500">High Value / Controlled</dt><dd class="mt-0.5 text-gray-800">{{ $controlled ?: 'Not recorded' }}</dd></div>
-                                            </div>
+                                            <dl class="sheet-details">
+                                                <dt>Daily Use / Fast Moving</dt>
+                                                <dd>{{ $fastMoving ?: 'Not recorded' }}</dd>
+                                                <dt>High Value / Controlled</dt>
+                                                <dd>{{ $controlled ?: 'Not recorded' }}</dd>
+                                            </dl>
                                             <div><dt class="font-semibold text-gray-500">Variant ID / Code</dt><dd class="mt-0.5 break-all text-gray-800">#{{ $variant->id }} · {{ $variant->variant_code ?: '—' }}</dd></div>
                                             @if($metadata !== '')
                                                 <div class="border-t border-gray-200 pt-2"><dt class="font-semibold text-gray-500">Original Imported / Variant Remarks</dt><dd class="mt-1 whitespace-pre-line break-words text-gray-700">{{ $metadata }}</dd></div>
@@ -476,7 +489,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No variant rows are available for this product.</td></tr>
+                        <tr><td colspan="6" class="sheet-mid">No variant rows are available for this product.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -582,37 +595,37 @@
     </details>
 
     {{-- Usage Mappings --}}
-    <div class="mt-5 rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="mt-5">
 
-        <div class="border-b border-gray-200 px-4 py-3">
-            <h2 class="font-bold text-gray-900">
+        <div class="sheet-title">
+            <h2>
                 Product Usage Mapping
             </h2>
 
-            <p class="mt-1 text-xs text-gray-500">
+            <p>
                 Shows where this Product may be used in construction execution.
             </p>
         </div>
 
         <div class="overflow-x-auto">
 
-            <table class="min-w-full text-sm">
+            <table class="sheet">
 
-                <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+                <thead>
                     <tr>
-                        <th class="px-4 py-3 text-left">Source</th>
-                        <th class="px-4 py-3 text-left">Usage Type</th>
-                        <th class="px-4 py-3 text-center">Primary</th>
-                        <th class="px-4 py-3 text-center">Status</th>
+                        <th>Source</th>
+                        <th>Usage Type</th>
+                        <th class="sheet-mid">Primary</th>
+                        <th class="sheet-mid">Status</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-200">
+                <tbody>
 
                     @forelse($materialType->usageMappings as $usage)
                         <tr>
-                            <td class="px-4 py-3">
-                                <div class="font-medium text-gray-900">
+                            <td>
+                                <div>
                                     {{ $usage->source_name ?? $usage->source_code ?? '-' }}
                                 </div>
 
@@ -623,22 +636,22 @@
                                 @endif
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td>
                                 {{ $usage->usage_type ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3 text-center">
+                            <td class="sheet-mid">
                                 {{ $usage->is_primary ? 'Yes' : 'No' }}
                             </td>
 
-                            <td class="px-4 py-3 text-center">
+                            <td class="sheet-mid">
                                 {{ $usage->is_active ? 'Active' : 'Inactive' }}
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="4"
-                                class="px-4 py-8 text-center text-gray-500">
+                                class="sheet-mid">
                                 No Product Usage Mappings.
                             </td>
                         </tr>

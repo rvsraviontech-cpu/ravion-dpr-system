@@ -61,7 +61,7 @@
     @endif
 
     {{-- Summary --}}
-    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div>
 
         <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 
@@ -91,121 +91,56 @@
 
         </div>
 
-        <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <dl class="sheet-details mt-3">
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Project
-                </div>
+            <dt>Project</dt>
+            <dd>{{ $siteIssue->project?->project_name ?? '-' }}</dd>
 
-                <div class="mt-1 font-semibold text-gray-800">
-                    {{ $siteIssue->project?->project_name ?? '-' }}
-                </div>
-            </div>
+            <dt>Issue Date</dt>
+            <dd>{{ $siteIssue->issue_date?->format('d M Y') ?? '-' }}</dd>
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Issue Date
-                </div>
+            <dt>Reported By</dt>
+            <dd>{{ $siteIssue->creator?->name ?? '-' }}</dd>
 
-                <div class="mt-1 font-semibold text-gray-800">
-                    {{ $siteIssue->issue_date?->format('d M Y') ?? '-' }}
-                </div>
-            </div>
+            <dt>DPR Link</dt>
+            <dd>
+                @if($siteIssue->is_dpr_linked)
+                    <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                        Linked to DPR #{{ $siteIssue->dpr_id }}
+                    </span>
+                @else
+                    <span class="inline-flex rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
+                        Not Linked
+                    </span>
+                @endif
+            </dd>
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Reported By
-                </div>
-
-                <div class="mt-1 font-semibold text-gray-800">
-                    {{ $siteIssue->creator?->name ?? '-' }}
-                </div>
-            </div>
-
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    DPR Link
-                </div>
-
-                <div class="mt-1">
-                    @if($siteIssue->is_dpr_linked)
-                        <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
-                            Linked to DPR #{{ $siteIssue->dpr_id }}
-                        </span>
-                    @else
-                        <span class="inline-flex rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-800">
-                            Not Linked
-                        </span>
-                    @endif
-                </div>
-            </div>
-
-        </div>
+        </dl>
     </div>
 
     {{-- Location --}}
-    <div class="mt-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div class="mt-6">
 
-        <x-rds.section-title
-            title="Issue Location"
-            subtitle="Exact project location where the issue was observed."
-            icon="📍"
-        />
+        <x-rds.section-title compact title="Issue Location" />
 
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-5">
+        <dl class="sheet-details">
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Block
-                </div>
+            <dt>Block</dt>
+            <dd>{{ $siteIssue->block?->name ?? '-' }}</dd>
 
-                <div class="mt-1 font-medium text-gray-800">
-                    {{ $siteIssue->block?->name ?? '-' }}
-                </div>
-            </div>
+            <dt>Floor</dt>
+            <dd>{{ $siteIssue->floor?->name ?? '-' }}</dd>
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Floor
-                </div>
+            <dt>Unit / Flat</dt>
+            <dd>{{ $siteIssue->unit?->name ?? '-' }}</dd>
 
-                <div class="mt-1 font-medium text-gray-800">
-                    {{ $siteIssue->floor?->name ?? '-' }}
-                </div>
-            </div>
+            <dt>Room / Space</dt>
+            <dd>{{ $siteIssue->room?->name ?? '-' }}</dd>
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Unit / Flat
-                </div>
+            <dt>Sub-space / Element</dt>
+            <dd>{{ $siteIssue->subspace?->name ?? '-' }}</dd>
 
-                <div class="mt-1 font-medium text-gray-800">
-                    {{ $siteIssue->unit?->name ?? '-' }}
-                </div>
-            </div>
-
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Room / Space
-                </div>
-
-                <div class="mt-1 font-medium text-gray-800">
-                    {{ $siteIssue->room?->name ?? '-' }}
-                </div>
-            </div>
-
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Sub-space / Element
-                </div>
-
-                <div class="mt-1 font-medium text-gray-800">
-                    {{ $siteIssue->subspace?->name ?? '-' }}
-                </div>
-            </div>
-
-        </div>
+        </dl>
 
         @if($siteIssue->location_path)
             <div class="mt-5 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
@@ -215,177 +150,59 @@
     </div>
 
     {{-- Activity + Responsibility --}}
-    <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <div class="mt-5">
+        <x-rds.section-title compact title="Activity & Responsibility" />
 
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-
-            <x-rds.section-title
-                title="Related Activity"
-                subtitle="Construction activity associated with this issue."
-                icon="⚙️"
-            />
-
-            <div class="font-semibold text-gray-800">
+        <dl class="sheet-details">
+            <dt>Related Activity</dt>
+            <dd class="sheet-wide">
                 {{ $siteIssue->activity?->activity_name ?? '-' }}
-            </div>
-
-            @if($siteIssue->related_activity)
-                <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-                    {{ $siteIssue->related_activity }}
-                </div>
-            @endif
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-
-            <x-rds.section-title
-                title="Responsibility & Closure"
-                subtitle="Assignment and target closure information."
-                icon="👤"
-            />
-
-            <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
-
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Responsible
-                    </div>
-
-                    <div class="mt-1 font-medium text-gray-800">
-                        {{ $siteIssue->responsible_person ?: '-' }}
-                    </div>
-                </div>
-
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Target Closure
-                    </div>
-
-                    <div class="mt-1 font-medium text-gray-800">
-                        {{ $siteIssue->target_closure_date?->format('d M Y') ?? '-' }}
-                    </div>
-                </div>
-
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Actual Closure
-                    </div>
-
-                    <div class="mt-1 font-medium text-gray-800">
-                        {{ $siteIssue->actual_closure_date?->format('d M Y') ?? '-' }}
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-    </div>
-
-    {{-- Description + Root Cause --}}
-    <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-
-            <x-rds.section-title
-                title="Description"
-                subtitle="Detailed description of the reported issue."
-                icon="📝"
-            />
-
-            <div class="whitespace-pre-line text-sm leading-6 text-gray-700">
-                {{ $siteIssue->description ?: '-' }}
-            </div>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-
-            <x-rds.section-title
-                title="Root Cause"
-                subtitle="Identified or suspected root cause."
-                icon="🔎"
-            />
-
-            <div class="whitespace-pre-line text-sm leading-6 text-gray-700">
-                {{ $siteIssue->root_cause ?: '-' }}
-            </div>
-        </div>
-
-    </div>
-
-    {{-- Escalation --}}
-    <div class="mt-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-
-        <x-rds.section-title
-            title="Escalation"
-            subtitle="Escalation level currently assigned to this issue."
-            icon="📢"
-        />
-
-        <div class="flex flex-wrap gap-3">
-
-            @if($siteIssue->escalated_to_management)
-                <span class="inline-flex rounded-full bg-red-100 px-4 py-2 text-sm font-semibold text-red-800">
-                    Escalated to Management
-                </span>
-            @endif
-
-            @if($siteIssue->escalated_to_pmo)
-                <span class="inline-flex rounded-full bg-orange-100 px-4 py-2 text-sm font-semibold text-orange-800">
-                    Escalated to PMO
-                </span>
-            @endif
-
-            @if(
-                !$siteIssue->escalated_to_pmo
-                && !$siteIssue->escalated_to_management
-            )
-                <span class="text-sm text-gray-500">
+                @if($siteIssue->related_activity)
+                    <div class="text-gray-600">{{ $siteIssue->related_activity }}</div>
+                @endif
+            </dd>
+            <dt>Responsible</dt>
+            <dd>{{ $siteIssue->responsible_person ?: '-' }}</dd>
+            <dt>Target Closure</dt>
+            <dd>{{ $siteIssue->target_closure_date?->format('d M Y') ?? '-' }}</dd>
+            <dt>Actual Closure</dt>
+            <dd>{{ $siteIssue->actual_closure_date?->format('d M Y') ?? '-' }}</dd>
+            <dt>Escalation</dt>
+            <dd class="sheet-wide">
+                @if($siteIssue->escalated_to_management)
+                    <span class="font-semibold text-red-700">Escalated to Management</span>
+                @endif
+                @if($siteIssue->escalated_to_management && $siteIssue->escalated_to_pmo), @endif
+                @if($siteIssue->escalated_to_pmo)
+                    <span class="font-semibold text-orange-700">Escalated to PMO</span>
+                @endif
+                @if(! $siteIssue->escalated_to_pmo && ! $siteIssue->escalated_to_management)
                     No escalation.
-                </span>
-            @endif
-
-        </div>
+                @endif
+            </dd>
+        </dl>
     </div>
 
-    {{-- Resolution --}}
-    <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
+    {{-- Description, cause and resolution --}}
+    <div class="mt-5">
+        <x-rds.section-title compact title="Issue Notes" />
 
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-
-            <x-rds.section-title
-                title="Resolution"
-                subtitle="Corrective action and resolution details."
-                icon="✅"
-            />
-
-            <div class="whitespace-pre-line text-sm leading-6 text-gray-700">
-                {{ $siteIssue->resolution ?: '-' }}
-            </div>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-
-            <x-rds.section-title
-                title="Remarks"
-                subtitle="Additional notes and observations."
-                icon="💬"
-            />
-
-            <div class="whitespace-pre-line text-sm leading-6 text-gray-700">
-                {{ $siteIssue->remarks ?: '-' }}
-            </div>
-        </div>
-
+        <dl class="sheet-details">
+            <dt>Description</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $siteIssue->description ?: '-' }}</dd>
+            <dt>Root Cause</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $siteIssue->root_cause ?: '-' }}</dd>
+            <dt>Resolution</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $siteIssue->resolution ?: '-' }}</dd>
+            <dt>Remarks</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $siteIssue->remarks ?: '-' }}</dd>
+        </dl>
     </div>
 
     {{-- Photos --}}
     <div class="mt-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
 
-        <x-rds.section-title
-            title="Site Issue Photos"
-            subtitle="Photographic evidence attached to this issue."
-            icon="📷"
-        >
+        <x-rds.section-title compact title="Site Issue Photos">
             <x-slot:actions>
                 <span class="rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-800">
                     {{ $siteIssue->photos->count() }} Photo{{ $siteIssue->photos->count() === 1 ? '' : 's' }}
@@ -451,47 +268,22 @@
     </div>
 
     {{-- Record Information --}}
-    <div class="mt-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <div class="mt-6">
 
-        <x-rds.section-title
-            title="Record Information"
-            subtitle="System information for this issue record."
-            icon="ℹ️"
-        />
+        <x-rds.section-title compact title="Record Information" />
 
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Created
-                </div>
+            <dt>Created</dt>
+            <dd>{{ $siteIssue->created_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
-                <div class="mt-1 text-sm text-gray-800">
-                    {{ $siteIssue->created_at?->format('d M Y, h:i A') ?? '-' }}
-                </div>
-            </div>
+            <dt>Last Updated</dt>
+            <dd>{{ $siteIssue->updated_at?->format('d M Y, h:i A') ?? '-' }}</dd>
 
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Last Updated
-                </div>
+            <dt>Record ID</dt>
+            <dd>#{{ $siteIssue->id }}</dd>
 
-                <div class="mt-1 text-sm text-gray-800">
-                    {{ $siteIssue->updated_at?->format('d M Y, h:i A') ?? '-' }}
-                </div>
-            </div>
-
-            <div>
-                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Record ID
-                </div>
-
-                <div class="mt-1 text-sm text-gray-800">
-                    #{{ $siteIssue->id }}
-                </div>
-            </div>
-
-        </div>
+        </dl>
     </div>
 
     <div class="mt-6 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">

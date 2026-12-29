@@ -60,96 +60,56 @@
     {{-- Overview --}}
     <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
 
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Department Details
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Code</div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">
-                        {{ $department->code }}
-                    </div>
-                </div>
+                <dt>Code</dt>
+                <dd>{{ $department->code }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Name</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $department->name }}
-                    </div>
-                </div>
+                <dt>Name</dt>
+                <dd>{{ $department->name }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Sort Order</div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $department->sort_order }}
-                    </div>
-                </div>
+                <dt>Sort Order</dt>
+                <dd>{{ $department->sort_order }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Status</div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">
-                        {{ $department->is_active ? 'Active' : 'Inactive' }}
-                    </div>
-                </div>
+                <dt>Status</dt>
+                <dd>{{ $department->is_active ? 'Active' : 'Inactive' }}</dd>
 
-            </div>
+            </dl>
 
         </div>
 
 
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div>
 
-            <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+            <div class="sheet-title">
+                <h2>
                     Usage Summary
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100">
+            <dl class="sheet-details">
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Designations
-                    </div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">
-                        {{ $department->designations->count() }}
-                    </div>
-                </div>
+                <dt>Designations</dt>
+                <dd>{{ $department->designations->count() }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Users
-                    </div>
-                    <div class="col-span-2 text-sm font-semibold text-gray-900">
-                        {{ $department->users->count() }}
-                    </div>
-                </div>
+                <dt>Users</dt>
+                <dd>{{ $department->users->count() }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Created
-                    </div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $department->created_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Created</dt>
+                <dd>{{ $department->created_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-                <div class="grid grid-cols-3 gap-4 px-5 py-3">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Updated
-                    </div>
-                    <div class="col-span-2 text-sm text-gray-900">
-                        {{ $department->updated_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Updated</dt>
+                <dd>{{ $department->updated_at?->format('d M Y, h:i A') ?? '—' }}</dd>
 
-            </div>
+            </dl>
 
         </div>
 
@@ -157,15 +117,15 @@
 
 
     {{-- Designations --}}
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div>
 
-        <div class="flex flex-col gap-2 border-b border-gray-200 bg-gray-50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="sheet-title flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-sm font-semibold text-gray-900">
+                <h2>
                     Employee Designations
                 </h2>
 
-                <p class="mt-0.5 text-xs text-gray-500">
+                <p>
                     Designations linked to this department.
                 </p>
             </div>
@@ -180,41 +140,41 @@
 
         <div class="overflow-x-auto">
 
-            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
+            <table class="sheet">
 
-                <thead class="bg-white">
-                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <th class="px-4 py-3">Code</th>
-                        <th class="px-4 py-3">Designation</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Action</th>
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Designation</th>
+                        <th>Status</th>
+                        <th class="sheet-num">Action</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
 
                     @forelse($department->designations as $designation)
                         <tr>
-                            <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-700">
+                            <td class="font-mono">
                                 {{ $designation->code }}
                             </td>
 
-                            <td class="px-4 py-3 text-sm font-semibold text-gray-900">
+                            <td>
                                 {{ $designation->name }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td>
                                 {{ $designation->is_active ? 'Active' : 'Inactive' }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="sheet-num">
                                 <a href="{{ route('employee-designations.show', $designation->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="4"
-                                class="px-4 py-8 text-center text-sm text-gray-500">
+                                class="sheet-mid">
                                 No designations linked to this department.
                             </td>
                         </tr>
@@ -230,42 +190,42 @@
 
 
     {{-- Assigned Users --}}
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div>
 
-        <div class="border-b border-gray-200 bg-gray-50 px-5 py-3">
-            <h2 class="text-sm font-semibold text-gray-900">
+        <div class="sheet-title">
+            <h2>
                 Assigned Users
             </h2>
 
-            <p class="mt-0.5 text-xs text-gray-500">
+            <p>
                 Users currently mapped to this department.
             </p>
         </div>
 
         <div class="overflow-x-auto">
 
-            <table class="table-sticky-actions min-w-full divide-y divide-gray-200">
+            <table class="sheet">
 
-                <thead class="bg-white">
-                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <th class="px-4 py-3">Code</th>
-                        <th class="px-4 py-3">User</th>
-                        <th class="px-4 py-3">Designation</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Action</th>
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>User</th>
+                        <th>Designation</th>
+                        <th>Status</th>
+                        <th class="sheet-num">Action</th>
                     </tr>
                 </thead>
 
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
 
                     @forelse($department->users as $user)
                         <tr>
-                            <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-700">
+                            <td class="font-mono">
                                 {{ $user->employee_code ?? '—' }}
                             </td>
 
-                            <td class="px-4 py-3">
-                                <div class="text-sm font-semibold text-gray-900">
+                            <td>
+                                <div>
                                     {{ $user->name }}
                                 </div>
 
@@ -274,22 +234,22 @@
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-700">
+                            <td>
                                 {{ $user->employeeDesignation?->name ?? $user->designation ?? '—' }}
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-gray-700">
+                            <td>
                                 {{ $user->account_status }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="sheet-num">
                                 <a href="{{ route('users.show', $user->id) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="5"
-                                class="px-4 py-8 text-center text-sm text-gray-500">
+                                class="sheet-mid">
                                 No users assigned to this department.
                             </td>
                         </tr>

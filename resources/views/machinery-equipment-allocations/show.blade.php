@@ -192,116 +192,67 @@
         <div class="space-y-6 xl:col-span-2">
 
             {{-- Equipment --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h2 class="text-base font-semibold text-gray-900">
+            <div>
+                <h2 class="sheet-title">
                     Equipment
                 </h2>
 
-                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <dl class="sheet-details mt-3">
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Equipment Code
-                        </div>
+                    <dt>Equipment Code</dt>
+                    <dd>{{ $allocation->equipment?->equipment_code }}</dd>
 
-                        <div class="mt-1 font-semibold text-gray-900">
-                            {{ $allocation->equipment?->equipment_code }}
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Equipment
-                        </div>
-
-                        <div class="mt-1 font-semibold text-gray-900">
+                    <dt>Equipment</dt>
+                    <dd>
+                        <div>
                             {{ $allocation->equipment?->display_name }}
                         </div>
 
                         <div class="text-xs text-gray-500">
                             {{ $allocation->equipment?->machineryTool?->machine_name }}
                         </div>
-                    </div>
+                    </dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Tracking
-                        </div>
+                    <dt>Tracking</dt>
+                    <dd>{{ ucfirst($allocation->equipment?->tracking_mode ?? '-') }}</dd>
 
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ ucfirst($allocation->equipment?->tracking_mode ?? '-') }}
-                        </div>
-                    </div>
+                    <dt>Ownership</dt>
+                    <dd>{{ $allocation->equipment?->ownership_label ?? '-' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Ownership
-                        </div>
+                    <dt>Registered Quantity</dt>
+                    <dd>
+                        {{ $formatQty($allocation->equipment?->quantity ?? 0) }}
+                        {{ $allocation->equipment?->unit }}
+                    </dd>
 
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ $allocation->equipment?->ownership_label ?? '-' }}
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Registered Quantity
-                        </div>
-
-                        <div class="mt-1 text-sm font-semibold text-gray-900">
-                            {{ $formatQty($allocation->equipment?->quantity ?? 0) }}
-                            {{ $allocation->equipment?->unit }}
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Operational Status
-                        </div>
-
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ $allocation->equipment?->status_label ?? '-' }}
-                        </div>
-                    </div>
-                </div>
+                    <dt>Operational Status</dt>
+                    <dd>{{ $allocation->equipment?->status_label ?? '-' }}</dd>
+                </dl>
             </div>
 
             {{-- Movement --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h2 class="text-base font-semibold text-gray-900">
+            <div>
+                <h2 class="sheet-title">
                     Movement Details
                 </h2>
 
-                <div class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <dl class="sheet-details mt-3">
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Movement Type
-                        </div>
+                    <dt>Movement Type</dt>
+                    <dd>
+                        {{ $movementTypes[$allocation->movement_type]
+                        ?? ucwords(str_replace('_', ' ', $allocation->movement_type)) }}
+                    </dd>
 
-                        <div class="mt-1 font-semibold text-gray-900">
-                            {{ $movementTypes[$allocation->movement_type]
-                                ?? ucwords(str_replace('_', ' ', $allocation->movement_type)) }}
-                        </div>
-                    </div>
+                    <dt>Quantity</dt>
+                    <dd>
+                        {{ $formatQty($allocation->quantity) }}
+                        {{ $allocation->unit }}
+                    </dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Quantity
-                        </div>
-
-                        <div class="mt-1 text-lg font-bold text-gray-900">
-                            {{ $formatQty($allocation->quantity) }}
-                            {{ $allocation->unit }}
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            From
-                        </div>
-
-                        <div class="mt-1 font-semibold text-gray-900">
+                    <dt>From</dt>
+                    <dd>
+                        <div>
                             {{ $allocation->fromProject?->project_name
                                 ?? 'Company Yard / Unallocated' }}
                         </div>
@@ -311,14 +262,11 @@
                                 {{ $allocation->fromProject->project_code }}
                             </div>
                         @endif
-                    </div>
+                    </dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            To
-                        </div>
-
-                        <div class="mt-1 font-semibold text-gray-900">
+                    <dt>To</dt>
+                    <dd>
+                        <div>
                             {{ $allocation->toProject?->project_name
                                 ?? 'Company Yard / Unallocated' }}
                         </div>
@@ -328,97 +276,50 @@
                                 {{ $allocation->toProject->project_code }}
                             </div>
                         @endif
-                    </div>
+                    </dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Movement Date
-                        </div>
+                    <dt>Movement Date</dt>
+                    <dd>{{ $allocation->movement_date?->format('d M Y') }}</dd>
 
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ $allocation->movement_date?->format('d M Y') }}
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Movement Time
-                        </div>
-
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ $allocation->movement_time
-                                ? \Illuminate\Support\Carbon::parse($allocation->movement_time)->format('h:i A')
-                                : '—' }}
-                        </div>
-                    </div>
+                    <dt>Movement Time</dt>
+                    <dd>
+                        {{ $allocation->movement_time
+                        ? \Illuminate\Support\Carbon::parse($allocation->movement_time)->format('h:i A')
+                        : '—' }}
+                    </dd>
 
                     @if ($allocation->expected_return_date)
-                        <div>
-                            <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                Expected Return
-                            </div>
-
-                            <div class="mt-1 text-sm text-gray-900">
-                                {{ $allocation->expected_return_date->format('d M Y') }}
-                            </div>
-                        </div>
+                        <dt>Expected Return</dt>
+                        <dd>{{ $allocation->expected_return_date->format('d M Y') }}</dd>
                     @endif
 
                     @if ($allocation->actual_return_date)
-                        <div>
-                            <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                Actual Return
-                            </div>
-
-                            <div class="mt-1 text-sm text-gray-900">
-                                {{ $allocation->actual_return_date->format('d M Y') }}
-                            </div>
-                        </div>
+                        <dt>Actual Return</dt>
+                        <dd>{{ $allocation->actual_return_date->format('d M Y') }}</dd>
                     @endif
-                </div>
+                </dl>
             </div>
 
             {{-- Transport --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h2 class="text-base font-semibold text-gray-900">
+            <div>
+                <h2 class="sheet-title">
                     Reference & Transport
                 </h2>
 
-                <div class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <dl class="sheet-details mt-3">
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Reference Number
-                        </div>
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ $allocation->reference_number ?: '—' }}
-                        </div>
-                    </div>
+                    <dt>Reference Number</dt>
+                    <dd>{{ $allocation->reference_number ?: '—' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Challan Number
-                        </div>
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ $allocation->challan_number ?: '—' }}
-                        </div>
-                    </div>
+                    <dt>Challan Number</dt>
+                    <dd>{{ $allocation->challan_number ?: '—' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Vehicle Number
-                        </div>
-                        <div class="mt-1 text-sm text-gray-900">
-                            {{ $allocation->vehicle_number ?: '—' }}
-                        </div>
-                    </div>
+                    <dt>Vehicle Number</dt>
+                    <dd>{{ $allocation->vehicle_number ?: '—' }}</dd>
 
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Driver
-                        </div>
-
-                        <div class="mt-1 text-sm text-gray-900">
+                    <dt>Driver</dt>
+                    <dd>
+                        <div>
                             {{ $allocation->driver_name ?: '—' }}
                         </div>
 
@@ -427,18 +328,11 @@
                                 {{ $allocation->driver_mobile }}
                             </div>
                         @endif
-                    </div>
+                    </dd>
 
-                    <div class="sm:col-span-2">
-                        <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Remarks
-                        </div>
-
-                        <div class="mt-1 whitespace-pre-line text-sm text-gray-900">
-                            {{ $allocation->remarks ?: '—' }}
-                        </div>
-                    </div>
-                </div>
+                    <dt>Remarks</dt>
+                    <dd class="sheet-wide whitespace-pre-line">{{ $allocation->remarks ?: '—' }}</dd>
+                </dl>
             </div>
         </div>
 
@@ -523,19 +417,16 @@
             </div>
 
             {{-- Workflow Audit --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h2 class="text-base font-semibold text-gray-900">
+            <div>
+                <h2 class="sheet-title">
                     Workflow
                 </h2>
 
-                <div class="mt-4 space-y-4 text-sm">
+                <dl class="sheet-details mt-3">
 
-                    <div>
-                        <div class="text-xs uppercase tracking-wide text-gray-500">
-                            Created
-                        </div>
-
-                        <div class="mt-1 text-gray-900">
+                    <dt>Created</dt>
+                    <dd>
+                        <div>
                             {{ $allocation->created_at?->format('d M Y, h:i A') }}
                         </div>
 
@@ -544,15 +435,12 @@
                                 {{ $allocation->createdBy->name }}
                             </div>
                         @endif
-                    </div>
+                    </dd>
 
                     @if ($allocation->transferred_at)
-                        <div>
-                            <div class="text-xs uppercase tracking-wide text-gray-500">
-                                Transferred / Dispatched
-                            </div>
-
-                            <div class="mt-1 text-gray-900">
+                        <dt>Transferred / Dispatched</dt>
+                        <dd>
+                            <div>
                                 {{ $allocation->transferred_at->format('d M Y, h:i A') }}
                             </div>
 
@@ -561,16 +449,13 @@
                                     {{ $allocation->transferredBy->name }}
                                 </div>
                             @endif
-                        </div>
+                        </dd>
                     @endif
 
                     @if ($allocation->received_at)
-                        <div>
-                            <div class="text-xs uppercase tracking-wide text-gray-500">
-                                Received
-                            </div>
-
-                            <div class="mt-1 text-gray-900">
+                        <dt>Received</dt>
+                        <dd>
+                            <div>
                                 {{ $allocation->received_at->format('d M Y, h:i A') }}
                             </div>
 
@@ -579,16 +464,13 @@
                                     {{ $allocation->receivedBy->name }}
                                 </div>
                             @endif
-                        </div>
+                        </dd>
                     @endif
 
                     @if ($allocation->cancelled_at)
-                        <div>
-                            <div class="text-xs uppercase tracking-wide text-red-500">
-                                Cancelled
-                            </div>
-
-                            <div class="mt-1 text-gray-900">
+                        <dt>Cancelled</dt>
+                        <dd>
+                            <div>
                                 {{ $allocation->cancelled_at->format('d M Y, h:i A') }}
                             </div>
 
@@ -603,9 +485,9 @@
                                     {{ $allocation->cancellation_reason }}
                                 </div>
                             @endif
-                        </div>
+                        </dd>
                     @endif
-                </div>
+                </dl>
             </div>
         </div>
     </div>

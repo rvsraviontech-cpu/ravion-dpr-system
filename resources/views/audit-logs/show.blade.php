@@ -13,51 +13,35 @@
     </a>
 </div>
 
-<div class="bg-white rounded shadow p-6">
+<div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+    <dl class="sheet-details mb-6">
 
-        <div>
-            <strong>Date:</strong>
-            {{ $auditLog->created_at->format('d-m-Y H:i:s') }}
-        </div>
+        <dt>Date</dt>
+        <dd>{{ $auditLog->created_at->format('d-m-Y H:i:s') }}</dd>
 
-        <div>
-            <strong>User:</strong>
-            {{ optional($auditLog->user)->name ?? 'System' }}
-        </div>
+        <dt>User</dt>
+        <dd>{{ optional($auditLog->user)->name ?? 'System' }}</dd>
 
-        <div>
-            <strong>Module:</strong>
-            {{ $auditLog->module }}
-        </div>
+        <dt>Module</dt>
+        <dd>{{ $auditLog->module }}</dd>
 
-        <div>
-            <strong>Action:</strong>
-            {{ $auditLog->action }}
-        </div>
+        <dt>Action</dt>
+        <dd>{{ $auditLog->action }}</dd>
 
-        <div>
-            <strong>Record Type:</strong>
-            {{ $auditLog->record_type ?? '-' }}
-        </div>
+        <dt>Record Type</dt>
+        <dd>{{ $auditLog->record_type ?? '-' }}</dd>
 
-        <div>
-            <strong>Record ID:</strong>
-            {{ $auditLog->record_id ?? '-' }}
-        </div>
+        <dt>Record ID</dt>
+        <dd>{{ $auditLog->record_id ?? '-' }}</dd>
 
-        <div>
-            <strong>IP Address:</strong>
-            {{ $auditLog->ip_address ?? '-' }}
-        </div>
+        <dt>IP Address</dt>
+        <dd>{{ $auditLog->ip_address ?? '-' }}</dd>
 
-        <div>
-            <strong>User Agent:</strong>
-            {{ $auditLog->user_agent ?? '-' }}
-        </div>
+        <dt>User Agent</dt>
+        <dd>{{ $auditLog->user_agent ?? '-' }}</dd>
 
-    </div>
+    </dl>
 
     <div class="mb-6">
         <strong>Description:</strong>

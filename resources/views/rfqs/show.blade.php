@@ -18,18 +18,18 @@
         </div>
     @endif
 
-    <section class="mb-5 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <h2 class="border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-900">Requested Materials</h2>
+    <section class="mb-5">
+        <h2 class="sheet-title">Requested Materials</h2>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                    <tr><th class="px-4 py-3 text-left">Material</th><th class="px-4 py-3 text-left">Specification</th><th class="px-4 py-3 text-right">Requested Qty</th></tr>
+            <table class="sheet">
+                <thead>
+                    <tr><th>Material</th><th>Specification</th><th class="sheet-num">Requested Qty</th></tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
                     @forelse ($rfq->items as $item)
-                        <tr><td class="px-4 py-3 font-medium text-gray-900">{{ $item->product_name }}</td><td class="px-4 py-3 text-gray-600">{{ $item->specification_text ?: '-' }}</td><td class="px-4 py-3 text-right tabular-nums">{{ number_format((float) $item->requested_quantity, 3) }}</td></tr>
+                        <tr><td>{{ $item->product_name }}</td><td>{{ $item->specification_text ?: '-' }}</td><td class="sheet-num">{{ number_format((float) $item->requested_quantity, 3) }}</td></tr>
                     @empty
-                        <tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">No materials assigned.</td></tr>
+                        <tr><td colspan="3" class="sheet-mid">No materials assigned.</td></tr>
                     @endforelse
                 </tbody>
             </table>

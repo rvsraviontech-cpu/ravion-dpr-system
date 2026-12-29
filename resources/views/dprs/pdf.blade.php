@@ -8,47 +8,23 @@
     </title>
 
     <style>
-        @page { margin: 22px 24px 28px 24px; }
-        * { box-sizing: border-box; }
-        body { margin:0; font-family: DejaVu Sans, sans-serif; font-size:9.2px; line-height:1.42; color:#10212F; background:#fff; }
-        h1,h2,h3,p { margin:0; }
-        .header { border:1px solid #d9e0e5; border-top:5px solid #10212F; padding:15px 16px 13px; margin-bottom:12px; background:#fff; }
-        .title { font-size:21px; font-weight:bold; color:#10212F; letter-spacing:.1px; }
-        .subtitle { margin-top:3px; color:#667684; font-size:8.5px; }
-        .status { display:inline-block; padding:4px 9px; border-radius:12px; font-weight:bold; font-size:7.5px; text-transform:uppercase; letter-spacing:.35px; }
-        .status-pending { background:#fff4d6; color:#8a5a00; border:1px solid #f0d28a; }
-        .status-approved { background:#e9f7ef; color:#17653a; border:1px solid #b9dfc8; }
-        .status-rejected { background:#fdecec; color:#9b1c1c; border:1px solid #efbcbc; }
-        .section { border:1px solid #d9e0e5; margin-bottom:10px; page-break-inside:auto; background:#fff; }
-        .section-title { background:#10212F; border-bottom:3px solid #E8A500; padding:7px 10px; font-size:11px; font-weight:bold; color:#fff; letter-spacing:.15px; }
-        .section-body { padding:9px 10px; }
-        .meta-table,.data-table,.summary-table,.photo-table { width:100%; border-collapse:collapse; }
-        .meta-table td { width:25%; vertical-align:top; padding:7px 9px; border:1px solid #dfe5e9; background:#fbfcfd; }
-        .label { display:block; font-size:7px; text-transform:uppercase; color:#758491; font-weight:bold; letter-spacing:.35px; margin-bottom:2px; }
-        .value { font-size:9.7px; color:#10212F; font-weight:bold; }
-        .summary-table td { width:12.5%; text-align:center; border:1px solid #dfe5e9; padding:8px 3px; background:#fbfcfd; }
-        .summary-value { font-size:15px; font-weight:bold; color:#10212F; line-height:1.15; }
-        .summary-label { margin-top:3px; font-size:6.7px; text-transform:uppercase; letter-spacing:.25px; color:#71808c; }
-        .data-table { margin-top:3px; }
-        .data-table th,.data-table td { border:1px solid #d9e0e5; padding:5px 6px; vertical-align:top; }
-        .data-table th { background:#eef2f4; font-size:7px; text-transform:uppercase; letter-spacing:.25px; color:#40515e; text-align:left; }
-        .data-table tbody tr:nth-child(even) td { background:#fbfcfd; }
-        .right { text-align:right !important; }
-        .center { text-align:center !important; }
-        .muted { color:#6c7b87; }
-        .small { font-size:7.8px; }
-        .work-card,.issue-card,.receipt-card { border:1px solid #d9e0e5; border-left:3px solid #E8A500; margin-bottom:8px; padding:8px 9px; page-break-inside:avoid; background:#fff; }
-        .work-title,.issue-title,.receipt-title { font-size:10.4px; font-weight:bold; color:#10212F; }
-        .inline-table { width:100%; border-collapse:collapse; margin-top:6px; }
-        .inline-table td { width:25%; border:1px solid #e1e6ea; padding:5px 6px; vertical-align:top; background:#fbfcfd; }
-        .note-box { margin-top:6px; border:1px solid #e1e6ea; border-left:3px solid #E8A500; background:#fbfcfd; padding:6px 7px; }
-        .photo-table { margin-top:7px; }
-        .photo-table td { width:25%; padding:4px; vertical-align:top; border:none; }
-        .photo { width:100%; height:108px; object-fit:cover; border:1px solid #d9e0e5; }
-        .photo-caption { margin-top:3px; font-size:6.8px; line-height:1.35; color:#5f6f7b; }
-        .priority { display:inline-block; padding:2px 6px; border:1px solid #cfd8de; border-radius:8px; font-weight:bold; font-size:7px; background:#f8fafb; }
-        .page-break { page-break-before:always; }
-        .footer-note { margin-top:10px; padding-top:7px; border-top:1px solid #d9e0e5; font-size:7px; color:#7b8994; text-align:center; }
+        @include('pdf.sheet-styles')
+        p { margin: 0; }
+        .sheet { margin-top: 2px; }
+        .tally { margin: 0 0 6px; }
+        .record { margin-bottom: 6px; }
+        .record td { vertical-align: top; }
+        .record .right { text-align: right; }
+        .record-title { font-weight: bold; }
+        .sheet .right { text-align: right; white-space: nowrap; }
+        .sheet .center { text-align: center; }
+        .inline td { border: .6pt solid #b8c0cc; padding: 3px 5px; width: 25%; vertical-align: top; }
+        .inline .label, .note-box .label { color: #4b5563; }
+        .note-box { border: .6pt solid #b8c0cc; border-top: 0; padding: 3px 5px; }
+        .small { font-size: 8pt; }
+        .photo-table td { width: 25%; padding: 4px; vertical-align: top; }
+        .photo { width: 100%; height: 108px; object-fit: cover; border: .6pt solid #b8c0cc; }
+        .photo-caption { font-size: 7.5pt; color: #4b5563; }
     </style>
 </head>
 
@@ -155,124 +131,67 @@ $halfDayCount = $attendanceDetails
             : null;
     };
 
-    $statusClass = match($dpr->status) {
-        'Approved' => 'status-approved',
-        'Rejected' => 'status-rejected',
-        default => 'status-pending',
-    };
 @endphp
 
 {{-- HEADER --}}
-<div class="header">
+<div class="footer">Generated by Ravion ERP | Daily Progress Report | DPR #{{ $dpr->id }}<span class="page"></span></div>
 
-    <table style="width:100%; border-collapse:collapse;">
-        <tr>
-            <td style="vertical-align:top;">
-                <div style="font-size:17px; font-weight:bold; color:#10212F; letter-spacing:1px; line-height:1;">RAVION</div>
-                <div style="width:64px; height:3px; background:#E8A500; margin:4px 0 9px 0;"></div>
-                <div class="title">
-                    Daily Progress Report
-                </div>
+@include('pdf.header', ['title' => 'Daily Progress Report', 'number' => 'DPR #'.$dpr->id])
 
-                <div class="subtitle">
-                    Ravion ERP - Construction Daily Execution Report
-                </div>
-            </td>
-
-            <td style="text-align:right; vertical-align:top;">
-                <span class="status {{ $statusClass }}">
-                    {{ $dpr->status }}
-                </span>
-
-                <div class="subtitle" style="margin-top:5px;">
-                    DPR #{{ $dpr->id }}
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <table class="meta-table" style="margin-top:10px;">
-        <tr>
-            <td>
-                <span class="label">Project</span>
-                <span class="value">
-                    {{ $dpr->project?->project_name ?? '-' }}
-                </span>
-            </td>
-
-            <td>
-                <span class="label">Engineer</span>
-                <span class="value">
-                    {{ $dpr->user?->name ?? '-' }}
-                </span>
-            </td>
-
-            <td>
-                <span class="label">DPR Date</span>
-                <span class="value">
-                    {{ $dpr->dpr_date?->format('d/m/Y') ?? '-' }}
-                </span>
-            </td>
-
-            <td>
-                <span class="label">Weather</span>
-                <span class="value">
-                    {{ $dpr->weather ?: '-' }}
-                </span>
-            </td>
-        </tr>
-    </table>
-</div>
+<table class="details">
+    <tr>
+        <td class="label">Project</td>
+        <td class="strong">{{ $dpr->project?->project_name ?? '-' }}</td>
+        <td class="label">DPR date</td>
+        <td class="strong">{{ $dpr->dpr_date?->format('d M Y') ?? '-' }}</td>
+        <td class="label">Status</td>
+        <td>{{ $dpr->status }}</td>
+    </tr>
+    <tr>
+        <td class="label">Engineer</td>
+        <td>{{ $dpr->user?->name ?? '-' }}</td>
+        <td class="label">Weather</td>
+        <td colspan="3">{{ $dpr->weather ?: '-' }}</td>
+    </tr>
+</table>
 
 {{-- EXECUTION SUMMARY --}}
-<div class="section">
+<h2>Daily Execution Summary</h2>
+<div>
+    <div>
 
-    <div class="section-title">
-        Daily Execution Summary
-    </div>
-
-    <div class="section-body">
-
-        <table class="summary-table">
+        <table class="tally">
             <tr>
                 <td>
-                    <div class="summary-value">{{ $uniqueLabourCount }}</div>
-                    <div class="summary-label">Labour</div>
+                    <div class="label">Labour</div><div class="value">{{ $uniqueLabourCount }}</div>
                 </td>
 
                 <td>
-                    <div class="summary-value">{{ $dpr->workDoneItems->count() }}</div>
-                    <div class="summary-label">Work Done</div>
+                    <div class="label">Work Done</div><div class="value">{{ $dpr->workDoneItems->count() }}</div>
                 </td>
 
                 <td>
-                    <div class="summary-value">{{ $dpr->materialReceipts->count() }}</div>
-                    <div class="summary-label">Received</div>
+                    <div class="label">Received</div><div class="value">{{ $dpr->materialReceipts->count() }}</div>
                 </td>
 
                 <td>
-                    <div class="summary-value">{{ $dpr->materialConsumptions->count() }}</div>
-                    <div class="summary-label">Consumed</div>
+                    <div class="label">Consumed</div><div class="value">{{ $dpr->materialConsumptions->count() }}</div>
                 </td>
 
                 <td>
-                    <div class="summary-value">{{ $dpr->materialRequirements->count() }}</div>
-                    <div class="summary-label">Required</div>
+                    <div class="label">Required</div><div class="value">{{ $dpr->materialRequirements->count() }}</div>
                 </td>
 
                 <td>
-                    <div class="summary-value">{{ $dpr->siteIssues->count() }}</div>
-                    <div class="summary-label">Issues</div>
+                    <div class="label">Issues</div><div class="value">{{ $dpr->siteIssues->count() }}</div>
                 </td>
 
                 <td>
-                    <div class="summary-value">{{ $dpr->machineryDailyUsages->count() + $dpr->machineryTools->count() }}</div>
-                    <div class="summary-label">Machinery</div>
+                    <div class="label">Machinery</div><div class="value">{{ $dpr->machineryDailyUsages->count() + $dpr->machineryTools->count() }}</div>
                 </td>
 
                 <td>
-                    <div class="summary-value">{{ $dpr->sitePhotoEntries->sum(fn ($entry) => $entry->photos->count()) + $dpr->photos->count() }}</div>
-                    <div class="summary-label">Site Photos</div>
+                    <div class="label">Site Photos</div><div class="value">{{ $dpr->sitePhotoEntries->sum(fn ($entry) => $entry->photos->count()) + $dpr->photos->count() }}</div>
                 </td>
             </tr>
         </table>
@@ -280,56 +199,45 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- LABOUR ATTENDANCE --}}
-<div class="section">
-
-    <div class="section-title">
-        Labour Attendance
-    </div>
-
-    <div class="section-body">
+<h2>Labour Attendance</h2>
+<div>
+    <div>
 
         @if($dpr->labourAttendances->isNotEmpty())
 
-            <table class="summary-table">
+            <table class="tally">
                 <tr>
                     <td>
-                        <div class="summary-value">{{ $uniqueLabourCount }}</div>
-                        <div class="summary-label">Total</div>
+                        <div class="label">Total</div><div class="value">{{ $uniqueLabourCount }}</div>
                     </td>
 
                     <td>
-                        <div class="summary-value">{{ $presentCount }}</div>
-                        <div class="summary-label">Present</div>
+                        <div class="label">Present</div><div class="value">{{ $presentCount }}</div>
                     </td>
 
                     <td>
-                        <div class="summary-value">{{ $absentCount }}</div>
-                        <div class="summary-label">Absent</div>
+                        <div class="label">Absent</div><div class="value">{{ $absentCount }}</div>
                     </td>
 
                     <td>
-                        <div class="summary-value">{{ $halfDayCount }}</div>
-                        <div class="summary-label">Half Day</div>
+                        <div class="label">Half Day</div><div class="value">{{ $halfDayCount }}</div>
                     </td>
 
                     <td>
-                        <div class="summary-value">{{ $normalHours }}</div>
-                        <div class="summary-label">Normal Hrs</div>
+                        <div class="label">Normal Hrs</div><div class="value">{{ $normalHours }}</div>
                     </td>
 
                     <td>
-                        <div class="summary-value">{{ $otHours }}</div>
-                        <div class="summary-label">OT Hrs</div>
+                        <div class="label">OT Hrs</div><div class="value">{{ $otHours }}</div>
                     </td>
 
                     <td colspan="2">
-                        <div class="summary-value">{{ $dpr->labourAttendances->count() }}</div>
-                        <div class="summary-label">Attendance Sheets</div>
+                        <div class="label">Attendance Sheets</div><div class="value">{{ $dpr->labourAttendances->count() }}</div>
                     </td>
                 </tr>
             </table>
 
-            <table class="data-table">
+            <table class="sheet">
                 <thead>
                     <tr>
                         <th>Labour</th>
@@ -381,17 +289,13 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- WORK DONE --}}
-<div class="section">
-
-    <div class="section-title">
-        Work Done
-    </div>
-
-    <div class="section-body">
+<h2>Work Done</h2>
+<div>
+    <div>
 
         @forelse($dpr->workDoneItems as $index => $item)
 
-            <div class="work-card">
+            <div class="record">
 
                 <table style="width:100%; border-collapse:collapse;">
                     <tr>
@@ -400,7 +304,7 @@ $halfDayCount = $attendanceDetails
                                 Work {{ $index + 1 }}
                             </div>
 
-                            <div class="work-title">
+                            <div class="record-title">
                                 {{ $item->activity_name ?? $item->activity?->activity_name ?? '-' }}
                             </div>
 
@@ -418,25 +322,25 @@ $halfDayCount = $attendanceDetails
                     </tr>
                 </table>
 
-                <table class="inline-table">
+                <table class="inline">
                     <tr>
                         <td>
-                            <span class="label">Location</span>
+                            <span class="label">Location:</span>
                             {{ $item->location_path ?: '-' }}
                         </td>
 
                         <td>
-                            <span class="label">Contractor</span>
+                            <span class="label">Contractor:</span>
                             {{ $item->contractor?->contractor_name ?? '-' }}
                         </td>
 
                         <td>
-                            <span class="label">Status</span>
+                            <span class="label">Status:</span>
                             {{ $item->execution_status ?? '-' }}
                         </td>
 
                         <td>
-                            <span class="label">Progress</span>
+                            <span class="label">Progress:</span>
                             {{ $item->progress_percentage ?? 0 }}%
                         </td>
                     </tr>
@@ -444,7 +348,7 @@ $halfDayCount = $attendanceDetails
 
                 @if($item->remarks)
                     <div class="note-box">
-                        <span class="label">Remarks</span>
+                        <span class="label">Remarks:</span>
                         {{ $item->remarks }}
                     </div>
                 @endif
@@ -486,22 +390,18 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- MATERIAL RECEIVED --}}
-<div class="section">
-
-    <div class="section-title">
-        Material Received
-    </div>
-
-    <div class="section-body">
+<h2>Material Received</h2>
+<div>
+    <div>
 
         @forelse($dpr->materialReceipts as $receipt)
 
-            <div class="receipt-card">
+            <div class="record">
 
                 <table style="width:100%; border-collapse:collapse;">
                     <tr>
                         <td>
-                            <div class="receipt-title">
+                            <div class="record-title">
                                 Receipt #{{ $receipt->id }}
                             </div>
 
@@ -517,7 +417,7 @@ $halfDayCount = $attendanceDetails
                     </tr>
                 </table>
 
-                <table class="data-table">
+                <table class="sheet">
                     <thead>
                         <tr>
                             <th>Material</th>
@@ -603,17 +503,13 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- MATERIAL CONSUMED --}}
-<div class="section">
-
-    <div class="section-title">
-        Material Consumed
-    </div>
-
-    <div class="section-body">
+<h2>Material Consumed</h2>
+<div>
+    <div>
 
         @if($dpr->materialConsumptions->isNotEmpty())
 
-            <table class="data-table">
+            <table class="sheet">
                 <thead>
                     <tr>
                         <th>Record</th>
@@ -672,17 +568,13 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- MATERIAL REQUIRED --}}
-<div class="section">
-
-    <div class="section-title">
-        Material Required
-    </div>
-
-    <div class="section-body">
+<h2>Material Required</h2>
+<div>
+    <div>
 
         @if($dpr->materialRequirements->isNotEmpty())
 
-            <table class="data-table">
+            <table class="sheet">
                 <thead>
                     <tr>
                         <th>Requirement</th>
@@ -714,7 +606,7 @@ $halfDayCount = $attendanceDetails
                                 </td>
 
                                 <td>
-                                    {{ $requirement->required_date?->format('d/m/Y') ?? '-' }}
+                                    {{ $requirement->required_date?->format('d M Y') ?? '-' }}
                                 </td>
 
                                 <td>
@@ -731,7 +623,7 @@ $halfDayCount = $attendanceDetails
                                 <td>{{ $requirement->material?->material_name ?? 'Material' }}</td>
                                 <td class="right">{{ $formatQty($requirement->required_quantity) }}</td>
                                 <td>{{ $requirement->unit ?? '-' }}</td>
-                                <td>{{ $requirement->required_date?->format('d/m/Y') ?? '-' }}</td>
+                                <td>{{ $requirement->required_date?->format('d M Y') ?? '-' }}</td>
                                 <td>{{ $requirement->priority ?? '-' }}</td>
                                 <td>{{ $requirement->status ?? '-' }}</td>
                             </tr>
@@ -747,22 +639,18 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- SITE ISSUES --}}
-<div class="section">
-
-    <div class="section-title">
-        Site Issues
-    </div>
-
-    <div class="section-body">
+<h2>Site Issues</h2>
+<div>
+    <div>
 
         @forelse($dpr->siteIssues as $issue)
 
-            <div class="issue-card">
+            <div class="record">
 
                 <table style="width:100%; border-collapse:collapse;">
                     <tr>
                         <td>
-                            <div class="issue-title">
+                            <div class="record-title">
                                 {{ $issue->title }}
                             </div>
 
@@ -772,51 +660,51 @@ $halfDayCount = $attendanceDetails
                         </td>
 
                         <td style="text-align:right; vertical-align:top;">
-                            <span class="priority">
+                            <span>
                                 {{ $issue->priority }}
                             </span>
 
-                            <span class="priority">
+                            <span>
                                 {{ $issue->status }}
                             </span>
                         </td>
                     </tr>
                 </table>
 
-                <table class="inline-table">
+                <table class="inline">
                     <tr>
                         <td>
-                            <span class="label">Location</span>
+                            <span class="label">Location:</span>
                             {{ $issue->location_path ?: '-' }}
                         </td>
 
                         <td>
-                            <span class="label">Activity</span>
+                            <span class="label">Activity:</span>
                             {{ $issue->activity?->activity_name ?? '-' }}
                         </td>
 
                         <td>
-                            <span class="label">Responsible</span>
+                            <span class="label">Responsible:</span>
                             {{ $issue->responsible_person ?: '-' }}
                         </td>
 
                         <td>
-                            <span class="label">Target Closure</span>
-                            {{ $issue->target_closure_date?->format('d/m/Y') ?? '-' }}
+                            <span class="label">Target Closure:</span>
+                            {{ $issue->target_closure_date?->format('d M Y') ?? '-' }}
                         </td>
                     </tr>
                 </table>
 
                 @if($issue->description)
                     <div class="note-box">
-                        <span class="label">Description</span>
+                        <span class="label">Description:</span>
                         {{ $issue->description }}
                     </div>
                 @endif
 
                 @if($issue->resolution)
                     <div class="note-box">
-                        <span class="label">Resolution</span>
+                        <span class="label">Resolution:</span>
                         {{ $issue->resolution }}
                     </div>
                 @endif
@@ -858,17 +746,13 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- MACHINERY --}}
-<div class="section">
-
-    <div class="section-title">
-        Machinery / Equipment Used
-    </div>
-
-    <div class="section-body">
+<h2>Machinery / Equipment Used</h2>
+<div>
+    <div>
 
         @if($dpr->machineryDailyUsages->isNotEmpty())
 
-            <table class="data-table">
+            <table class="sheet">
                 <thead>
                     <tr>
                         <th>Machine / Equipment</th>
@@ -890,7 +774,7 @@ $halfDayCount = $attendanceDetails
                                 $usage->projectUnit?->name,
                                 $usage->projectRoom?->name,
                                 $usage->projectSubspace?->name,
-                            ])->filter()->implode(' -> ');
+                            ])->filter()->implode(' / ');
 
                             $equipmentName =
                                 $usage->equipment?->equipment_name
@@ -952,7 +836,7 @@ $halfDayCount = $attendanceDetails
         @elseif($dpr->machineryTools->isNotEmpty())
 
             {{-- Historical DPR compatibility --}}
-            <table class="data-table">
+            <table class="sheet">
                 <thead>
                     <tr>
                         <th>Machine / Equipment</th>
@@ -983,13 +867,9 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- SITE PHOTOS --}}
-<div class="section">
-
-    <div class="section-title">
-        Site Photos
-    </div>
-
-    <div class="section-body">
+<h2>Site Photos</h2>
+<div>
+    <div>
 
         @if($dpr->sitePhotoEntries->isNotEmpty())
 
@@ -1002,12 +882,12 @@ $halfDayCount = $attendanceDetails
                         $entry->unit?->name,
                         $entry->room?->name,
                         $entry->subspace?->name,
-                    ])->filter()->implode(' -> ');
+                    ])->filter()->implode(' / ');
                 @endphp
 
-                <div class="work-card">
+                <div class="record">
 
-                    <div class="work-title">
+                    <div class="record-title">
                         {{ $entry->title ?: 'Site Photo Entry #' . $entry->id }}
                     </div>
 
@@ -1099,17 +979,13 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- TOMORROW PLAN --}}
-<div class="section">
-
-    <div class="section-title">
-        Tomorrow Plan
-    </div>
-
-    <div class="section-body">
+<h2>Tomorrow Plan</h2>
+<div>
+    <div>
 
         @if($dpr->tomorrowPlans->isNotEmpty())
 
-            <table class="data-table">
+            <table class="sheet">
                 <thead>
                     <tr>
                         <th>Activity</th>
@@ -1134,7 +1010,7 @@ $halfDayCount = $attendanceDetails
                                 $plan->subspace?->name,
                             ])
                                 ->filter()
-                                ->implode(' -> ');
+                                ->implode(' / ');
                         @endphp
 
                         <tr>
@@ -1178,39 +1054,23 @@ $halfDayCount = $attendanceDetails
 </div>
 
 {{-- REMARKS / PMO --}}
-<div class="section">
+<h2>Remarks & Review</h2>
+<div>
+    <div>
 
-    <div class="section-title">
-        Remarks & Review
-    </div>
-
-    <div class="section-body">
-
-        <table class="meta-table">
+        <table class="details">
             <tr>
-                <td style="width:50%;">
-                    <span class="label">Engineer General Remarks</span>
-
-                    <div style="font-weight:normal;">
-                        {{ $dpr->remarks ?: '-' }}
-                    </div>
-                </td>
-
-                <td style="width:50%;">
-                    <span class="label">PMO Review Remarks</span>
-
-                    <div style="font-weight:normal;">
-                        {{ $dpr->pmo_remarks ?: '-' }}
-                    </div>
-                </td>
+                <td class="label" style="width:18%">Engineer remarks</td>
+                <td style="width:82%">{{ $dpr->remarks ?: '-' }}</td>
+            </tr>
+            <tr>
+                <td class="label">PMO remarks</td>
+                <td>{{ $dpr->pmo_remarks ?: '-' }}</td>
             </tr>
         </table>
     </div>
 </div>
 
-<div class="footer-note">
-    RAVION ERP  |  Daily Progress Report  |  DPR #{{ $dpr->id }}
-</div>
 
 </body>
 </html>

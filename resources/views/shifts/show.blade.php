@@ -32,169 +32,88 @@
 
 <div class="space-y-6">
 
-    <x-rds.card>
+    <x-rds.card flat>
 
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <dl class="sheet-details">
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Shift Code
-                </p>
+            <dt>Shift Code</dt>
+            <dd>{{ $shift->code }}</dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $shift->code }}
-                </p>
-            </div>
+            <dt>Shift Name</dt>
+            <dd>{{ $shift->name }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Shift Name
-                </p>
+            <dt>Start Time</dt>
+            <dd>
+                {{ $shift->start_time
+                ? \Carbon\Carbon::createFromFormat('H:i:s', $shift->start_time)->format('h:i A')
+                : 'Not Defined' }}
+            </dd>
 
-                <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ $shift->name }}
-                </p>
-            </div>
+            <dt>End Time</dt>
+            <dd>
+                {{ $shift->end_time
+                ? \Carbon\Carbon::createFromFormat('H:i:s', $shift->end_time)->format('h:i A')
+                : 'Not Defined' }}
+            </dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Start Time
-                </p>
+            <dt>Normal Working Hours</dt>
+            <dd>{{ number_format((float) $shift->normal_hours, 2) }} Hours</dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $shift->start_time
-                        ? \Carbon\Carbon::createFromFormat('H:i:s', $shift->start_time)->format('h:i A')
-                        : 'Not Defined' }}
-                </p>
-            </div>
+            <dt>OT Start Time</dt>
+            <dd>{{ $shift->formatted_ot_start_time ?? 'Uses Shift End Time' }}</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    End Time
-                </p>
+<dt>Check-In Grace</dt>
+<dd>{{ $shift->grace_in_minutes }} Minutes</dd>
 
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $shift->end_time
-                        ? \Carbon\Carbon::createFromFormat('H:i:s', $shift->end_time)->format('h:i A')
-                        : 'Not Defined' }}
-                </p>
-            </div>
+<dt>Check-Out Grace</dt>
+<dd>{{ $shift->grace_out_minutes }} Minutes</dd>
 
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Normal Working Hours
-                </p>
+            <dt>Crosses Midnight</dt>
+            <dd>
+                @if($shift->crosses_midnight)
+                    <x-rds.badge variant="warning">
+                        Yes — Ends Next Day
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        No — Same Day Shift
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-                <p class="mt-1 text-sm font-medium text-gray-800">
-                    {{ number_format((float) $shift->normal_hours, 2) }} Hours
-                </p>
-            </div>
+            <dt>Sort Order</dt>
+            <dd>{{ $shift->sort_order }}</dd>
 
-            <div>
-    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        OT Start Time
-    </p>
+            <dt>Record Type</dt>
+            <dd>
+                @if($shift->is_system)
+                    <x-rds.badge variant="warning">
+                        System Record
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="secondary">
+                        Custom Record
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-    <p class="mt-1 text-sm text-gray-700">
-        {{ $shift->formatted_ot_start_time ?? 'Uses Shift End Time' }}
-    </p>
-</div>
+            <dt>Status</dt>
+            <dd>
+                @if($shift->is_active)
+                    <x-rds.badge variant="success">
+                        Active
+                    </x-rds.badge>
+                @else
+                    <x-rds.badge variant="danger">
+                        Inactive
+                    </x-rds.badge>
+                @endif
+            </dd>
 
-<div>
-    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        Check-In Grace
-    </p>
+            <dt>Remarks</dt>
+            <dd class="sheet-wide whitespace-pre-line">{{ $shift->remarks ?: 'No remarks available.' }}</dd>
 
-    <p class="mt-1 text-sm text-gray-700">
-        {{ $shift->grace_in_minutes }} Minutes
-    </p>
-</div>
-
-<div>
-    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        Check-Out Grace
-    </p>
-
-    <p class="mt-1 text-sm text-gray-700">
-        {{ $shift->grace_out_minutes }} Minutes
-    </p>
-</div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Crosses Midnight
-                </p>
-
-                <div class="mt-2">
-                    @if($shift->crosses_midnight)
-                        <x-rds.badge variant="warning">
-                            Yes — Ends Next Day
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            No — Same Day Shift
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Sort Order
-                </p>
-
-                <p class="mt-1 text-sm text-gray-700">
-                    {{ $shift->sort_order }}
-                </p>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Record Type
-                </p>
-
-                <div class="mt-2">
-                    @if($shift->is_system)
-                        <x-rds.badge variant="warning">
-                            System Record
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="secondary">
-                            Custom Record
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Status
-                </p>
-
-                <div class="mt-2">
-                    @if($shift->is_active)
-                        <x-rds.badge variant="success">
-                            Active
-                        </x-rds.badge>
-                    @else
-                        <x-rds.badge variant="danger">
-                            Inactive
-                        </x-rds.badge>
-                    @endif
-                </div>
-            </div>
-
-            <div class="md:col-span-2 xl:col-span-3">
-                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Remarks
-                </p>
-
-                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-700">
-                    {{ $shift->remarks ?: 'No remarks available.' }}
-                </p>
-            </div>
-
-        </div>
+        </dl>
 
     </x-rds.card>
 

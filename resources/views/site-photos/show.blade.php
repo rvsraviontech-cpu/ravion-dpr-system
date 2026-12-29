@@ -60,55 +60,31 @@
 
     {{-- Primary details --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-        <section class="lg:col-span-2 rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="font-semibold text-slate-900">Site Photo Entry</h2>
-                <p class="mt-1 text-sm text-slate-500">Project, date and reporting information.</p>
+        <section class="lg:col-span-2">
+            <div class="sheet-title">
+                <h2>Site Photo Entry</h2>
+                <p>Project, date and reporting information.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 p-5">
-                <div>
-                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Project</div>
-                    <div class="mt-1 font-semibold text-slate-900">
-                        {{ $sitePhoto->project?->project_name ?? '—' }}
-                    </div>
-                </div>
+            <dl class="sheet-details">
+                <dt>Project</dt>
+                <dd>{{ $sitePhoto->project?->project_name ?? '—' }}</dd>
 
-                <div>
-                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Photo Date</div>
-                    <div class="mt-1 font-semibold text-slate-900">
-                        {{ $sitePhoto->photo_date?->format('d M Y') ?? '—' }}
-                    </div>
-                </div>
+                <dt>Photo Date</dt>
+                <dd>{{ $sitePhoto->photo_date?->format('d M Y') ?? '—' }}</dd>
 
-                <div>
-                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Reported By</div>
-                    <div class="mt-1 font-semibold text-slate-900">
-                        {{ $sitePhoto->reporter?->name ?? '—' }}
-                    </div>
-                </div>
+                <dt>Reported By</dt>
+                <dd>{{ $sitePhoto->reporter?->name ?? '—' }}</dd>
 
-                <div>
-                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Category</div>
-                    <div class="mt-1 font-semibold text-slate-900">
-                        {{ $sitePhoto->category ?: '—' }}
-                    </div>
-                </div>
+                <dt>Category</dt>
+                <dd>{{ $sitePhoto->category ?: '—' }}</dd>
 
-                <div>
-                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Contractor</div>
-                    <div class="mt-1 font-semibold text-slate-900">
-                        {{ $sitePhoto->contractor?->contractor_name ?? $sitePhoto->contractor?->name ?? 'Not Applicable' }}
-                    </div>
-                </div>
+                <dt>Contractor</dt>
+                <dd>{{ $sitePhoto->contractor?->contractor_name ?? $sitePhoto->contractor?->name ?? 'Not Applicable' }}</dd>
 
-                <div>
-                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Submitted At</div>
-                    <div class="mt-1 font-semibold text-slate-900">
-                        {{ $sitePhoto->submitted_at?->format('d M Y, h:i A') ?? '—' }}
-                    </div>
-                </div>
-            </div>
+                <dt>Submitted At</dt>
+                <dd>{{ $sitePhoto->submitted_at?->format('d M Y, h:i A') ?? '—' }}</dd>
+            </dl>
         </section>
 
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -139,66 +115,50 @@
 
     {{-- Location and work classification --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="font-semibold text-slate-900">Photo Location</h2>
-                <p class="mt-1 text-sm text-slate-500">Most specific recorded project location.</p>
+        <section>
+            <div class="sheet-title">
+                <h2>Photo Location</h2>
+                <p>Most specific recorded project location.</p>
             </div>
 
-            <div class="p-5">
+            <div>
                 <div class="rounded-lg bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800">
                     {{ $locationPath }}
                 </div>
 
-                <dl class="mt-4 grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                        <dt class="text-slate-500">Block</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->block?->name ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-slate-500">Floor</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->floor?->name ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-slate-500">Unit / Flat</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->unit?->name ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-slate-500">Room / Space</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->room?->name ?? '—' }}</dd>
-                    </div>
-                    <div class="col-span-2">
-                        <dt class="text-slate-500">Sub-space / Element</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->subspace?->name ?? '—' }}</dd>
-                    </div>
+                <dl class="sheet-details mt-3">
+                    <dt>Block</dt>
+                    <dd>{{ $sitePhoto->block?->name ?? '—' }}</dd>
+                    <dt>Floor</dt>
+                    <dd>{{ $sitePhoto->floor?->name ?? '—' }}</dd>
+                    <dt>Unit / Flat</dt>
+                    <dd>{{ $sitePhoto->unit?->name ?? '—' }}</dd>
+                    <dt>Room / Space</dt>
+                    <dd>{{ $sitePhoto->room?->name ?? '—' }}</dd>
+                    <dt>Sub-space / Element</dt>
+                    <dd class="sheet-wide">{{ $sitePhoto->subspace?->name ?? '—' }}</dd>
                 </dl>
             </div>
         </section>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="font-semibold text-slate-900">Work Classification</h2>
-                <p class="mt-1 text-sm text-slate-500">Canonical Work Execution Catalogue classification.</p>
+        <section>
+            <div class="sheet-title">
+                <h2>Work Classification</h2>
+                <p>Canonical Work Execution Catalogue classification.</p>
             </div>
 
-            <div class="p-5">
+            <div>
                 <div class="rounded-lg bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800">
                     {{ $workPath }}
                 </div>
 
-                <dl class="mt-4 space-y-4 text-sm">
-                    <div>
-                        <dt class="text-slate-500">Work Package</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->workPackage?->name ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-slate-500">Work Section</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->workSection?->name ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-slate-500">Work Activity</dt>
-                        <dd class="mt-1 font-medium text-slate-900">{{ $sitePhoto->workActivity?->name ?? '—' }}</dd>
-                    </div>
+                <dl class="sheet-details mt-3">
+                    <dt>Work Package</dt>
+                    <dd>{{ $sitePhoto->workPackage?->name ?? '—' }}</dd>
+                    <dt>Work Section</dt>
+                    <dd>{{ $sitePhoto->workSection?->name ?? '—' }}</dd>
+                    <dt>Work Activity</dt>
+                    <dd>{{ $sitePhoto->workActivity?->name ?? '—' }}</dd>
                 </dl>
             </div>
         </section>
@@ -206,35 +166,31 @@
 
     {{-- Description --}}
     @if($sitePhoto->title || $sitePhoto->remarks)
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm mb-5">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="font-semibold text-slate-900">Description & Remarks</h2>
+        <section class="mb-5">
+            <div class="sheet-title">
+                <h2>Description & Remarks</h2>
             </div>
 
-            <div class="p-5 space-y-4">
+            <dl class="sheet-details">
                 @if($sitePhoto->title)
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Title</div>
-                        <div class="mt-1 font-semibold text-slate-900">{{ $sitePhoto->title }}</div>
-                    </div>
+                    <dt>Title</dt>
+                    <dd>{{ $sitePhoto->title }}</dd>
                 @endif
 
                 @if($sitePhoto->remarks)
-                    <div>
-                        <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Remarks</div>
-                        <div class="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $sitePhoto->remarks }}</div>
-                    </div>
+                    <dt>Remarks</dt>
+                    <dd class="whitespace-pre-line">{{ $sitePhoto->remarks }}</dd>
                 @endif
-            </div>
+            </dl>
         </section>
     @endif
 
     {{-- Photo gallery --}}
-    <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <section>
+        <div class="sheet-title flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="font-semibold text-slate-900">Photographic Evidence</h2>
-                <p class="mt-1 text-sm text-slate-500">
+                <h2>Photographic Evidence</h2>
+                <p>
                     Click any photograph to view it at full size.
                 </p>
             </div>
@@ -244,13 +200,13 @@
             </span>
         </div>
 
-        <div class="p-5">
+        <div>
             @forelse($sitePhoto->photos as $photo)
                 @if($loop->first)
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 @endif
 
-                <article class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <article class="overflow-hidden">
                     <button type="button"
                             class="group relative block w-full bg-slate-100 text-left"
                             onclick="openSitePhotoModal(
@@ -268,7 +224,7 @@
                         </span>
                     </button>
 
-                    <div class="p-4">
+                    <div>
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                                 {{ $photo->photo_type }}
@@ -285,28 +241,16 @@
                             </p>
                         @endif
 
-                        <dl class="mt-4 space-y-2 border-t border-slate-100 pt-3 text-xs">
-                            <div class="flex justify-between gap-4">
-                                <dt class="text-slate-500">Captured</dt>
-                                <dd class="text-right font-medium text-slate-700">
-                                    {{ $photo->captured_at?->format('d M Y, h:i A') ?? 'Not recorded' }}
-                                </dd>
-                            </div>
+                        <dl class="sheet-details mt-3">
+                            <dt>Captured</dt>
+                            <dd>{{ $photo->captured_at?->format('d M Y, h:i A') ?? 'Not recorded' }}</dd>
 
-                            <div class="flex justify-between gap-4">
-                                <dt class="text-slate-500">Uploaded By</dt>
-                                <dd class="text-right font-medium text-slate-700">
-                                    {{ $photo->uploader?->name ?? '—' }}
-                                </dd>
-                            </div>
+                            <dt>Uploaded By</dt>
+                            <dd>{{ $photo->uploader?->name ?? '—' }}</dd>
 
                             @if($photo->file_size)
-                                <div class="flex justify-between gap-4">
-                                    <dt class="text-slate-500">File Size</dt>
-                                    <dd class="text-right font-medium text-slate-700">
-                                        {{ number_format($photo->file_size / 1024 / 1024, 2) }} MB
-                                    </dd>
-                                </div>
+                                <dt>File Size</dt>
+                                <dd>{{ number_format($photo->file_size / 1024 / 1024, 2) }} MB</dd>
                             @endif
                         </dl>
                     </div>
