@@ -106,6 +106,26 @@ class MaterialRequirementItem extends Model
             $this->grade?->grade_name,
         ])->filter()->implode(' — ');
     }
+
+    /** Variant, master specification and typed specification, without repeats. */
+    public function getSpecificationLabelAttribute(): string
+    {
+        return collect([
+            $this->variant?->variant_name,
+            $this->specification?->specification_name,
+            $this->specification_text,
+        ])
+            ->map(fn ($part) => trim((string) $part))
+            ->filter(fn ($part) => $part !== '')
+            ->unique(fn ($part) => mb_strtolower($part))
+            ->implode(', ');
+    }
+
+    public function getUnitLabelAttribute(): string
+    {
+        return $this->unit?->unit_code ?: ($this->unit?->symbol ?: ($this->unit?->unit_name ?? ''));
+    }
+
     public function materialVariant(): \Illuminate\Database\Eloquent\Relations\BelongsTo
 {
     return $this->belongsTo(\App\Models\MaterialVariant::class, 'material_variant_id');

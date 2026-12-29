@@ -78,6 +78,70 @@
     .action-icon-danger {
         @apply border-red-200 text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-800;
     }
+
+    /*
+     * Spreadsheet style for view pages: every cell ruled, tight rows, one text size.
+     * Bold is for headings and the figure that matters, nothing else.
+     * The PDF version is resources/views/pdf/sheet-styles.blade.php.
+     */
+    .sheet {
+        @apply w-full border-collapse bg-white text-[13px] leading-5 text-gray-800;
+    }
+
+    /* :where keeps this weak enough for a cell to set its own weight or colour. */
+    .sheet :where(th, td) {
+        @apply border border-gray-300 px-1.5 py-1 text-left align-top font-normal sm:px-2;
+    }
+
+    .sheet thead th {
+        @apply whitespace-nowrap border-brand bg-brand align-middle text-xs font-semibold text-white;
+        border-right-color: theme('colors.white / 25%');
+    }
+
+    .sheet thead th:last-child {
+        @apply border-r-brand;
+    }
+
+    .sheet tbody tr:nth-child(even) {
+        @apply bg-slate-50;
+    }
+
+    .sheet tbody tr:hover {
+        @apply bg-brand-soft;
+    }
+
+    .sheet .sheet-num {
+        @apply whitespace-nowrap text-right;
+    }
+
+    .sheet .sheet-mid {
+        @apply whitespace-nowrap text-center;
+    }
+
+    /* Label and value pairs above a sheet, ruled the same way. */
+    .sheet-details {
+        @apply grid grid-cols-[7.5rem_minmax(0,1fr)] border-l border-t border-gray-300 bg-white text-[13px] leading-5
+               md:grid-cols-[7.5rem_minmax(0,1fr)_7.5rem_minmax(0,1fr)]
+               xl:grid-cols-[7.5rem_minmax(0,1fr)_7.5rem_minmax(0,1fr)_7.5rem_minmax(0,1fr)];
+    }
+
+    .sheet-details > dt,
+    .sheet-details > dd {
+        @apply border-b border-r border-gray-300 px-2 py-1;
+    }
+
+    .sheet-details > dt {
+        @apply bg-slate-100 text-gray-600;
+    }
+
+    .sheet-details > dd {
+        @apply break-words text-gray-900;
+    }
+
+    /* A value that runs the full width, such as remarks. */
+    .sheet-details > .sheet-wide {
+        grid-column: 2 / -1;
+    }
 }
 
 /* The Actions column stays in view while a wide register scrolls sideways. */
