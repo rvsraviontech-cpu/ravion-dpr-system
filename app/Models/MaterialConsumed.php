@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEntryClockTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialConsumed extends Model
 {
+    use HasEntryClockTime;
+
     protected $fillable = [
         'dpr_id',
         'work_done_item_id',
@@ -266,5 +269,10 @@ class MaterialConsumed extends Model
     public function getIsDprLinkedAttribute(): bool
     {
         return ! empty($this->dpr_id);
+    }
+
+    public function getConsumedTimeAttribute(?string $value): ?string
+    {
+        return $this->entryClockTime($value);
     }
 }
