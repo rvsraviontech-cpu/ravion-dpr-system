@@ -112,6 +112,21 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+/*
+|--------------------------------------------------------------------------
+| Installed phone app (PWA)
+|--------------------------------------------------------------------------
+*/
+Route::get('/app', [\App\Http\Controllers\MobileAppController::class, 'launch'])
+    ->name('mobile-app.launch');
+
+Route::get('/app/session', [\App\Http\Controllers\MobileAppController::class, 'session'])
+    ->name('mobile-app.session');
+
+Route::post('/app/restore-draft', [\App\Http\Controllers\MobileAppController::class, 'restoreDraft'])
+    ->middleware('auth')
+    ->name('mobile-app.restore-draft');
+
 Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified', 'permission:dashboard.view'])->name('dashboard');
@@ -2013,6 +2028,11 @@ Route::patch('/brand-masters/{brandMaster}/products/{materialProductBrand}/toggl
 
     /* ROUTE SECTION: DPR — DAILY PROGRESS REPORTS */
 Route::resource('dprs', DprController::class)
+        ->middleware('permission:dpr.view');
+
+    Route::post('/dprs/{dpr}/release/{type}/{record}', [DprController::class, 'release'])
+        ->name('dprs.release')
+        ->whereNumber('record')
         ->middleware('permission:dpr.view');
 
     Route::get('/dprs/{id}/pdf', [DprController::class, 'downloadPdf'])

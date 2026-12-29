@@ -1,0 +1,99 @@
+/* Ravion DPR phone app: notices, cards and phone-only spacing. */
+
+:root {
+    /* Height of the bottom navigation, without the phone's own safe area. */
+    --ravion-nav-height: 57px;
+}
+
+.ravion-offline-bar {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    padding: 8px 16px;
+    background: #92400e;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.ravion-offline-bar[hidden] {
+    display: none;
+}
+
+.ravion-notice {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--ravion-nav-height) + env(safe-area-inset-bottom) + 12px);
+    z-index: 60;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px;
+    border: 1px solid #fcd34d;
+    border-radius: 14px;
+    background: #fffbeb;
+    color: #78350f;
+    font-size: 15px;
+    line-height: 1.45;
+    box-shadow: 0 12px 32px rgba(15, 42, 82, .25);
+}
+
+.ravion-card {
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid #bfdbfe;
+    border-radius: 16px;
+    background: #eff6ff;
+    color: #374151;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.ravion-card h2 {
+    margin-bottom: 4px;
+    color: #0F2A52;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.ravion-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.ravion-button {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid #0F2A52;
+    border-radius: 10px;
+    background: #fff;
+    color: #0F2A52;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.ravion-button-primary {
+    background: #0F2A52;
+    color: #fff;
+}
+
+@media (max-width: 1023px) {
+    /* Save bars sit directly above the bottom navigation, never behind it. */
+    .ravion-save-bar {
+        bottom: calc(var(--ravion-nav-height) + env(safe-area-inset-bottom)) !important;
+    }
+
+    /* The long menus must scroll on short phones. */
+    .ravion-sheet {
+        max-height: 85vh;
+        max-height: 85dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
