@@ -77,6 +77,8 @@ class MaterialReceived extends Model
         'grand_total',
     ];
 
+    use Concerns\LimitedToOwnProjects;
+
     protected $casts = [
         'received_date' => 'date',
         'submitted_at' => 'datetime',

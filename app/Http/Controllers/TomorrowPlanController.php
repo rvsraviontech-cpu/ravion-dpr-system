@@ -46,7 +46,7 @@ class TomorrowPlanController extends Controller
 
         $tomorrowPlans = $query->paginate(10);
 
-        $projects = Project::where('status', 'Active')
+        $projects = Project::selectable()->where('status', 'Active')
             ->orderBy('project_name')
             ->get();
 
@@ -55,7 +55,7 @@ class TomorrowPlanController extends Controller
 
     public function create()
     {
-        $projects = Project::where('status', 'Active')->orderBy('project_name')->get();
+        $projects = Project::selectable()->where('status', 'Active')->orderBy('project_name')->get();
         $projectBlocks = ProjectBlock::where('is_active', true)->orderBy('name')->get();
         $projectFloors = ProjectFloor::where('is_active', true)->orderBy('name')->get();
         $projectUnits = ProjectUnit::where('is_active', true)->orderBy('name')->get();
@@ -186,7 +186,7 @@ class TomorrowPlanController extends Controller
                 ->with('error', 'Only draft tomorrow plans can be edited.');
         }
 
-        $projects = Project::where('status', 'Active')->orderBy('project_name')->get();
+        $projects = Project::selectable()->where('status', 'Active')->orderBy('project_name')->get();
         $projectBlocks = ProjectBlock::where('is_active', true)->orderBy('name')->get();
         $projectFloors = ProjectFloor::where('is_active', true)->orderBy('name')->get();
         $projectUnits = ProjectUnit::where('is_active', true)->orderBy('name')->get();

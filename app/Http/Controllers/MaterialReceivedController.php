@@ -1988,7 +1988,7 @@ class MaterialReceivedController extends Controller
         $year = now()->format('Y');
         $prefix = "MR-{$year}-";
 
-        $last = MaterialReceived::query()
+        $last = MaterialReceived::acrossProjects()
             ->where('receipt_number', 'like', $prefix . '%')
             ->lockForUpdate()
             ->orderByDesc('receipt_number')

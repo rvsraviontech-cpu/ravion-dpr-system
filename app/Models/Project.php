@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ProjectAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -124,6 +125,17 @@ class Project extends Model
     /**
  * Scope: projects currently available for operational use.
  */
+/**
+ * Projects the current user may pick: only assigned ones for site engineers, all for others.
+ */
+public function scopeSelectable(Builder $query): Builder
+{
+    return $query->when(
+        ProjectAccess::isLimitedToAssignedProjects(),
+        fn (Builder $q) => $q->whereIn('projects.id', ProjectAccess::assignedProjectIdsQuery())
+    );
+}
+
 public function scopeActive(Builder $query): Builder
 {
     return $query->where('status', 'Active');

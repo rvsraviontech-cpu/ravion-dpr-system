@@ -572,7 +572,8 @@ Route::patch(
     ->name('materials.product-search');
 
     Route::view('/product-search-test', 'product-search-test')
-    ->name('product-search-test');
+    ->name('product-search-test')
+    ->middleware('role:Admin');
 
     Route::get(
     '/materials/products/{materialType}/dependencies',
@@ -1190,6 +1191,7 @@ Route::prefix('machinery-equipment-allocations')
 
 Route::prefix('machinery-daily-usages')
     ->name('machinery-daily-usages.')
+    ->middleware('project.access')
     ->controller(MachineryDailyUsageController::class)
     ->group(function () {
 

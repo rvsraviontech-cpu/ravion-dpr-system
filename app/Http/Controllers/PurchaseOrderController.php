@@ -101,6 +101,7 @@ class PurchaseOrderController extends Controller
                 ->orderBy('vendor_name')
                 ->get(),
             'projects' => Project::query()
+                ->selectable()
                 ->orderBy('project_name')
                 ->get(['id', 'project_name', 'location']),
             'selectedProjectId' => $request->integer('project_id') ?: null,
@@ -604,7 +605,7 @@ class PurchaseOrderController extends Controller
         $year = now()->format('Y');
         $prefix = "PO-{$year}-";
 
-        $lastNumber = PurchaseOrder::query()
+        $lastNumber = PurchaseOrder::acrossProjects()
             ->where('po_number', 'like', "{$prefix}%")
             ->lockForUpdate()
             ->orderByDesc('po_number')

@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
+            'project.access' => \App\Http\Middleware\EnsureProjectIsAccessible::class,
             'password.changed' => \App\Http\Middleware\EnsurePasswordIsChanged::class,
             'account.active' => \App\Http\Middleware\EnsureUserAccountIsActive::class,
         ]);

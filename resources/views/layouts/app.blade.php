@@ -179,6 +179,20 @@
                     </a>
                 @endif
 
+                @if(Route::has('dprs.index') && auth()->user()?->hasPermission('dpr.view'))
+                    <a
+                        href="{{ route('dprs.index') }}"
+                        class="rounded-xl border border-gray-200 p-4"
+                    >
+                        <div class="font-semibold text-gray-900">
+                            DPR List
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1">
+                            Open past and returned DPRs
+                        </div>
+                    </a>
+                @endif
+
                 @if(Route::has('labour-attendances.index') && auth()->user()?->hasPermission('labour_attendances.view'))
                     <a
                         href="{{ route('labour-attendances.index') }}"
@@ -265,6 +279,20 @@
                         </div>
                         <div class="text-xs text-gray-500 mt-1">
                             Daily equipment usage
+                        </div>
+                    </a>
+                @endif
+
+                @if(Route::has('profile.edit'))
+                    <a
+                        href="{{ route('profile.edit') }}"
+                        class="rounded-xl border border-gray-200 p-4"
+                    >
+                        <div class="font-semibold text-gray-900">
+                            My Profile
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1">
+                            Change your password
                         </div>
                     </a>
                 @endif

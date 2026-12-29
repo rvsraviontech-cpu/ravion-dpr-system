@@ -48,6 +48,8 @@ class MaterialConsumed extends Model
         'wastage_reason',
     ];
 
+    use Concerns\LimitedToOwnProjects;
+
     protected $casts = [
         'dpr_id' => 'integer',
         'work_done_item_id' => 'integer',
