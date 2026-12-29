@@ -2030,6 +2030,11 @@ Route::patch('/brand-masters/{brandMaster}/products/{materialProductBrand}/toggl
 Route::resource('dprs', DprController::class)
         ->middleware('permission:dpr.view');
 
+    Route::post('/dprs/{dpr}/release/{type}/{record}', [DprController::class, 'release'])
+        ->name('dprs.release')
+        ->whereNumber('record')
+        ->middleware('permission:dpr.view');
+
     Route::get('/dprs/{id}/pdf', [DprController::class, 'downloadPdf'])
         ->name('dprs.pdf')
         ->middleware('permission:dpr.view');

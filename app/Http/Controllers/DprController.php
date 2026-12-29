@@ -17,6 +17,7 @@ use App\Models\WorkDoneItem;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,21 @@ use App\Models\SitePhotoEntry;
 
 class DprController extends Controller
 {
+    /**
+     * Execution record types and the Dpr relationship that links each one.
+     */
+    private const EXECUTION_RELATIONS = [
+        'labourAttendances' => 'labourAttendances',
+        'workDoneItems' => 'workDoneItems',
+        'materialReceived' => 'materialReceipts',
+        'materialConsumed' => 'materialConsumptions',
+        'materialRequirements' => 'materialRequirements',
+        'siteIssues' => 'siteIssues',
+        'tomorrowPlans' => 'tomorrowPlans',
+        'machineryDailyUsages' => 'machineryDailyUsages',
+        'sitePhotoEntries' => 'sitePhotoEntries',
+    ];
+
     private function userRole(): ?string
     {
         return auth()->user()?->role?->name;
@@ -91,28 +107,38 @@ class DprController extends Controller
     ): ?RedirectResponse {
         $this->ensureDprAccess($dpr);
 
-        if ($dpr->status === 'Approved') {
-            return redirect()
-                ->route('dprs.index')
-                ->with(
-                    'error',
-                    'Approved DPR cannot be edited.'
-                );
-        }
+        abort_unless(
+            (int) $dpr->user_id === (int) auth()->id()
+                || $this->isPmoReviewer(),
+            403,
+            'Unauthorized DPR access.'
+        );
 
-        if (
-            $this->isEngineer()
-            && ! in_array(
-                $dpr->status,
-                ['Pending', 'Rejected'],
-                true
-            )
-        ) {
+        $message = match (true) {
+            $dpr->status === 'Approved' =>
+                'Approved DPR cannot be edited.',
+
+            $dpr->status !== 'Rejected' =>
+                'This DPR is waiting for PMO review. It can be corrected if the PMO returns it.',
+
+            ! $dpr->hasStandaloneExecutionData()
+                && ($dpr->workItems()->exists()
+                    || $dpr->labours()->exists()
+                    || $dpr->materials()->exists()) =>
+                'This DPR was made in the old format and cannot be corrected here.',
+
+            default => null,
+        };
+
+        if ($message !== null) {
             return redirect()
-                ->route('dprs.index')
+                ->route(
+                    'dprs.show',
+                    $dpr
+                )
                 ->with(
                     'error',
-                    'This DPR cannot be edited at the current stage.'
+                    $message
                 );
         }
 
@@ -265,6 +291,12 @@ class DprController extends Controller
                 'required',
                 'date',
             ],
+
+            // Set when a returned DPR is being corrected.
+            'dpr_id' => [
+                'nullable',
+                'integer',
+            ],
         ]);
 
         $projectId =
@@ -277,7 +309,20 @@ class DprController extends Controller
             $projectId
         );
 
-        $existingDpr = Dpr::query()
+        $correcting = isset($validated['dpr_id'])
+            ? Dpr::findOrFail((int) $validated['dpr_id'])
+            : null;
+
+        if ($correcting) {
+            abort_if(
+                $this->ensureEditable($correcting) !== null
+                    || (int) $correcting->project_id !== $projectId,
+                409,
+                'This DPR is not open for correction.'
+            );
+        }
+
+        $existingDpr = $correcting ? null : Dpr::query()
             ->where(
                 'project_id',
                 $projectId
@@ -292,11 +337,18 @@ class DprController extends Controller
             )
             ->first();
 
-        $data = $this->executionCollections(
-            projectId: $projectId,
-            dprDate: $dprDate,
-            engineerId: auth()->id()
-        );
+        $data = $correcting
+            ? $this->correctionCollections($correcting)
+            : $this->executionCollections(
+                projectId: $projectId,
+                dprDate: $dprDate,
+                engineerId: auth()->id()
+            );
+
+        $links = fn (string $key, Model $record): array =>
+            $correcting
+                ? $this->correctionLinks($correcting, $key, $record)
+                : [];
 
         return response()->json([
             'success' => true,
@@ -350,9 +402,7 @@ class DprController extends Controller
                 $data['labourAttendances']
                     ->map(
                         fn (LabourAttendance $attendance): array =>
-                            $this->attendancePayload(
-                                $attendance
-                            )
+                            $this->attendancePayload($attendance) + $links('labourAttendances', $attendance)
                     )
                     ->values(),
 
@@ -360,9 +410,7 @@ class DprController extends Controller
                 $data['workDoneItems']
                     ->map(
                         fn (WorkDoneItem $item): array =>
-                            $this->workDonePayload(
-                                $item
-                            )
+                            $this->workDonePayload($item) + $links('workDoneItems', $item)
                     )
                     ->values(),
 
@@ -370,9 +418,7 @@ class DprController extends Controller
                 $data['materialReceived']
                     ->map(
                         fn (MaterialReceived $receipt): array =>
-                            $this->materialReceivedPayload(
-                                $receipt
-                            )
+                            $this->materialReceivedPayload($receipt) + $links('materialReceived', $receipt)
                     )
                     ->values(),
 
@@ -380,9 +426,7 @@ class DprController extends Controller
                 $data['materialConsumed']
                     ->map(
                         fn (MaterialConsumed $consumption): array =>
-                            $this->materialConsumedPayload(
-                                $consumption
-                            )
+                            $this->materialConsumedPayload($consumption) + $links('materialConsumed', $consumption)
                     )
                     ->values(),
 
@@ -390,9 +434,7 @@ class DprController extends Controller
                 $data['materialRequirements']
                     ->map(
                         fn (MaterialRequirement $requirement): array =>
-                            $this->materialRequirementPayload(
-                                $requirement
-                            )
+                            $this->materialRequirementPayload($requirement) + $links('materialRequirements', $requirement)
                     )
                     ->values(),
 
@@ -400,9 +442,7 @@ class DprController extends Controller
                 $data['siteIssues']
                     ->map(
                         fn (SiteIssue $issue): array =>
-                            $this->siteIssuePayload(
-                                $issue
-                            )
+                            $this->siteIssuePayload($issue) + $links('siteIssues', $issue)
                     )
                     ->values(),
 
@@ -410,9 +450,7 @@ class DprController extends Controller
     $data['tomorrowPlans']
         ->map(
             fn (TomorrowPlan $plan): array =>
-                $this->tomorrowPlanPayload(
-                    $plan
-                )
+                $this->tomorrowPlanPayload($plan) + $links('tomorrowPlans', $plan)
         )
         ->values(),
 
@@ -420,9 +458,7 @@ class DprController extends Controller
     $data['machineryDailyUsages']
         ->map(
             fn (MachineryDailyUsage $usage): array =>
-                $this->machineryDailyUsagePayload(
-                    $usage
-                )
+                $this->machineryDailyUsagePayload($usage) + $links('machineryDailyUsages', $usage)
         )
         ->values(),
 
@@ -430,9 +466,7 @@ class DprController extends Controller
     $data['sitePhotoEntries']
         ->map(
             fn (SitePhotoEntry $entry): array =>
-                $this->sitePhotoEntryPayload(
-                    $entry
-                )
+                $this->sitePhotoEntryPayload($entry) + $links('sitePhotoEntries', $entry)
         )
         ->values(),
         ]);
@@ -621,105 +655,7 @@ private function sitePhotoEntryPayload(
                 'max:5000',
             ],
 
-            'labour_attendance_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'labour_attendance_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:labour_attendances,id',
-            ],
-
-            'work_done_item_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'work_done_item_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:work_done_items,id',
-            ],
-
-            'material_received_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'material_received_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:material_receiveds,id',
-            ],
-
-            'material_consumed_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'material_consumed_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:material_consumeds,id',
-            ],
-
-            'material_requirement_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'material_requirement_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:material_requirements,id',
-            ],
-
-            'site_issue_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'site_issue_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:site_issues,id',
-            ],
-
-            'tomorrow_plan_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'tomorrow_plan_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:tomorrow_plans,id',
-            ],
-
-            'machinery_daily_usage_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'machinery_daily_usage_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:machinery_daily_usages,id',
-            ],
-
-            'site_photo_entry_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'site_photo_entry_ids.*' => [
-                'integer',
-                'distinct',
-                'exists:site_photo_entries,id',
-            ],
-
+            ...$this->selectionRules(),
         ]);
 
         $projectId =
@@ -764,80 +700,10 @@ private function sitePhotoEntryPayload(
             engineerId: $engineerId
         );
 
-        $selected = [
-            'labourAttendances' =>
-                $this->selectedIds(
-                    $validated['labour_attendance_ids']
-                    ?? []
-                ),
-
-            'workDoneItems' =>
-                $this->selectedIds(
-                    $validated['work_done_item_ids']
-                    ?? []
-                ),
-
-            'materialReceived' =>
-                $this->selectedIds(
-                    $validated['material_received_ids']
-                    ?? []
-                ),
-
-            'materialConsumed' =>
-                $this->selectedIds(
-                    $validated['material_consumed_ids']
-                    ?? []
-                ),
-
-            'materialRequirements' =>
-                $this->selectedIds(
-                    $validated['material_requirement_ids']
-                    ?? []
-                ),
-
-            'siteIssues' =>
-                $this->selectedIds(
-                    $validated['site_issue_ids']
-                    ?? []
-                ),
-
-            'tomorrowPlans' =>
-                $this->selectedIds(
-                    $validated['tomorrow_plan_ids']
-                    ?? []
-                ),
-
-            'machineryDailyUsages' =>
-                $this->selectedIds(
-                    $validated['machinery_daily_usage_ids']
-                    ?? []
-                ),
-
-            'sitePhotoEntries' =>
-                $this->selectedIds(
-                    $validated['site_photo_entry_ids']
-                    ?? []
-                ),
-        ];
-
-        $this->assertSelectionsEligible(
-            selected: $selected,
-            eligible: $eligible
+        $selected = $this->validatedSelections(
+            $validated,
+            $eligible
         );
-
-        if (
-            collect($selected)
-                ->every(
-                    fn (Collection $ids): bool =>
-                        $ids->isEmpty()
-                )
-        ) {
-            throw ValidationException::withMessages([
-                'project_id' => [
-                    'Select at least one execution record before submitting the DPR.',
-                ],
-            ]);
-        }
 
         $dpr = DB::transaction(
             function () use (
@@ -876,106 +742,11 @@ private function sitePhotoEntryPayload(
                         null,
                 ]);
 
-                if (
-                    $selected['labourAttendances']
-                        ->isNotEmpty()
-                ) {
-                    $pivot = $selected[
-                        'labourAttendances'
-                    ]
-                        ->mapWithKeys(
-                            fn (int $id): array => [
-                                $id => [
-                                    'created_by' =>
-                                        $engineerId,
-                                ],
-                            ]
-                        )
-                        ->all();
-
-                    $dpr->labourAttendances()
-                        ->attach($pivot);
-                }
-
-                WorkDoneItem::query()
-                    ->whereIn(
-                        'id',
-                        $selected['workDoneItems']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
-
-                MaterialReceived::query()
-                    ->whereIn(
-                        'id',
-                        $selected['materialReceived']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
-
-                MaterialConsumed::query()
-                    ->whereIn(
-                        'id',
-                        $selected['materialConsumed']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
-
-                MaterialRequirement::query()
-                    ->whereIn(
-                        'id',
-                        $selected['materialRequirements']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
-
-                SiteIssue::query()
-                    ->whereIn(
-                        'id',
-                        $selected['siteIssues']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
-
-                TomorrowPlan::query()
-                    ->whereIn(
-                        'id',
-                        $selected['tomorrowPlans']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
-
-                MachineryDailyUsage::query()
-                    ->whereIn(
-                        'id',
-                        $selected['machineryDailyUsages']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
-
-                SitePhotoEntry::query()
-                    ->whereIn(
-                        'id',
-                        $selected['sitePhotoEntries']
-                    )
-                    ->update([
-                        'dpr_id' =>
-                            $dpr->id,
-                    ]);
+                $this->linkExecution(
+                    $dpr,
+                    $selected,
+                    $engineerId
+                );
 
                 AuditHelper::log(
                     'DPR',
@@ -1308,8 +1079,9 @@ private function sitePhotoEntryPayload(
 
     public function edit(
         int $id
-    ) {
-        $dpr = Dpr::findOrFail($id);
+    ): View|RedirectResponse {
+        $dpr = Dpr::with('project')
+            ->findOrFail($id);
 
         if (
             $response =
@@ -1318,35 +1090,23 @@ private function sitePhotoEntryPayload(
             return $response;
         }
 
-        if (
-            $dpr->hasStandaloneExecutionData()
-        ) {
-            return redirect()
-                ->route(
-                    'dprs.show',
-                    $dpr
-                )
-                ->with(
-                    'error',
-                    'This DPR uses the new integrated execution workflow. The integrated correction screen will be enabled in the next DPR phase.'
-                );
-        }
+        return view(
+            'dprs.create',
+            [
+                'dpr' =>
+                    $dpr,
 
-        /*
-         * Preserve existing historical Edit page for legacy DPRs only.
-         * The old view can continue to use its legacy relationships.
-         */
-        return redirect()
-            ->route(
-                'dprs.show',
-                $dpr
-            )
-            ->with(
-                'error',
-                'Legacy DPR editing is temporarily disabled while the integrated DPR correction workflow is being completed.'
-            );
+                'projects' =>
+                    collect([$dpr->project]),
+            ]
+        );
     }
 
+    /**
+     * Save a returned DPR and send it back to the PMO.
+     *
+     * Project, date and engineer stay as they were.
+     */
     public function update(
         Request $request,
         int $id
@@ -1360,15 +1120,165 @@ private function sitePhotoEntryPayload(
             return $response;
         }
 
+        $validated = $request->validate([
+            'weather' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'remarks' => [
+                'nullable',
+                'string',
+                'max:5000',
+            ],
+
+            ...$this->selectionRules(),
+        ]);
+
+        $resubmitted = DB::transaction(
+            function () use (
+                $dpr,
+                $validated
+            ): bool {
+                $dpr = Dpr::query()
+                    ->lockForUpdate()
+                    ->findOrFail($dpr->id);
+
+                if ($dpr->status !== 'Rejected') {
+                    return false;
+                }
+
+                $selected = $this->validatedSelections(
+                    $validated,
+                    $this->correctionCollections($dpr)
+                );
+
+                $values = fn (Dpr $dpr): array => [
+                    ...$dpr->only([
+                        'status',
+                        'weather',
+                        'remarks',
+                        'pmo_remarks',
+                    ]),
+                    'linked_records' =>
+                        collect($this->linkedIds($dpr))
+                            ->map->all()
+                            ->all(),
+                ];
+
+                $oldValues = $values($dpr);
+
+                $this->unlinkExecution($dpr);
+                $this->linkExecution(
+                    $dpr,
+                    $selected,
+                    (int) auth()->id()
+                );
+
+                // The PMO's remarks stay, so the reviewer sees what was asked.
+                $dpr->update([
+                    'weather' =>
+                        $this->nullableTrim(
+                            $validated['weather']
+                            ?? null
+                        ),
+
+                    'remarks' =>
+                        $this->nullableTrim(
+                            $validated['remarks']
+                            ?? null
+                        ),
+
+                    'status' =>
+                        'Pending',
+                ]);
+
+                AuditHelper::log(
+                    'DPR',
+                    'Resubmitted',
+                    'Dpr',
+                    $dpr->id,
+                    'Returned DPR corrected and submitted again for PMO review.',
+                    $oldValues,
+                    $values($dpr)
+                );
+
+                return true;
+            }
+        );
+
         return redirect()
             ->route(
                 'dprs.show',
                 $dpr
             )
             ->with(
-                'error',
-                'DPR correction will be available through the new integrated correction screen.'
+                $resubmitted ? 'success' : 'error',
+                $resubmitted
+                    ? 'Corrected DPR submitted for PMO review.'
+                    : 'This DPR is no longer open for correction.'
             );
+    }
+
+    /**
+     * Take one record out of a returned DPR so that it can be edited.
+     *
+     * Work Done and Site Photos are locked while linked to a DPR. Once
+     * edited, the record is offered again on the correction screen.
+     */
+    public function release(
+        Dpr $dpr,
+        string $type,
+        int $record
+    ): RedirectResponse {
+        if (
+            $response =
+                $this->ensureEditable($dpr)
+        ) {
+            return $response;
+        }
+
+        abort_unless(
+            in_array($type, ['workDoneItems', 'sitePhotoEntries'], true),
+            404
+        );
+
+        $model = $dpr->{self::EXECUTION_RELATIONS[$type]}()
+            ->findOrFail($record);
+
+        abort_if(
+            $this->correctionLinks($dpr, $type, $model)['release_url'] === null,
+            409,
+            'This entry is locked in its own module.'
+        );
+
+        DB::transaction(
+            function () use (
+                $dpr,
+                $type,
+                $model
+            ): void {
+                $model->update([
+                    'dpr_id' =>
+                        null,
+                ]);
+
+                AuditHelper::log(
+                    'DPR',
+                    'Record Released',
+                    'Dpr',
+                    $dpr->id,
+                    'Record taken out of the returned DPR for correction.',
+                    [$type => $model->id],
+                    null
+                );
+            }
+        );
+
+        return $type === 'workDoneItems'
+            ? redirect()->route('work-done.edit', $model->work_done_header_id)
+            : redirect()->route('site-photos.edit', $model->id);
     }
 
     /*
@@ -2044,6 +1954,407 @@ private function eligibleSitePhotoEntries(
         ->orderBy('id')
         ->get();
 }
+
+    /**
+     * Validation rules for the execution records ticked on a DPR.
+     */
+    private function selectionRules(): array
+    {
+        return [
+            'labour_attendance_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'labour_attendance_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:labour_attendances,id',
+            ],
+
+            'work_done_item_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'work_done_item_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:work_done_items,id',
+            ],
+
+            'material_received_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'material_received_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:material_receiveds,id',
+            ],
+
+            'material_consumed_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'material_consumed_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:material_consumeds,id',
+            ],
+
+            'material_requirement_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'material_requirement_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:material_requirements,id',
+            ],
+
+            'site_issue_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'site_issue_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:site_issues,id',
+            ],
+
+            'tomorrow_plan_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'tomorrow_plan_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:tomorrow_plans,id',
+            ],
+
+            'machinery_daily_usage_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'machinery_daily_usage_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:machinery_daily_usages,id',
+            ],
+
+            'site_photo_entry_ids' => [
+                'nullable',
+                'array',
+            ],
+
+            'site_photo_entry_ids.*' => [
+                'integer',
+                'distinct',
+                'exists:site_photo_entries,id',
+            ],
+        ];
+    }
+
+    /**
+     * Ticked records per type, checked against what may be linked.
+     */
+    private function validatedSelections(
+        array $validated,
+        array $eligible
+    ): array {
+        $selected = [
+            'labourAttendances' =>
+                $this->selectedIds(
+                    $validated['labour_attendance_ids']
+                    ?? []
+                ),
+
+            'workDoneItems' =>
+                $this->selectedIds(
+                    $validated['work_done_item_ids']
+                    ?? []
+                ),
+
+            'materialReceived' =>
+                $this->selectedIds(
+                    $validated['material_received_ids']
+                    ?? []
+                ),
+
+            'materialConsumed' =>
+                $this->selectedIds(
+                    $validated['material_consumed_ids']
+                    ?? []
+                ),
+
+            'materialRequirements' =>
+                $this->selectedIds(
+                    $validated['material_requirement_ids']
+                    ?? []
+                ),
+
+            'siteIssues' =>
+                $this->selectedIds(
+                    $validated['site_issue_ids']
+                    ?? []
+                ),
+
+            'tomorrowPlans' =>
+                $this->selectedIds(
+                    $validated['tomorrow_plan_ids']
+                    ?? []
+                ),
+
+            'machineryDailyUsages' =>
+                $this->selectedIds(
+                    $validated['machinery_daily_usage_ids']
+                    ?? []
+                ),
+
+            'sitePhotoEntries' =>
+                $this->selectedIds(
+                    $validated['site_photo_entry_ids']
+                    ?? []
+                ),
+        ];
+
+        $this->assertSelectionsEligible(
+            selected: $selected,
+            eligible: $eligible
+        );
+
+        if (
+            collect($selected)
+                ->every(
+                    fn (Collection $ids): bool =>
+                        $ids->isEmpty()
+                )
+        ) {
+            throw ValidationException::withMessages([
+                'project_id' => [
+                    'Select at least one execution record before submitting the DPR.',
+                ],
+            ]);
+        }
+
+        return $selected;
+    }
+
+    private function linkExecution(
+        Dpr $dpr,
+        array $selected,
+        int $linkedBy
+    ): void {
+        if (
+            $selected['labourAttendances']
+                ->isNotEmpty()
+        ) {
+            $pivot = $selected[
+                'labourAttendances'
+            ]
+                ->mapWithKeys(
+                    fn (int $id): array => [
+                        $id => [
+                            'created_by' =>
+                                $linkedBy,
+                        ],
+                    ]
+                )
+                ->all();
+
+            $dpr->labourAttendances()
+                ->attach($pivot);
+        }
+
+        WorkDoneItem::query()
+            ->whereIn(
+                'id',
+                $selected['workDoneItems']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+
+        MaterialReceived::query()
+            ->whereIn(
+                'id',
+                $selected['materialReceived']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+
+        MaterialConsumed::query()
+            ->whereIn(
+                'id',
+                $selected['materialConsumed']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+
+        MaterialRequirement::query()
+            ->whereIn(
+                'id',
+                $selected['materialRequirements']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+
+        SiteIssue::query()
+            ->whereIn(
+                'id',
+                $selected['siteIssues']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+
+        TomorrowPlan::query()
+            ->whereIn(
+                'id',
+                $selected['tomorrowPlans']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+
+        MachineryDailyUsage::query()
+            ->whereIn(
+                'id',
+                $selected['machineryDailyUsages']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+
+        SitePhotoEntry::query()
+            ->whereIn(
+                'id',
+                $selected['sitePhotoEntries']
+            )
+            ->update([
+                'dpr_id' =>
+                    $dpr->id,
+            ]);
+    }
+
+    private function unlinkExecution(
+        Dpr $dpr
+    ): void {
+        $dpr->labourAttendances()
+            ->detach();
+
+        foreach (self::EXECUTION_RELATIONS as $key => $relation) {
+            if ($key !== 'labourAttendances') {
+                $dpr->{$relation}()
+                    ->update([
+                        'dpr_id' =>
+                            null,
+                    ]);
+            }
+        }
+    }
+
+    /**
+     * IDs of the records currently linked to the DPR, per type.
+     *
+     * @return array<string, Collection<int, int>>
+     */
+    private function linkedIds(
+        Dpr $dpr
+    ): array {
+        return collect(self::EXECUTION_RELATIONS)
+            ->map(
+                fn (string $relation): Collection =>
+                    $dpr->{$relation}()
+                        ->get()
+                        ->pluck('id')
+                        ->map(
+                            fn ($id): int =>
+                                (int) $id
+                        )
+                        ->values()
+            )
+            ->all();
+    }
+
+    /**
+     * Records a returned DPR may contain: everything already linked to it,
+     * plus unlinked records for the same Project, Date and Engineer.
+     */
+    private function correctionCollections(
+        Dpr $dpr
+    ): array {
+        $collections = $this->executionCollections(
+            projectId: (int) $dpr->project_id,
+            dprDate: $dpr->dpr_date->format('Y-m-d'),
+            engineerId: (int) $dpr->user_id
+        );
+
+        foreach (self::EXECUTION_RELATIONS as $key => $relation) {
+            $collections[$key] = $dpr->{$relation}()
+                ->get()
+                ->concat($collections[$key])
+                ->unique('id')
+                ->values();
+        }
+
+        return $collections;
+    }
+
+    /**
+     * Where the engineer opens a record, and whether being part of this DPR
+     * is what stops it from being edited.
+     */
+    private function correctionLinks(
+        Dpr $dpr,
+        string $key,
+        Model $record
+    ): array {
+        [$route, $target] = match ($key) {
+            'labourAttendances' => ['labour-attendances.show', $record->id],
+            'workDoneItems' => ['work-done.show', $record->work_done_header_id],
+            'materialReceived' => ['material-received.show', $record->id],
+            'materialConsumed' => ['material-consumed.show', $record->id],
+            'materialRequirements' => ['material-requirements.show', $record->id],
+            'siteIssues' => ['site-issues.show', $record->id],
+            'tomorrowPlans' => ['tomorrow-plans.show', $record->id],
+            'machineryDailyUsages' => ['machinery-daily-usages.show', $record->id],
+            'sitePhotoEntries' => ['site-photos.show', $record->id],
+        };
+
+        $linked = $key === 'labourAttendances'
+            || (int) $record->dpr_id === (int) $dpr->id;
+
+        $releasable = $linked && match ($key) {
+            'workDoneItems' => in_array($record->header?->status, ['Draft', 'Returned'], true),
+            'sitePhotoEntries' => true,
+            default => false,
+        };
+
+        return [
+            'open_url' => route($route, $target),
+            'release_url' => $releasable
+                ? route('dprs.release', [$dpr, $key, $record->id])
+                : null,
+        ];
+    }
 
     /*
     |--------------------------------------------------------------------------

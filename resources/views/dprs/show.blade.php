@@ -106,6 +106,18 @@
         </div>
     @endif
 
+    {{-- Returned for correction --}}
+    @if($dpr->status === 'Rejected' && (int) $dpr->user_id === (int) auth()->id())
+        <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 sm:p-6">
+            <p class="font-semibold">The PMO returned this DPR for correction</p>
+            <p class="mt-1 whitespace-pre-line text-sm">{{ $dpr->pmo_remarks }}</p>
+            <a href="{{ route('dprs.edit', $dpr) }}"
+               class="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-[#0F2A52] px-5 py-3 font-semibold text-white sm:w-auto">
+                Correct and resubmit
+            </a>
+        </div>
+    @endif
+
     {{-- DPR Header --}}
     <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
 

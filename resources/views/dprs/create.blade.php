@@ -3,6 +3,8 @@
 @section('content')
 
 @php
+    // Also used to correct a DPR that the PMO returned.
+    $dpr ??= null;
     $inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-base text-gray-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 sm:py-2 sm:text-sm';
     $labelClass = 'mb-1 block text-sm font-semibold text-gray-700';
 @endphp
@@ -12,15 +14,19 @@
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <h1 class="text-2xl font-bold text-gray-800 sm:text-3xl">
-                Create Daily Progress Report
+                {{ $dpr ? 'Correct Daily Progress Report' : 'Create Daily Progress Report' }}
             </h1>
 
             <p class="mt-1 text-gray-500">
-                Select the Project and Date. Ravion will load the execution records already entered during the day.
+                @if($dpr)
+                    Fix what the PMO asked for, check the ticked records, then submit the DPR again.
+                @else
+                    Select the Project and Date. Ravion will load the execution records already entered during the day.
+                @endif
             </p>
         </div>
 
-        <a href="{{ route('dprs.index') }}"
+        <a href="{{ $dpr ? route('dprs.show', $dpr) : route('dprs.index') }}"
            class="inline-flex w-full items-center justify-center rounded-lg bg-gray-600 px-5 py-3 font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
             Back
         </a>
@@ -40,13 +46,24 @@
         </div>
     @endif
 
+    @if($dpr)
+        <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+            <p class="font-semibold">PMO remarks</p>
+            <p class="mt-1 whitespace-pre-line text-sm">{{ $dpr->pmo_remarks ?: 'No remarks were given.' }}</p>
+        </div>
+    @endif
+
     <form method="POST"
-          action="{{ route('dprs.store') }}"
+          action="{{ $dpr ? route('dprs.update', $dpr) : route('dprs.store') }}"
           enctype="multipart/form-data"
           id="dprReviewForm"
-          data-execution-url="{{ route('dprs.execution-data') }}">
+          data-execution-url="{{ route('dprs.execution-data') }}"
+          data-dpr-id="{{ $dpr?->id }}">
 
         @csrf
+        @if($dpr)
+            @method('PUT')
+        @endif
 
         <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
 
@@ -67,11 +84,13 @@
                             id="project_id"
                             class="{{ $inputClass }}"
                             required>
-                        <option value="">Select Project</option>
+                        @unless($dpr)
+                            <option value="">Select Project</option>
+                        @endunless
 
                         @foreach($projects as $project)
                             <option value="{{ $project->id }}"
-                                {{ (string) old('project_id') === (string) $project->id ? 'selected' : '' }}>
+                                {{ (string) old('project_id', $dpr?->project_id) === (string) $project->id ? 'selected' : '' }}>
                                 {{ $project->project_name }}
                             </option>
                         @endforeach
@@ -86,8 +105,9 @@
                     <input type="date"
                            name="dpr_date"
                            id="dpr_date"
-                           value="{{ old('dpr_date', now()->format('Y-m-d')) }}"
-                           class="{{ $inputClass }}"
+                           value="{{ $dpr ? $dpr->dpr_date->format('Y-m-d') : old('dpr_date', now()->format('Y-m-d')) }}"
+                           class="{{ $inputClass }}{{ $dpr ? ' bg-gray-100' : '' }}"
+                           @readonly($dpr)
                            required>
                 </div>
 
@@ -97,7 +117,7 @@
                     </label>
 
                     <input type="text"
-                           value="{{ auth()->user()->name }}"
+                           value="{{ $dpr?->user?->name ?? auth()->user()->name }}"
                            class="{{ $inputClass }} bg-gray-100"
                            readonly>
                 </div>
@@ -109,7 +129,7 @@
 
                     <input type="text"
                            name="weather"
-                           value="{{ old('weather') }}"
+                           value="{{ old('weather', $dpr?->weather) }}"
                            maxlength="255"
                            class="{{ $inputClass }}"
                            placeholder="Sunny / Cloudy / Rainy">
@@ -122,7 +142,7 @@
 
                     <input type="text"
                            name="remarks"
-                           value="{{ old('remarks') }}"
+                           value="{{ old('remarks', $dpr?->remarks) }}"
                            maxlength="5000"
                            class="{{ $inputClass }}"
                            placeholder="Optional overall DPR remarks">
@@ -541,13 +561,19 @@
                         id="submitDprButton"
                         class="w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-8"
                         disabled>
-                    Submit DPR for PMO Review
+                    {{ $dpr ? 'Resubmit DPR for PMO Review' : 'Submit DPR for PMO Review' }}
                 </button>
 
             </div>
         </div>
 
     </form>
+
+    @if($dpr)
+        <form method="POST" id="releaseForm" class="hidden">
+            @csrf
+        </form>
+    @endif
 </div>
 
 <script>
@@ -886,6 +912,25 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             list.insertAdjacentHTML('beforeend', html);
+
+            // Correcting a returned DPR: open a record, or take it out to edit it.
+            if (record.open_url) {
+                list.lastElementChild.querySelector('.min-w-0').insertAdjacentHTML('beforeend', `
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <a href="${escapeHtml(record.open_url)}"
+                           class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700">
+                            Open
+                        </a>
+                        ${record.release_url ? `
+                            <button type="button"
+                                    data-release-url="${escapeHtml(record.release_url)}"
+                                    class="inline-flex items-center rounded-lg border border-[#0F2A52] bg-white px-4 py-2 text-sm font-semibold text-[#0F2A52]">
+                                Edit entry
+                            </button>
+                        ` : ''}
+                    </div>
+                `);
+            }
         });
     }
 
@@ -966,6 +1011,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             url.searchParams.set('project_id', projectId);
             url.searchParams.set('dpr_date', date);
+            if (form.dataset.dprId) url.searchParams.set('dpr_id', form.dataset.dprId);
 
             const response = await fetch(url.toString(), {
                 headers: {
@@ -1059,6 +1105,21 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     loadButton.addEventListener('click', loadExecution);
+
+    sections.addEventListener('click', function (event) {
+        const release = event.target.closest('[data-release-url]');
+        if (!release) return;
+
+        event.preventDefault();
+
+        if (!confirm('This entry is taken out of the DPR so you can edit it. After saving it, come back to this DPR and resubmit. Continue?')) {
+            return;
+        }
+
+        const releaseForm = document.getElementById('releaseForm');
+        releaseForm.action = release.dataset.releaseUrl;
+        releaseForm.submit();
+    });
 
     project.addEventListener('change', function () {
         sections.classList.add('hidden');
