@@ -183,43 +183,43 @@
 
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             #
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             Code
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             User
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             Mobile
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             Role
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             Department
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             Projects
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             Status
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3">
+                        <th class="whitespace-nowrap px-1.5 py-3">
                             Last Login
                         </th>
 
-                        <th class="whitespace-nowrap px-2 py-3 text-right">
+                        <th class="whitespace-nowrap px-1.5 py-3 text-right">
                             Actions
                         </th>
 
@@ -235,13 +235,13 @@
                         <tr class="transition hover:bg-gray-50">
 
                             {{-- # --}}
-                            <td class="whitespace-nowrap px-2 py-3 text-sm text-gray-500">
+                            <td class="whitespace-nowrap px-1.5 py-3 text-sm text-gray-500">
                                 {{ $users->firstItem() + $loop->index }}
                             </td>
 
 
                             {{-- Code --}}
-                            <td class="whitespace-nowrap px-2 py-3">
+                            <td class="whitespace-nowrap px-1.5 py-3">
 
                                 <span class="font-mono text-xs font-semibold text-gray-700">
                                     {{ $user->employee_code ?? '—' }}
@@ -251,7 +251,7 @@
 
 
                             {{-- User --}}
-                            <td class="min-w-[150px] px-2 py-3">
+                            <td class="min-w-[150px] px-1.5 py-3">
 
                                 <div class="flex items-center gap-3">
 
@@ -285,13 +285,13 @@
 
 
                             {{-- Mobile --}}
-                            <td class="whitespace-nowrap px-2 py-3 text-sm text-gray-700">
+                            <td class="whitespace-nowrap px-1.5 py-3 text-sm text-gray-700">
                                 {{ $user->mobile ?: '—' }}
                             </td>
 
 
                             {{-- Role --}}
-                            <td class="whitespace-nowrap px-2 py-3">
+                            <td class="whitespace-nowrap px-1.5 py-3">
 
                                 <span class="inline-flex rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">
                                     {{ $user->role?->name ?? 'No Role' }}
@@ -301,13 +301,13 @@
 
 
                             {{-- Department --}}
-                            <td class="px-2 py-3 text-sm text-gray-700">
+                            <td class="px-1.5 py-3 text-sm text-gray-700">
                                 {{ $user->department ?: '—' }}
                             </td>
 
 
                             {{-- Projects --}}
-                            <td class="px-2 py-3">
+                            <td class="px-1.5 py-3">
 
                                 @if($user->project_access_scope === 'all')
 
@@ -335,7 +335,7 @@
 
 
                             {{-- Status --}}
-                            <td class="whitespace-nowrap px-2 py-3">
+                            <td class="whitespace-nowrap px-1.5 py-3">
 
                                 @php
                                     $statusClasses = match($user->account_status) {
@@ -355,7 +355,7 @@
 
 
                             {{-- Last Login --}}
-                            <td class="px-2 py-3">
+                            <td class="px-1.5 py-3">
 
                                 @if($user->last_login_at)
 
@@ -379,7 +379,7 @@
 
 
                             {{-- Actions --}}
-                            <td class="whitespace-nowrap px-2 py-3 text-right">
+                            <td class="whitespace-nowrap px-1.5 py-3 text-right">
 
                                 <div class="inline-flex items-center gap-1">
 
