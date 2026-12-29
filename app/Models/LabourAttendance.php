@@ -270,6 +270,32 @@ public function linkedDprIds(): array
         );
     }
 
+    /**
+     * Limit to the sheet that holds this project, date, shift, attendance type
+     * and work session. There can be only one.
+     */
+    public function scopeForSheet(
+        Builder $query,
+        int $projectId,
+        string $attendanceDate,
+        ?int $shiftId,
+        string $attendanceType,
+        ?string $workSessionName
+    ): Builder {
+        return $query
+            ->where('project_id', $projectId)
+            ->whereDate('attendance_date', $attendanceDate)
+            ->where('shift_id', $shiftId)
+            ->where('attendance_type', $attendanceType)
+            ->when(
+                $attendanceType === 'additional_work',
+                fn (Builder $sheet) => $sheet->where(
+                    'work_session_name',
+                    $workSessionName
+                )
+            );
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
@@ -392,6 +418,21 @@ public function linkedDprIds(): array
         return filled($this->work_session_name)
             ? $this->work_session_name
             : 'Additional Work';
+    }
+
+    /**
+     * What to tell someone who tries to save this sheet a second time.
+     */
+    public function alreadyExistsMessage(): string
+    {
+        $sheet = $this->isAdditionalWork()
+            ? "Additional Work '{$this->display_work_session}'"
+            : 'Regular Attendance';
+
+        $shift = $this->shift ? ", {$this->shift->name}" : '';
+
+        return "{$sheet} is already recorded for {$this->project?->project_name} on "
+            . "{$this->attendance_date->format('d M Y')}{$shift}.";
     }
 
     /*

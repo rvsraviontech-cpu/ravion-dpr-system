@@ -330,52 +330,30 @@ class UpdateLabourAttendanceRequest extends FormRequest
                 ?? 'regular'
         );
 
-        $query = DB::table('labour_attendances')
-            ->whereNull('deleted_at')
-            ->where(
-                'project_id',
-                $this->integer('project_id')
-            )
-            ->whereDate(
-                'attendance_date',
-                $this->input('attendance_date')
-            )
-            ->where(
-                'attendance_type',
-                $attendanceType
-            );
-
-        if ($attendance) {
-            $query->where(
-                'id',
-                '!=',
-                $attendance->id
-            );
-        }
-
-        if ($this->filled('shift_id')) {
-            $query->where(
-                'shift_id',
-                $this->integer('shift_id')
-            );
-        } else {
-            $query->whereNull('shift_id');
-        }
-
-        if ($attendanceType === 'additional_work') {
-            $query->where(
-                'work_session_name',
+        $existing = LabourAttendance::query()
+            ->forSheet(
+                $this->integer('project_id'),
+                $this->input('attendance_date'),
+                $this->filled('shift_id')
+                    ? $this->integer('shift_id')
+                    : null,
+                $attendanceType,
                 $this->input('work_session_name')
-            );
-        }
+            )
+            ->when(
+                $attendance,
+                fn ($query) => $query->whereKeyNot($attendance->id)
+            )
+            ->first();
 
-        if ($query->exists()) {
+        if ($existing) {
             $validator->errors()->add(
                 'attendance_date',
-                $attendanceType === 'additional_work'
-                    ? 'Another Additional Work attendance sheet already exists for the selected project, date, shift, and work session.'
-                    : 'Another Regular Attendance sheet already exists for the selected project, date, and shift.'
+                $existing->alreadyExistsMessage()
             );
+
+            // The form shows a link to this sheet beside the message.
+            $this->session()->flash('existing_attendance_id', $existing->id);
         }
     }
 

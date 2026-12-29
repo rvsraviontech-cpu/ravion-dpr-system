@@ -10,7 +10,20 @@ class AuditLogController extends Controller
 {
     public function index(Request $request)
     {
-        $query = AuditLog::with('user')->latest();
+        // Newest first by id: rows are only ever added, and the primary key gives
+        // this order without a sort. Sorting by created_at made MySQL sort whole
+        // rows, old_values and new_values included, and run out of sort memory.
+        $query = AuditLog::query()
+            ->select([
+                'id',
+                'user_id',
+                'module',
+                'action',
+                'description',
+                'created_at',
+            ])
+            ->with('user')
+            ->latest('id');
 
         if ($request->filled('from_date')) {
             $query->whereDate('created_at', '>=', $request->from_date);

@@ -14,6 +14,7 @@ use App\Models\Shift;
 use App\Models\WorkingStatus;
 use App\Support\ProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -249,6 +250,10 @@ class LabourAttendanceController extends Controller
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
+            if ($exception instanceof UniqueConstraintViolationException) {
+                $this->failIfSheetExists($validated);
+            }
+
             report($exception);
 
             return back()
@@ -258,6 +263,45 @@ class LabourAttendanceController extends Controller
                     'Unable to create the Labour Attendance sheet. Please review the information and try again.'
                 );
         }
+    }
+
+    /**
+     * The database refused a second sheet. Validation normally catches this
+     * first, so it means someone else saved the same sheet at that moment.
+     *
+     * @throws ValidationException
+     */
+    private function failIfSheetExists(
+        array $validated,
+        ?int $exceptId = null
+    ): void {
+        $existing = LabourAttendance::query()
+            ->forSheet(
+                (int) $validated['project_id'],
+                $validated['attendance_date'],
+                ! empty($validated['shift_id'])
+                    ? (int) $validated['shift_id']
+                    : null,
+                $validated['attendance_type'],
+                $this->nullableTrim(
+                    $validated['work_session_name'] ?? null
+                )
+            )
+            ->when(
+                $exceptId,
+                fn (Builder $query) => $query->whereKeyNot($exceptId)
+            )
+            ->first();
+
+        if (! $existing) {
+            return;
+        }
+
+        session()->flash('existing_attendance_id', $existing->id);
+
+        throw ValidationException::withMessages([
+            'attendance_date' => $existing->alreadyExistsMessage(),
+        ]);
     }
 
     /**
@@ -487,6 +531,10 @@ class LabourAttendanceController extends Controller
     } catch (ValidationException $exception) {
         throw $exception;
     } catch (Throwable $exception) {
+        if ($exception instanceof UniqueConstraintViolationException) {
+            $this->failIfSheetExists($validated, $labourAttendance->id);
+        }
+
         report($exception);
 
         return back()
