@@ -41,8 +41,19 @@
 
     <link
         rel="apple-touch-icon"
-        href="{{ asset('pwa/icons/icon-192.png') }}"
+        href="{{ asset('pwa/icons/apple-touch-icon.png') }}"
     >
+
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="ravion-user" content="{{ auth()->id() }}">
+
+    @if(session()->has('success'))
+        <meta name="ravion-saved" content="1">
+    @endif
+
+    @if(session()->hasOldInput())
+        <meta name="ravion-refilled" content="1">
+    @endif
 
     @vite([
         'resources/css/app.css',
@@ -116,8 +127,9 @@
                 rounded-t-2xl
                 shadow-xl
                 p-4
-                pb-8
+                ravion-sheet
             "
+            style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));"
         >
 
             <div class="flex items-center justify-between mb-4">
@@ -153,7 +165,7 @@
 
             <div class="grid grid-cols-2 gap-3">
 
-                @if(Route::has('dprs.create'))
+                @if(Route::has('dprs.create') && auth()->user()?->hasPermission('dpr.view'))
                     <a
                         href="{{ route('dprs.create') }}"
                         class="rounded-xl border border-gray-200 p-4"
@@ -167,7 +179,7 @@
                     </a>
                 @endif
 
-                @if(Route::has('labour-attendances.index'))
+                @if(Route::has('labour-attendances.index') && auth()->user()?->hasPermission('labour_attendances.view'))
                     <a
                         href="{{ route('labour-attendances.index') }}"
                         class="rounded-xl border border-gray-200 p-4"
@@ -181,7 +193,21 @@
                     </a>
                 @endif
 
-                @if(Route::has('tomorrow-plans.index'))
+                @if(Route::has('work-done.index'))
+                    <a
+                        href="{{ route('work-done.index') }}"
+                        class="rounded-xl border border-gray-200 p-4"
+                    >
+                        <div class="font-semibold text-gray-900">
+                            Work Done
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1">
+                            Record completed work
+                        </div>
+                    </a>
+                @endif
+
+                @if(Route::has('tomorrow-plans.index') && auth()->user()?->hasPermission('tomorrow_plans.view'))
                     <a
                         href="{{ route('tomorrow-plans.index') }}"
                         class="rounded-xl border border-gray-200 p-4"
@@ -195,7 +221,7 @@
                     </a>
                 @endif
 
-                @if(Route::has('site-issues.index'))
+                @if(Route::has('site-issues.index') && auth()->user()?->hasPermission('site_issues.view'))
                     <a
                         href="{{ route('site-issues.index') }}"
                         class="rounded-xl border border-gray-200 p-4"
@@ -244,6 +270,19 @@
                 @endif
 
             </div>
+
+            @auth
+                <form method="POST" action="{{ route('logout') }}" class="mt-4">
+                    @csrf
+
+                    <button
+                        type="submit"
+                        class="w-full rounded-xl border border-gray-200 px-4 py-3 font-semibold text-red-700"
+                    >
+                        Log out
+                    </button>
+                </form>
+            @endauth
 
         </div>
 

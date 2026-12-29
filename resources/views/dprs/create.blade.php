@@ -528,7 +528,7 @@
 
 
         <div id="submitBar"
-             class="sticky bottom-[68px] z-30 mt-6 hidden border-t border-gray-200 bg-white/95 p-4 shadow-lg backdrop-blur lg:bottom-0">
+             class="ravion-save-bar sticky bottom-[68px] z-30 mt-6 hidden border-t border-gray-200 bg-white/95 p-4 shadow-lg backdrop-blur lg:bottom-0">
 
             <div class="mx-auto flex max-w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 

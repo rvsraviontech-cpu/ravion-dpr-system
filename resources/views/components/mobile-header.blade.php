@@ -1,16 +1,5 @@
 @php
-    $theme = config('ravion.theme');
-
-    $userRole = auth()->user()?->role?->name;
-
-    $mobileHomeRoute = match ($userRole) {
-        'Engineer', 'Site Engineer' => 'engineer-dashboard',
-        'Admin' => 'admin-dashboard',
-        'PMO', 'DGM' => 'pmo-dashboard',
-        'CEO' => 'ceo-dashboard',
-        'Accountant' => 'accountant-dashboard',
-        default => 'dashboard',
-    };
+    $mobileHomeRoute = \App\Support\RoleHome::routeName(auth()->user());
 
     $mobileHomeUrl = route($mobileHomeRoute);
 @endphp
@@ -85,7 +74,7 @@
 
         </div>
 
-        {{-- Home / Logout --}}
+        {{-- Home / Notifications. Log out is in the More menu, away from an accidental tap. --}}
         <div class="flex items-center gap-1 shrink-0">
 
             {{-- Dashboard --}}
@@ -112,32 +101,6 @@
 
             @auth
                 @include('notifications.bell')
-                {{-- Logout --}}
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <button
-                        type="submit"
-                        class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white active:opacity-90"
-                        style="background: {{ $theme['primary'] ?? '#0F2A52' }};"
-                        aria-label="Logout"
-                        title="Logout"
-                    >
-                        <svg
-                            class="w-5 h-5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"
-                            />
-                        </svg>
-                    </button>
-                </form>
             @endauth
 
         </div>

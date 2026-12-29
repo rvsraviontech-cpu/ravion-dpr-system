@@ -1,8 +1,9 @@
 {
+    "id": "/",
     "name": "Ravion DPR",
     "short_name": "Ravion DPR",
     "description": "Ravion Daily Progress Report & Site Execution",
-    "start_url": "/",
+    "start_url": "/app",
     "scope": "/",
     "display": "standalone",
     "orientation": "portrait",

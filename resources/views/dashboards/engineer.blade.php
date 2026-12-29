@@ -65,13 +65,18 @@
     {{-- Welcome --}}
     <section>
         <h1 class="text-2xl font-bold tracking-tight text-gray-900">
-            Good Morning, {{ auth()->user()->name }}
+            <span data-greeting>Hello</span>, {{ auth()->user()->name }}
         </h1>
 
         <p class="mt-1 text-sm text-gray-500">
             {{ now()->format('l, d M Y') }}
         </p>
     </section>
+
+
+    {{-- Filled by resources/js/mobile.js when there is something to show --}}
+    <div data-ravion-drafts class="empty:hidden"></div>
+    <div data-ravion-install class="empty:hidden"></div>
 
 
     {{-- Assigned Projects --}}
@@ -187,7 +192,7 @@
 
         <div class="grid grid-cols-2 gap-3">
 
-            @if(Route::has('labour-attendances.create'))
+            @if(Route::has('labour-attendances.create') && auth()->user()?->hasPermission('labour_attendances.create'))
                 <a
                     href="{{ route('labour-attendances.create') }}"
                     class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
@@ -256,7 +261,7 @@
                 </a>
             @endif
 
-            @if(Route::has('site-issues.create'))
+            @if(Route::has('site-issues.create') && auth()->user()?->hasPermission('site_issues.view'))
                 <a
                     href="{{ route('site-issues.create') }}"
                     class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
@@ -296,7 +301,7 @@
 
         <div class="grid grid-cols-3 gap-2">
 
-            @if(Route::has('material-received.create'))
+            @if(Route::has('material-received.create') && auth()->user()?->hasPermission('material_received.view'))
                 <a
                     href="{{ route('material-received.create') }}"
                     class="rounded-2xl border border-gray-200 bg-white px-2 py-4 text-center shadow-sm"
@@ -314,7 +319,7 @@
                 </a>
             @endif
 
-            @if(Route::has('material-consumed.create'))
+            @if(Route::has('material-consumed.create') && auth()->user()?->hasPermission('material_consumed.view'))
                 <a
                     href="{{ route('material-consumed.create') }}"
                     class="rounded-2xl border border-gray-200 bg-white px-2 py-4 text-center shadow-sm"
@@ -332,7 +337,7 @@
                 </a>
             @endif
 
-            @if(Route::has('material-requirements.create'))
+            @if(Route::has('material-requirements.create') && auth()->user()?->hasPermission('material_required.view'))
                 <a
                     href="{{ route('material-requirements.create') }}"
                     class="rounded-2xl border border-gray-200 bg-white px-2 py-4 text-center shadow-sm"
@@ -368,7 +373,7 @@
 
         <div class="space-y-3">
 
-            @if(Route::has('tomorrow-plans.create'))
+            @if(Route::has('tomorrow-plans.create') && auth()->user()?->hasPermission('tomorrow_plans.view'))
                 <a
                     href="{{ route('tomorrow-plans.create') }}"
                     class="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"

@@ -1886,7 +1886,7 @@
             return true;
         }
 
-        function submitAttendance(event) {
+        async function submitAttendance(event) {
             event?.preventDefault();
 
             if (!attendanceForm) {
@@ -1897,6 +1897,11 @@
             }
 
             $('attendance-client-error')?.classList.add('hidden');
+
+            // Phone app: check signal and login first, while rows are editable.
+            if (attendanceForm.ravionReady && !(await attendanceForm.ravionReady())) {
+                return;
+            }
 
             if (!prepareAttendanceFormForSubmit()) {
                 return;
@@ -1925,6 +1930,7 @@
              * Native form.submit() avoids requestSubmit() recursion and
              * guarantees that the PUT/POST form is sent once.
              */
+            attendanceForm.ravionMarkSent?.();
             attendanceForm.submit();
         }
 

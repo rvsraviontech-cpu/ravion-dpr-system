@@ -112,6 +112,21 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+/*
+|--------------------------------------------------------------------------
+| Installed phone app (PWA)
+|--------------------------------------------------------------------------
+*/
+Route::get('/app', [\App\Http\Controllers\MobileAppController::class, 'launch'])
+    ->name('mobile-app.launch');
+
+Route::get('/app/session', [\App\Http\Controllers\MobileAppController::class, 'session'])
+    ->name('mobile-app.session');
+
+Route::post('/app/restore-draft', [\App\Http\Controllers\MobileAppController::class, 'restoreDraft'])
+    ->middleware('auth')
+    ->name('mobile-app.restore-draft');
+
 Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified', 'permission:dashboard.view'])->name('dashboard');
