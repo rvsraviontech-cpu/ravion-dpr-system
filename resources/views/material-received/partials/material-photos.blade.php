@@ -15,7 +15,7 @@
 
         <button type="button"
                 id="add-photo-row"
-                class="w-full rounded-lg bg-green-600 px-4 py-3 font-semibold text-white hover:bg-green-700 md:w-auto md:py-2">
+                class="w-full rounded-lg px-4 py-3 font-semibold md:w-auto md:py-2 bg-white text-brand hover:bg-gray-100">
             + Add Photo
         </button>
 
@@ -101,7 +101,7 @@
 
                     <div class="lg:col-span-1 lg:pt-6">
                         <button type="button"
-                                class="remove-photo-row w-full rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">
+                                class="remove-photo-row w-full rounded-lg px-3 py-2 text-sm font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">
                             Remove
                         </button>
                     </div>

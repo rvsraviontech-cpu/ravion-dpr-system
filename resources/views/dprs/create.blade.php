@@ -27,7 +27,7 @@
         </div>
 
         <a href="{{ $dpr ? route('dprs.show', $dpr) : route('dprs.index') }}"
-           class="inline-flex w-full items-center justify-center rounded-lg bg-gray-600 px-5 py-3 font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
+           class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Back
         </a>
     </div>
@@ -153,7 +153,7 @@
             <div class="mt-5 flex flex-wrap items-center gap-3">
                 <button type="button"
                         id="loadExecutionButton"
-                        class="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto sm:py-2.5">
+                        class="w-full rounded-lg px-5 py-3 text-sm font-semibold sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
                     Load Daily Execution
                 </button>
 
@@ -477,7 +477,7 @@
                             </button>
 
                             <a href="{{ route('machinery-daily-usages.create') }}"
-                               class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700">
+                               class="rounded-lg px-3 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                 + Add Machinery Usage
                             </a>
                         </div>
@@ -523,7 +523,7 @@
                             </button>
 
                             <a href="{{ route('site-photos.create') }}"
-                               class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700">
+                               class="rounded-lg px-3 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                 + Add Site Photos
                             </a>
                         </div>
@@ -559,7 +559,7 @@
 
                 <button type="submit"
                         id="submitDprButton"
-                        class="w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-8"
+                        class="w-full rounded-lg px-6 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-8 bg-brand text-white hover:bg-brand-hover"
                         disabled>
                     {{ $dpr ? 'Resubmit DPR for PMO Review' : 'Submit DPR for PMO Review' }}
                 </button>
@@ -1069,7 +1069,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </div>
                     <div class="mt-3">
                         <a href="${escapeHtml(payload.existing_dpr.show_url)}"
-                           class="inline-flex rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white">
+                           class="inline-flex rounded-lg px-4 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             Open Existing DPR
                         </a>
                     </div>

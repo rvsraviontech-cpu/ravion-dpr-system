@@ -132,7 +132,7 @@
     <section>
         <a
             href="{{ $todayDprRoute }}"
-            class="block rounded-2xl bg-[#0F2A52] p-5 text-white shadow-sm active:scale-[0.99]"
+            class="block rounded-2xl p-5 shadow-sm active:scale-[0.99] bg-brand text-white hover:bg-brand-hover"
         >
             <div class="flex items-start justify-between gap-4">
                 <div class="min-w-0">
@@ -651,7 +651,7 @@
         </div>
 
         <a href="{{ route('dprs.create') }}"
-           class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold">
+           class="px-6 py-3 rounded-lg font-semibold bg-brand text-white hover:bg-brand-hover">
             + Create DPR
         </a>
 
@@ -733,7 +733,7 @@
 
             @if(!$todayDprSubmitted)
                 <a href="{{ route('dprs.create') }}"
-                   class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold">
+                   class="px-6 py-3 rounded-lg font-semibold bg-brand text-white hover:bg-brand-hover">
                     Create DPR Now
                 </a>
             @endif
@@ -752,7 +752,7 @@
 
             <div class="grid grid-cols-1 gap-3">
 
-                <a href="{{ route('dprs.create') }}" class="bg-blue-600 text-white px-4 py-3 rounded text-center">
+                <a href="{{ route('dprs.create') }}" class="px-4 py-3 rounded text-center bg-brand text-white hover:bg-brand-hover">
                     + Create DPR
                 </a>
 

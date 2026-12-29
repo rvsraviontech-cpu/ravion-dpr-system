@@ -49,7 +49,7 @@
         </div>
 
         <a href="{{ route('material-consumed.index') }}"
-           class="inline-flex w-full items-center justify-center rounded-md bg-slate-700 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 sm:w-auto">
+           class="inline-flex w-full items-center justify-center rounded-md px-4 py-2 text-sm font-semibold sm:w-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Back
         </a>
     </div>
@@ -284,7 +284,7 @@
 
                 <button type="button"
                         id="add-item-row"
-                        class="w-full rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 md:w-auto">
+                        class="w-full rounded-md px-3 py-2 text-sm font-semibold md:w-auto bg-brand text-white hover:bg-brand-hover">
                     + Add Material Row
                 </button>
             </div>
@@ -420,12 +420,12 @@
 
         <div class="mt-4 flex flex-col gap-2 sm:flex-row">
             <button type="submit"
-                    class="w-full rounded-md bg-blue-600 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
+                    class="w-full rounded-md px-5 py-2.5 text-center text-sm font-semibold sm:w-auto bg-brand text-white hover:bg-brand-hover">
                 Save Material Consumption
             </button>
 
             <a href="{{ route('material-consumed.index') }}"
-               class="w-full rounded-md bg-slate-600 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-slate-700 sm:w-auto">
+               class="w-full rounded-md px-5 py-2.5 text-center text-sm font-semibold sm:w-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
         </div>

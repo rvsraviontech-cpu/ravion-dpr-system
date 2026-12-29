@@ -267,7 +267,7 @@
 
         <button type="button"
                 onclick="addWorkItem()"
-                class="bg-green-600 text-white px-4 py-2 rounded text-sm">
+                class="px-4 py-2 rounded text-sm bg-brand text-white hover:bg-brand-hover">
             + Add More Work
         </button>
 
@@ -365,7 +365,7 @@
             @endforelse
         </div>
 
-        <button type="button" onclick="addLabourItem()" class="bg-green-600 text-white px-4 py-2 rounded text-sm">
+        <button type="button" onclick="addLabourItem()" class="px-4 py-2 rounded text-sm bg-brand text-white hover:bg-brand-hover">
             + Add More Labour
         </button>
     </details>
@@ -451,7 +451,7 @@
                     @endforelse
                 </div>
 
-                <button type="button" onclick="addMaterialUsedItem()" class="bg-green-600 text-white px-4 py-2 rounded text-sm">
+                <button type="button" onclick="addMaterialUsedItem()" class="px-4 py-2 rounded text-sm bg-brand text-white hover:bg-brand-hover">
                     + Add Material Used
                 </button>
             </div>
@@ -563,7 +563,7 @@
                     @endforelse
                 </div>
 
-                <button type="button" onclick="addMaterialReceivedItem()" class="bg-green-600 text-white px-4 py-2 rounded text-sm">
+                <button type="button" onclick="addMaterialReceivedItem()" class="px-4 py-2 rounded text-sm bg-brand text-white hover:bg-brand-hover">
                     + Add Material Received
                 </button>
             </div>
@@ -597,7 +597,7 @@
     {{-- STICKY SUBMIT --}}
     <div class="sticky bottom-0 bg-white border-t p-3 mt-4 z-20">
         <button type="submit"
-                class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold">
+                class="w-full py-3 rounded-lg font-semibold bg-brand text-white hover:bg-brand-hover">
             Update DPR
         </button>
     </div>

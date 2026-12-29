@@ -31,12 +31,12 @@
 
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <a href="{{ route('tomorrow-plans.show', $tomorrowPlan) }}"
-               class="inline-flex items-center justify-center rounded-lg bg-slate-700 px-5 py-3 text-center font-semibold text-white hover:bg-slate-800 sm:py-2.5">
+               class="inline-flex items-center justify-center rounded-lg px-5 py-3 text-center font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 View
             </a>
 
             <a href="{{ route('tomorrow-plans.index') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-600 px-5 py-3 text-center font-semibold text-white hover:bg-gray-700 sm:py-2.5">
+               class="inline-flex items-center justify-center rounded-lg px-5 py-3 text-center font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back
             </a>
         </div>
@@ -337,12 +337,12 @@
 
         <div class="ravion-save-bar sticky bottom-[68px] z-30 mt-6 grid grid-cols-1 gap-3 border-t border-gray-200 bg-white/95 py-3 backdrop-blur sm:flex sm:flex-wrap lg:static lg:border-0 lg:bg-transparent lg:py-0">
             <button type="submit"
-                    class="w-full rounded-xl bg-blue-600 px-7 py-3.5 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto sm:py-3">
+                    class="w-full rounded-xl px-7 py-3.5 font-semibold shadow-sm sm:w-auto sm:py-3 bg-brand text-white hover:bg-brand-hover">
                 Update Tomorrow Plan
             </button>
 
             <a href="{{ route('tomorrow-plans.show', $tomorrowPlan) }}"
-               class="w-full rounded-xl bg-gray-500 px-7 py-3.5 text-center font-semibold text-white hover:bg-gray-600 sm:w-auto sm:py-3">
+               class="w-full rounded-xl px-7 py-3.5 text-center font-semibold sm:w-auto sm:py-3 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
         </div>

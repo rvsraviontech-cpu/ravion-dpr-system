@@ -74,7 +74,7 @@
         </div>
 
         <a href="{{ route('site-photos.index') }}"
-           class="inline-flex w-full items-center justify-center rounded-lg bg-gray-600 px-5 py-3 font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
+           class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Back to Site Photos
         </a>
     </div>
@@ -302,7 +302,7 @@
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <button type="button"
                         id="takePhotoButton"
-                        class="flex min-h-16 items-center justify-center gap-3 rounded-xl bg-[#0F2A52] px-5 py-4 text-base font-bold text-white shadow-sm hover:bg-[#173a70]">
+                        class="flex min-h-16 items-center justify-center gap-3 rounded-xl px-5 py-4 text-base font-bold shadow-sm bg-brand text-white hover:bg-brand-hover">
                     <span class="text-2xl">📷</span>
                     <span>Take Photo</span>
                 </button>
@@ -369,12 +369,12 @@
         <div class="mt-6 hidden gap-3 sm:flex sm:flex-wrap">
             <button type="submit"
                     id="desktopSubmitButton"
-                    class="rounded-xl bg-blue-600 px-8 py-3 font-semibold text-white shadow-sm hover:bg-blue-700">
+                    class="rounded-xl px-8 py-3 font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
                 Save Site Photos
             </button>
 
             <a href="{{ route('site-photos.index') }}"
-               class="rounded-xl bg-gray-500 px-8 py-3 font-semibold text-white hover:bg-gray-600">
+               class="rounded-xl px-8 py-3 font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
         </div>
@@ -383,7 +383,7 @@
         <div class="ravion-save-bar fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur sm:hidden">
             <button type="submit"
                     id="mobileSubmitButton"
-                    class="w-full rounded-xl bg-blue-600 px-6 py-3.5 text-base font-bold text-white shadow-sm hover:bg-blue-700">
+                    class="w-full rounded-xl px-6 py-3.5 text-base font-bold shadow-sm bg-brand text-white hover:bg-brand-hover">
                 Save Site Photos
             </button>
         </div>

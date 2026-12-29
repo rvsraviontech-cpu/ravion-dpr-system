@@ -63,9 +63,9 @@
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('material-consumed.show', $materialConsumed) }}"
-               class="inline-flex items-center justify-center rounded-lg bg-slate-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">View</a>
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">View</a>
             <a href="{{ route('material-consumed.index') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-gray-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-700">Back</a>
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Back</a>
         </div>
     </div>
 
@@ -294,7 +294,7 @@
 
                 <button type="button"
                         id="add-item-row"
-                        class="inline-flex w-full items-center justify-center rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 sm:w-auto">
+                        class="inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold sm:w-auto bg-brand text-white hover:bg-brand-hover">
                     + Add Material Row
                 </button>
             </div>
@@ -430,12 +430,12 @@
 
         <div class="mt-4 flex flex-col gap-2 sm:flex-row">
             <button type="submit"
-                    class="w-full rounded-lg bg-blue-600 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
+                    class="w-full rounded-lg px-5 py-2.5 text-center text-sm font-semibold sm:w-auto bg-brand text-white hover:bg-brand-hover">
                 Update Material Consumption
             </button>
 
             <a href="{{ route('material-consumed.index') }}"
-               class="w-full rounded-lg bg-gray-500 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-gray-600 sm:w-auto">
+               class="w-full rounded-lg px-5 py-2.5 text-center text-sm font-semibold sm:w-auto border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
         </div>

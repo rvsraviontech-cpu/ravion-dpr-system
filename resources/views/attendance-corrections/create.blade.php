@@ -553,7 +553,7 @@
                                 })
                             );
                         "
-                        class="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
+                        class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-red-300 border border-red-200 bg-white text-red-700 hover:bg-red-50"
                     >
                         Logout All Present Labour
                     </button>
@@ -1008,7 +1008,7 @@
                     <button
                         type="button"
                         x-on:click="addLabourRow()"
-                        class="inline-flex items-center justify-center rounded-lg border border-blue-600 bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                        class="inline-flex items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-300 bg-brand text-white hover:bg-brand-hover"
                     >
                         Add Labour Row
                     </button>

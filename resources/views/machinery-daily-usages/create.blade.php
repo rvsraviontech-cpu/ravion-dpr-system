@@ -58,7 +58,7 @@
             <button type="submit"
                     name="status"
                     value="submitted"
-                    class="inline-flex justify-center rounded-lg bg-slate-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
+                    class="inline-flex justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 Submit Daily Log
             </button>
         </div>

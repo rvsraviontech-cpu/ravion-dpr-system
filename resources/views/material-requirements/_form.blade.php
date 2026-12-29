@@ -230,7 +230,7 @@
 
             <button type="button"
                     id="add-item-to-list"
-                    class="rounded-lg bg-[#10212F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                    class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                 + Add to Requirement
             </button>
         </div>
@@ -268,7 +268,7 @@
         </a>
 
         <button type="submit"
-                class="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+                class="rounded-lg px-6 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
             {{ $isEdit ? 'Update Draft' : 'Save Draft' }}
         </button>
     </div>

@@ -224,13 +224,13 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 grid {{ $dpr->status !== 'Approved' ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
+                    <div class="mt-4 grid {{ $dpr->status === 'Rejected' ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
                         <a href="{{ route('dprs.show', $dpr) }}"
                            class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                             View DPR
                         </a>
 
-                        @if($dpr->status !== 'Approved')
+                        @if($dpr->status === 'Rejected')
                             <a href="{{ route('dprs.edit', $dpr) }}"
                                class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                 Edit
@@ -318,12 +318,14 @@
                                         View
                                     </a>
 
-                                    @if($dpr->status !== 'Approved')
+                                    @if($dpr->status === 'Rejected')
                                         <a href="{{ route('dprs.edit', $dpr) }}"
                                            class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                             Edit
                                         </a>
+                                    @endif
 
+                                    @if($dpr->status !== 'Approved')
                                         <form action="{{ route('dprs.destroy', $dpr) }}" method="POST">
                                             @csrf
                                             @method('DELETE')
