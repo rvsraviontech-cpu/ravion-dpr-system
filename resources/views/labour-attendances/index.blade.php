@@ -102,29 +102,31 @@
     <div class="w-full overflow-hidden">
         <div class="overflow-x-auto">
 
-            <table class="table-sticky-actions w-full min-w-[900px] table-fixed border-collapse">
+            <table class="table-sticky-actions w-full min-w-[1000px] table-fixed border-collapse">
 
                 <colgroup>
-                    <col style="width: 5%;">
-                    <col style="width: 25%;">
-                    <col style="width: 12%;">
-                    <col style="width: 8%;">
-                    <col style="width: 8%;">
-                    <col style="width: 8%;">
-                    <col style="width: 12%;">
+                    <col style="width: 4%;">
                     <col style="width: 22%;">
+                    <col style="width: 11%;">
+                    <col style="width: 16%;">
+                    <col style="width: 6%;">
+                    <col style="width: 7%;">
+                    <col style="width: 7%;">
+                    <col style="width: 10%;">
+                    <col style="width: 17%;">
                 </colgroup>
 
                 <thead class="sticky top-0 z-10 bg-gray-50">
                     <tr>
-                        <th class="border-b border-gray-200 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">#</th>
-                        <th class="border-b border-gray-200 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Project</th>
-                        <th class="border-b border-gray-200 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Date</th>
-                        <th class="border-b border-gray-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Total</th>
-                        <th class="border-b border-gray-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Present</th>
-                        <th class="border-b border-gray-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Absent</th>
-                        <th class="border-b border-gray-200 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
-                        <th class="border-b border-gray-200 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Actions</th>
+                        <th class="border-b border-gray-200 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">#</th>
+                        <th class="border-b border-gray-200 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Project</th>
+                        <th class="border-b border-gray-200 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Date</th>
+                        <th class="border-b border-gray-200 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Work Type</th>
+                        <th class="border-b border-gray-200 px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Total</th>
+                        <th class="border-b border-gray-200 px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Present</th>
+                        <th class="border-b border-gray-200 px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Absent</th>
+                        <th class="border-b border-gray-200 px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
+                        <th class="border-b border-gray-200 px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Actions</th>
                     </tr>
                 </thead>
 
@@ -145,11 +147,11 @@
 
                         <tr class="h-[56px] align-middle transition hover:bg-gray-50">
 
-                            <td class="border-b border-gray-100 px-4 py-3 text-sm text-gray-500">
+                            <td class="border-b border-gray-100 px-3 py-3 text-sm text-gray-500">
                                 {{ $labourAttendances->firstItem() + $loop->index }}
                             </td>
 
-                            <td class="border-b border-gray-100 px-4 py-3">
+                            <td class="border-b border-gray-100 px-3 py-3">
                                 <div class="truncate text-sm font-semibold text-gray-900">
                                     {{ $attendance->project?->project_name ?? '—' }}
                                 </div>
@@ -161,23 +163,35 @@
                                 @endif
                             </td>
 
-                            <td class="border-b border-gray-100 px-4 py-3 text-sm font-medium text-gray-700">
+                            <td class="border-b border-gray-100 whitespace-nowrap px-3 py-3 text-sm font-medium text-gray-700">
                                 {{ $attendance->attendance_date?->format('d M Y') ?? '—' }}
                             </td>
 
-                            <td class="border-b border-gray-100 px-4 py-3 text-center text-sm font-semibold text-gray-900">
+                            <td class="border-b border-gray-100 px-3 py-3">
+                                <div class="text-sm font-medium {{ $attendance->isAdditionalWork() ? 'text-amber-700' : 'text-gray-700' }}">
+                                    {{ $attendance->isRegularAttendance() ? 'Regular' : $attendance->display_attendance_type }}
+                                </div>
+
+                                @if($attendance->isAdditionalWork() && filled($attendance->work_session_name))
+                                    <div class="mt-0.5 truncate text-xs text-gray-500" title="{{ $attendance->work_session_name }}">
+                                        {{ $attendance->work_session_name }}
+                                    </div>
+                                @endif
+                            </td>
+
+                            <td class="border-b border-gray-100 px-3 py-3 text-center text-sm font-semibold text-gray-900">
                                 {{ $attendance->total_labours }}
                             </td>
 
-                            <td class="border-b border-gray-100 px-4 py-3 text-center text-sm font-semibold text-green-700">
+                            <td class="border-b border-gray-100 px-3 py-3 text-center text-sm font-semibold text-green-700">
                                 {{ $attendance->present_count }}
                             </td>
 
-                            <td class="border-b border-gray-100 px-4 py-3 text-center text-sm font-semibold text-red-700">
+                            <td class="border-b border-gray-100 px-3 py-3 text-center text-sm font-semibold text-red-700">
                                 {{ $attendance->absent_count }}
                             </td>
 
-                            <td class="border-b border-gray-100 px-4 py-3 text-center">
+                            <td class="border-b border-gray-100 px-3 py-3 text-center">
                                 <div class="flex flex-col items-center gap-1">
                                     <x-rds.badge :variant="$statusVariant">
                                         {{ $attendance->display_status }}
@@ -191,7 +205,7 @@
                                 </div>
                             </td>
 
-                            <td class="border-b border-gray-100 px-4 py-3">
+                            <td class="border-b border-gray-100 px-3 py-3">
                                 <div class="flex flex-nowrap items-center justify-end gap-1.5">
 
                                     <a
@@ -259,7 +273,7 @@
                     @empty
 
                         <tr>
-                            <td colspan="8" class="px-4 py-12 text-center">
+                            <td colspan="9" class="px-4 py-12 text-center">
                                 <div class="text-sm font-medium text-gray-700">
                                     No Labour Attendance sheets found.
                                 </div>

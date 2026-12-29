@@ -2,23 +2,20 @@
 
 @section('content')
 
-<h1 class="mb-6 text-2xl font-bold text-gray-900">
-    Audit Log Details
-</h1>
-
-<div class="mb-4">
-    <a href="{{ route('audit-logs.index') }}"
-       class="text-blue-600 hover:underline">
-        ← Back to Audit Trail
-    </a>
-</div>
+<x-rds.page-header title="Audit Log Details">
+    <x-slot:actions>
+        <x-rds.button href="{{ route('audit-logs.index') }}" variant="secondary">
+            Back
+        </x-rds.button>
+    </x-slot:actions>
+</x-rds.page-header>
 
 <div>
 
     <dl class="sheet-details mb-6">
 
         <dt>Date</dt>
-        <dd>{{ $auditLog->created_at->format('d-m-Y H:i:s') }}</dd>
+        <dd>{{ $auditLog->created_at->format('d M Y, h:i:s A') }}</dd>
 
         <dt>User</dt>
         <dd>{{ optional($auditLog->user)->name ?? 'System' }}</dd>
@@ -41,31 +38,27 @@
         <dt>User Agent</dt>
         <dd>{{ $auditLog->user_agent ?? '-' }}</dd>
 
-    </dl>
+        <dt>Description</dt>
+        <dd class="sheet-wide">{{ $auditLog->description ?? '-' }}</dd>
 
-    <div class="mb-6">
-        <strong>Description:</strong>
-        <div class="mt-2">
-            {{ $auditLog->description ?? '-' }}
-        </div>
-    </div>
+    </dl>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
         <div>
-            <h2 class="text-xl font-semibold mb-2">
+            <h2 class="sheet-title">
                 Old Values
             </h2>
 
-            <pre class="bg-gray-100 p-4 rounded overflow-auto text-sm">{{ json_encode($auditLog->old_values, JSON_PRETTY_PRINT) }}</pre>
+            <pre class="overflow-auto rounded border border-gray-200 bg-gray-50 p-3 text-xs">{{ json_encode($auditLog->old_values, JSON_PRETTY_PRINT) }}</pre>
         </div>
 
         <div>
-            <h2 class="text-xl font-semibold mb-2">
+            <h2 class="sheet-title">
                 New Values
             </h2>
 
-            <pre class="bg-gray-100 p-4 rounded overflow-auto text-sm">{{ json_encode($auditLog->new_values, JSON_PRETTY_PRINT) }}</pre>
+            <pre class="overflow-auto rounded border border-gray-200 bg-gray-50 p-3 text-xs">{{ json_encode($auditLog->new_values, JSON_PRETTY_PRINT) }}</pre>
         </div>
 
     </div>
