@@ -653,7 +653,7 @@
                             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <p class="text-xs text-green-800">Mark only the unassigned labour actually working on this project.</p>
                                 <button type="button" data-attendance-submit
-                                    class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:py-2.5">
+                                    class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                     {{ $editingAttendance ? 'Update Attendance' : 'Save Attendance' }}
                                 </button>
                             </div>
@@ -667,7 +667,7 @@
                                     Temporary attendance here does not change the labourer's default project assignment.
                                 </p>
                                 <button type="button" data-attendance-submit
-                                    class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:py-2.5">
+                                    class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                     {{ $editingAttendance ? 'Update Attendance' : 'Save Attendance' }}
                                 </button>
                             </div>
@@ -679,7 +679,7 @@
                             <button
                                 type="button"
                                 data-attendance-submit
-                                class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:py-2.5"
+                                class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                             >
                                 {{ $editingAttendance ? 'Update Attendance' : 'Save Attendance' }}
                             </button>

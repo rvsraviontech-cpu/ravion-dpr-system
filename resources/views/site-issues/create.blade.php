@@ -28,7 +28,7 @@
         </div>
 
         <a href="{{ route('site-issues.index') }}"
-           class="inline-flex w-full items-center justify-center rounded-lg bg-gray-600 px-5 py-3 font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">
+           class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
             Back
         </a>
     </div>
@@ -479,7 +479,7 @@
                 <x-slot:actions>
                     <button type="button"
                             id="addPhotoButton"
-                            class="w-full rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white hover:bg-green-700 sm:w-auto sm:py-2">
+                            class="w-full rounded-lg px-4 py-3 text-sm font-semibold sm:w-auto sm:py-2 bg-brand text-white hover:bg-brand-hover">
                         + Add Photo
                     </button>
                 </x-slot:actions>
@@ -539,7 +539,7 @@
 
                             <div class="lg:col-span-1 lg:pt-6">
                                 <button type="button"
-                                        class="w-full rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700 remove-photo">
+                                        class="w-full rounded-lg px-3 py-2 text-xs font-semibold remove-photo border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                     Remove
                                 </button>
                             </div>
@@ -617,7 +617,7 @@
 
                         <div class="lg:col-span-1 lg:pt-6">
                             <button type="button"
-                                    class="w-full rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700 remove-photo">
+                                    class="w-full rounded-lg px-3 py-2 text-xs font-semibold remove-photo border border-red-200 bg-white text-red-700 hover:bg-red-50">
                                 Remove
                             </button>
                         </div>
@@ -664,12 +664,12 @@
         <div class="mt-6 flex flex-wrap gap-3">
 
             <button type="submit"
-                    class="rounded-lg bg-blue-600 px-7 py-3 font-semibold text-white hover:bg-blue-700">
+                    class="rounded-lg px-7 py-3 font-semibold bg-brand text-white hover:bg-brand-hover">
                 Save Site Issue
             </button>
 
             <a href="{{ route('site-issues.index') }}"
-               class="rounded-lg bg-gray-500 px-7 py-3 font-semibold text-white hover:bg-gray-600">
+               class="rounded-lg px-7 py-3 font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
 

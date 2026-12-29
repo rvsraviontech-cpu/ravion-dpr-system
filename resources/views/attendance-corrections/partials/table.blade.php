@@ -254,7 +254,7 @@
                                     <button
                                         type="submit"
                                         form="submit-correction-{{ $correction->id }}"
-                                        class="inline-flex items-center justify-center rounded-md bg-blue-600 px-2.5 py-1 text-[11px] font-semibold leading-5 text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                                        class="inline-flex items-center justify-center rounded-md px-2.5 py-1 text-[11px] font-semibold leading-5 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-300 bg-brand text-white hover:bg-brand-hover"
                                     >
                                         Submit
                                     </button>
@@ -277,7 +277,7 @@
                                     <button
                                         type="submit"
                                         form="approve-correction-{{ $correction->id }}"
-                                        class="inline-flex items-center justify-center rounded-md bg-green-600 px-2.5 py-1 text-[11px] font-semibold leading-5 text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-300"
+                                        class="inline-flex items-center justify-center rounded-md px-2.5 py-1 text-[11px] font-semibold leading-5 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-green-300 bg-green-700 text-white hover:bg-green-800"
                                     >
                                         Approve
                                     </button>
@@ -301,7 +301,7 @@
                                     <button
                                         type="submit"
                                         form="reject-correction-{{ $correction->id }}"
-                                        class="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300"
+                                        class="inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-red-300 border border-red-200 bg-white text-red-700 hover:bg-red-50"
                                     >
                                         Reject
                                     </button>
@@ -324,7 +324,7 @@
                                     <button
                                         type="submit"
                                         form="apply-correction-{{ $correction->id }}"
-                                        class="inline-flex items-center justify-center rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold leading-5 text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                                        class="inline-flex items-center justify-center rounded-md px-2.5 py-1 text-[11px] font-semibold leading-5 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-emerald-300 bg-brand text-white hover:bg-brand-hover"
                                     >
                                         Apply
                                     </button>

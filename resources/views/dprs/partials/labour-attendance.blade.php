@@ -189,7 +189,7 @@
                 <button
                     type="button"
                     id="dpr-attendance-retry-button"
-                    class="mt-3 rounded bg-red-700 px-3 py-2 text-sm font-semibold text-white hover:bg-red-800"
+                    class="mt-3 rounded px-3 py-2 text-sm font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50"
                 >
                     Retry
                 </button>
@@ -582,7 +582,7 @@
                                                 href="${escapeHtml(attendance.view_url)}"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="rounded bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                                                class="rounded px-3 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                                             >
                                                 Open Attendance
                                             </a>

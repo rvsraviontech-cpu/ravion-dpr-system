@@ -30,10 +30,12 @@
                 Incoming Materials
             </a>
 
+            @if(auth()->user()->hasPermission('material_dispatches.view'))
             <a href="{{ route('material-dispatches.show', $receipt->materialDispatch) }}"
                class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
                 View Dispatch
             </a>
+            @endif
         </div>
     </div>
 
@@ -206,6 +208,7 @@
                     </div>
                 </div>
 
+                @if(auth()->user()->hasPermission('incoming_materials.confirm'))
                 <form method="POST"
                       action="{{ route('dispatch-receipts.confirm', $receipt) }}"
                       onsubmit="return confirm('Confirm this material receipt? The quantities will be posted to the dispatch.');">
@@ -217,6 +220,7 @@
                         Confirm Receipt
                     </button>
                 </form>
+                @endif
             </div>
         </div>
     @else

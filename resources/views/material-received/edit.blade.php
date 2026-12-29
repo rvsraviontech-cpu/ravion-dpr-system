@@ -100,7 +100,7 @@
             <p class="mt-1 text-gray-500">Edit what physically arrived at site. No activity or work-package classification is required.</p>
         </div>
         <a href="{{ route('material-received.index') }}"
-           class="inline-flex w-full items-center justify-center rounded-lg bg-gray-600 px-5 py-3 font-semibold text-white hover:bg-gray-700 sm:w-auto sm:py-2.5">Back</a>
+           class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Back</a>
     </div>
 
     @if(session('error'))
@@ -150,8 +150,8 @@
         @include('material-received.partials.material-photos')
 
         <div class="ravion-save-bar sticky bottom-[68px] z-30 mt-6 grid grid-cols-1 gap-3 border-t border-gray-200 bg-white/95 py-3 backdrop-blur sm:flex sm:flex-wrap lg:static lg:border-0 lg:bg-transparent lg:py-0">
-            <button type="submit" class="w-full rounded-xl bg-blue-600 px-7 py-3.5 font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto sm:py-3">Update Material Receipt</button>
-            <a href="{{ route('material-received.show', $materialReceived) }}" class="w-full rounded-xl bg-gray-500 px-7 py-3.5 text-center font-semibold text-white hover:bg-gray-600 sm:w-auto sm:py-3">Cancel</a>
+            <button type="submit" class="w-full rounded-xl px-7 py-3.5 font-semibold shadow-sm sm:w-auto sm:py-3 bg-brand text-white hover:bg-brand-hover">Update Material Receipt</button>
+            <a href="{{ route('material-received.show', $materialReceived) }}" class="w-full rounded-xl px-7 py-3.5 text-center font-semibold sm:w-auto sm:py-3 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Cancel</a>
         </div>
     </form>
 </div>

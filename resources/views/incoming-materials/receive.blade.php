@@ -322,7 +322,7 @@
                     </a>
 
                     <button type="submit"
-                            class="inline-flex items-center justify-center rounded-lg bg-[#10212F] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95">
+                            class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         Save Receipt Draft
                     </button>
                 </div>

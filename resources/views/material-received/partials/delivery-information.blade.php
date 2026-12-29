@@ -1,6 +1,6 @@
 {{-- Simple delivery header: receipt logistics only --}}
 <div class="mb-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-    <div class="mb-5 rounded-xl bg-[#10212F] px-4 py-3 text-white">
+    <div class="mb-5 rounded-xl bg-brand px-4 py-3 text-white">
         <h2 class="text-lg font-bold sm:text-xl">Delivery Information</h2>
         <p class="mt-1 text-xs text-slate-200">Project, delivery and supplier details for this receipt.</p>
     </div>
@@ -28,7 +28,7 @@
                 </select>
                 @if(!empty($selectedPurchaseOrder))<input type="hidden" name="purchase_order_id" value="{{ $selectedPurchaseOrder->id }}">@endif
                 @if(!isset($materialReceived) && empty($selectedPurchaseOrder))
-                    <button type="button" id="load-purchase-order" class="shrink-0 rounded-lg bg-[#10212F] px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Load PO</button>
+                    <button type="button" id="load-purchase-order" class="shrink-0 rounded-lg px-4 py-2 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Load PO</button>
                 @endif
             </div>
             <p class="mt-1 text-xs text-blue-700">Load the PO to bring its pending items into this receipt. Partial receipts are allowed.</p>

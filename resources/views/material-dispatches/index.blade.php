@@ -10,10 +10,12 @@
             </p>
         </div>
 
+        @if(auth()->user()->hasPermission('material_dispatches.create'))
         <a href="{{ route('material-dispatches.create') }}"
            class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
             + New Dispatch
         </a>
+        @endif
     </div>
 
     @if(session('success'))
@@ -153,7 +155,7 @@
                                         View
                                     </a>
 
-                                    @if($dispatch->status === 'Draft')
+                                    @if($dispatch->status === 'Draft' && auth()->user()->hasPermission('material_dispatches.edit'))
                                         <a href="{{ route('material-dispatches.edit', $dispatch) }}"
                                            class="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100">
                                             Edit

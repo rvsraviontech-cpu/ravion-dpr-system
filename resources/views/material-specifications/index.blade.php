@@ -18,10 +18,12 @@
         </p>
     </div>
 
+    @if(auth()->user()->hasPermission('material_specifications.manage'))
     <a href="{{ route('material-specifications.create') }}"
        class="inline-flex items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
         + Add Specification
     </a>
+    @endif
 
 </div>
 
@@ -221,6 +223,7 @@
 
                             <div class="flex flex-wrap justify-center gap-2">
 
+                                @if(auth()->user()->hasPermission('material_specifications.manage'))
                                 <a href="{{ route('material-specifications.edit', $specification) }}"
                                    class="rounded px-3 py-1.5 text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                                     Edit
@@ -246,6 +249,7 @@
                                     </button>
 
                                 </form>
+                                @endif
 
                             </div>
 

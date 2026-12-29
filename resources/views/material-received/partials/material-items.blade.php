@@ -1,7 +1,7 @@
 {{-- Material Received V2: Direct or Purchase Order receipt --}}
 @php $isPoReceipt = old('receipt_source', $materialReceived->receipt_source ?? (!empty($selectedPurchaseOrder) ? 'PO' : 'DIRECT')) === 'PO'; @endphp
 <div class="mb-6 rounded-xl border border-gray-200 bg-white shadow-sm">
-    <div class="flex flex-col gap-3 border-b border-gray-200 bg-[#10212F] p-4 text-white md:flex-row md:items-center md:justify-between md:p-5">
+    <div class="flex flex-col gap-3 border-b border-gray-200 bg-brand p-4 text-white md:flex-row md:items-center md:justify-between md:p-5">
         <div>
             <h2 class="text-lg font-bold sm:text-xl">Material Items</h2>
             <p class="mt-1 text-xs text-slate-200 sm:text-sm">
@@ -29,7 +29,7 @@
     <div id="direct-entry-card" class="mx-4 my-5 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5 sm:p-5">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 class="text-base font-bold text-[#10212F]">Add Material to Receipt</h3><span id="direct-entry-status" class="text-xs text-slate-500">Choose a product and enter its receipt details</span></div>
         <div id="direct-entry-host"></div>
-        <div class="mt-4 flex flex-wrap gap-3"><button type="button" id="commit-direct-item" class="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">+ Add to Receipt</button><button type="button" id="cancel-direct-edit" class="hidden rounded-lg border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700">Cancel Edit</button></div>
+        <div class="mt-4 flex flex-wrap gap-3"><button type="button" id="commit-direct-item" class="rounded-lg px-5 py-3 font-semibold bg-brand text-white hover:bg-brand-hover">+ Add to Receipt</button><button type="button" id="cancel-direct-edit" class="hidden rounded-lg border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-700">Cancel Edit</button></div>
     </div>
     <div id="direct-summary-card" class="mx-4 mb-5 overflow-hidden rounded-xl border border-slate-200 sm:mx-5">
         <div class="flex items-center justify-between bg-slate-100 px-4 py-3"><h3 class="font-bold text-[#10212F]">Material Items <span id="direct-item-count" class="text-sm font-normal text-slate-500">(0)</span></h3><span class="text-xs text-slate-500">Edit or remove an item below</span></div>
@@ -166,7 +166,7 @@
                             <input type="text" name="items[{{ $rowIndex }}][remarks]" value="{{ $oldItem['remarks'] ?? '' }}" class="{{ $inputClass }}" placeholder="Remarks (optional)">
                             <input type="hidden" name="items[{{ $rowIndex }}][rate]" value="{{ $oldItem['rate'] ?? '' }}"><input type="hidden" name="items[{{ $rowIndex }}][discount_amount]" value="{{ $oldItem['discount_amount'] ?? '' }}"><input type="hidden" name="items[{{ $rowIndex }}][tax_percent]" value="{{ $oldItem['tax_percent'] ?? '' }}"><input type="hidden" name="items[{{ $rowIndex }}][tax_amount]" value="{{ $oldItem['tax_amount'] ?? '' }}"><input type="hidden" name="items[{{ $rowIndex }}][line_amount]" value="{{ $oldItem['line_amount'] ?? '' }}">
                         </td>
-                        <td class="px-3 py-3 text-center"><button type="button" class="remove-item-row rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700">Remove</button></td>
+                        <td class="px-3 py-3 text-center"><button type="button" class="remove-item-row rounded-lg px-3 py-2 text-xs font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50">Remove</button></td>
                     </tr>
                 @endforeach
             </tbody>

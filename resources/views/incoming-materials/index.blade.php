@@ -10,10 +10,12 @@
             </p>
         </div>
 
+        @if(auth()->user()->hasPermission('material_dispatches.view'))
         <a href="{{ route('material-dispatches.index') }}"
            class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
             Dispatch Register
         </a>
+        @endif
     </div>
 
     @if (session('success'))
@@ -126,10 +128,12 @@
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right">
+                                @if(auth()->user()->hasPermission('incoming_materials.receive'))
                                 <a href="{{ route('incoming-materials.receive', $dispatch) }}"
                                    class="inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                     Receive Materials
                                 </a>
+                                @endif
                             </td>
                         </tr>
                     @empty

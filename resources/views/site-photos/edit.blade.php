@@ -42,7 +42,7 @@
                 View Entry
             </a>
             <a href="{{ route('site-photos.index') }}"
-               class="inline-flex items-center justify-center rounded-lg bg-slate-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
+               class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
                 Back to Site Photos
             </a>
         </div>
@@ -402,7 +402,7 @@
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <button type="button"
                             id="takePhotoButton"
-                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800">
+                            class="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
                         <span aria-hidden="true">📷</span>
                         Take Photo
                     </button>
@@ -453,7 +453,7 @@
             </a>
 
             <button type="submit"
-                    class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                    class="inline-flex items-center justify-center rounded-lg px-6 py-3 text-sm font-semibold shadow-sm bg-brand text-white hover:bg-brand-hover">
                 Update Site Photos
             </button>
         </div>
