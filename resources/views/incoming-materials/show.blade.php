@@ -199,7 +199,7 @@
     @endif
 
     @if ($receipt->isDraft())
-        <div class="sticky bottom-0 z-20 mt-5 rounded-xl border border-amber-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
+        <div class="ravion-save-bar sticky bottom-0 z-20 mt-5 rounded-xl border border-amber-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <div class="text-sm font-semibold text-slate-900">Receipt is still Draft</div>

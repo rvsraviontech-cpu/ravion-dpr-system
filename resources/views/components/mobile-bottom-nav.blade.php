@@ -1,14 +1,5 @@
 @php
-    $userRole = auth()->user()?->role?->name;
-
-    $mobileHomeRoute = match ($userRole) {
-        'Engineer', 'Site Engineer' => 'engineer-dashboard',
-        'Admin' => 'admin-dashboard',
-        'PMO', 'DGM' => 'pmo-dashboard',
-        'CEO' => 'ceo-dashboard',
-        'Accountant' => 'accountant-dashboard',
-        default => 'dashboard',
-    };
+    $mobileHomeRoute = \App\Support\RoleHome::routeName(auth()->user());
 @endphp
 
 <div
@@ -197,6 +188,7 @@
             bg-white
             rounded-t-2xl
             shadow-2xl
+            ravion-sheet
         "
         style="padding-bottom: env(safe-area-inset-bottom);"
     >
@@ -363,6 +355,7 @@
             bg-white
             rounded-t-2xl
             shadow-2xl
+            ravion-sheet
         "
         style="padding-bottom: env(safe-area-inset-bottom);"
     >
