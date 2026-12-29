@@ -23,6 +23,12 @@
         ? $shifts->firstWhere('id', $labourAttendance->shift_id)
         : null;
 
+    // Set when the save was refused because this sheet is already recorded.
+    $existingAttendance = session()->has('existing_attendance_id')
+        && auth()->user()->hasPermission('labour_attendances.view')
+            ? \App\Models\LabourAttendance::find(session('existing_attendance_id'))
+            : null;
+
     $existingDetails = collect(old('details', []));
 
     if ($existingDetails->isEmpty() && $editingAttendance && $labourAttendance->relationLoaded('details')) {
@@ -252,6 +258,15 @@
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
+
+            @if($existingAttendance)
+                <a
+                    href="{{ route('labour-attendances.show', $existingAttendance) }}"
+                    class="mt-3 inline-block text-sm font-semibold underline"
+                >
+                    Open the existing sheet {{ $existingAttendance->attendance_number }} ({{ $existingAttendance->display_status }})
+                </a>
+            @endif
         </div>
     @endif
 

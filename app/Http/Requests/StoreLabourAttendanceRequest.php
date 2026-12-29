@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\AttendanceStatus;
 use App\Models\Labour;
+use App\Models\LabourAttendance;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -353,44 +354,26 @@ class StoreLabourAttendanceRequest extends FormRequest
             'regular'
         );
 
-        $query = DB::table('labour_attendances')
-            ->whereNull('deleted_at')
-            ->where(
-                'project_id',
-                $this->integer('project_id')
-            )
-            ->whereDate(
-                'attendance_date',
-                $this->input('attendance_date')
-            )
-            ->where(
-                'attendance_type',
-                $attendanceType
-            );
-
-        if ($this->filled('shift_id')) {
-            $query->where(
-                'shift_id',
-                $this->integer('shift_id')
-            );
-        } else {
-            $query->whereNull('shift_id');
-        }
-
-        if ($attendanceType === 'additional_work') {
-            $query->where(
-                'work_session_name',
+        $existing = LabourAttendance::query()
+            ->forSheet(
+                $this->integer('project_id'),
+                $this->input('attendance_date'),
+                $this->filled('shift_id')
+                    ? $this->integer('shift_id')
+                    : null,
+                $attendanceType,
                 $this->input('work_session_name')
-            );
-        }
+            )
+            ->first();
 
-        if ($query->exists()) {
+        if ($existing) {
             $validator->errors()->add(
                 'attendance_date',
-                $attendanceType === 'additional_work'
-                    ? 'An Additional Work attendance sheet already exists for the selected project, date, shift, and work session.'
-                    : 'A Regular Attendance sheet already exists for the selected project, date, and shift.'
+                $existing->alreadyExistsMessage()
             );
+
+            // The form shows a link to this sheet beside the message.
+            $this->session()->flash('existing_attendance_id', $existing->id);
         }
     }
 

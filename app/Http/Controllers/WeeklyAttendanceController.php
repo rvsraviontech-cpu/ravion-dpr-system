@@ -47,6 +47,7 @@ class WeeklyAttendanceController extends Controller
                 ->where('project_id', $project->id)
                 ->whereBetween('attendance_date', [$weekStart->toDateString(), $weekStart->copy()->addDays(6)->toDateString()])
                 ->where('is_active', true)
+                ->where('attendance_type', 'regular')
                 ->with(['details.labour.labourGroup', 'details.attendanceStatus'])
                 ->get()
                 ->keyBy(fn (LabourAttendance $a) => $a->attendance_date->toDateString());
@@ -133,6 +134,7 @@ class WeeklyAttendanceController extends Controller
                     ->where('project_id', $projectId)
                     ->whereDate('attendance_date', $dateKey)
                     ->where('is_active', true)
+                    ->where('attendance_type', 'regular')
                     ->lockForUpdate()
                     ->first();
 
