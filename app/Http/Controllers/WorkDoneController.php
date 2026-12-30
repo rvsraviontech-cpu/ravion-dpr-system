@@ -11,7 +11,6 @@ use App\Models\DprWorkPhoto;
 use App\Models\MaterialConsumed;
 use App\Services\MaterialInventoryService;
 use App\Models\Labour;
-use App\Models\WorkDoneItemLabour;
 use App\Services\PresentLabourService;
 use App\Models\Project;
 use App\Models\ProjectBlock;
@@ -880,10 +879,24 @@ class WorkDoneController extends Controller
             : back()->withInput()->with('error', $message);
     }
 
+    /** The form sends the chosen labour of a work as "12,15,40". */
+    public static function labourIds(array $work): array
+    {
+        $ids = $work['labour_ids'] ?? [];
+
+        return collect(is_string($ids) ? explode(',', $ids) : $ids)->filter()->values()->all();
+    }
+
     private function validatePayload(
         Request $request,
         bool $updating = false
     ): array {
+        if (is_array($request->input('works'))) {
+            $request->merge(['works' => collect($request->input('works'))
+                ->map(fn ($work) => is_array($work) ? ['labour_ids' => self::labourIds($work)] + $work : $work)
+                ->all()]);
+        }
+
         return $request->validate([
             'project_id' => [
                 'required',
@@ -1765,11 +1778,11 @@ class WorkDoneController extends Controller
         return [
             'works' => $works,
             'labourNames' => Labour::withTrashed()
-                ->whereKey($works->pluck('labour_ids')->flatten()->filter()->unique())
+                ->whereKey($works->flatMap(fn ($work): array => self::labourIds($work))->unique())
                 ->pluck('full_name', 'id'),
             // Entries made before labour was chosen by name.
             'labourCounts' => $items->mapWithKeys(fn (WorkDoneItem $item): array => [
-                $item->id => $item->labours->whereNull('labour_id')->pluck('label')->implode(', '),
+                $item->id => $item->labours->whereNull('labour_id')->isEmpty() ? '' : implode(', ', $item->labour_by_trade),
             ])->filter(),
         ];
     }
@@ -2098,9 +2111,7 @@ class WorkDoneController extends Controller
                                 $item->remarks,
 
                             'labour' =>
-                                $item->labours
-                                    ->map(fn (WorkDoneItemLabour $row): string => $row->label)
-                                    ->all(),
+                                $item->labour_by_trade,
 
                             'material_consumed_ids' =>
                                 $item

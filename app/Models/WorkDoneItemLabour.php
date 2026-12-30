@@ -65,14 +65,4 @@ class WorkDoneItemLabour extends Model
             ?? $this->labourGroup?->name
             ?? $this->designationRole?->name;
     }
-
-    /** "Ravi Kumar (Mason)", or "Mason × 4" for an entry that has only a count. */
-    public function getLabelAttribute(): string
-    {
-        if ($this->labour) {
-            return $this->labour->full_name.($this->work_type ? " ({$this->work_type})" : '');
-        }
-
-        return ($this->work_type ?? 'Labour')." × {$this->quantity}";
-    }
 }

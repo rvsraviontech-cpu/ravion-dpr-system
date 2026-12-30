@@ -311,7 +311,13 @@
                     <dd>{{ $item->progress_percentage ?? 0 }}%</dd>
 
                     <dt>Labour ({{ $item->labour_count }})</dt>
-                    <dd>{{ $item->labours->pluck('label')->implode(', ') ?: 'Not entered' }}</dd>
+                    <dd>
+                        @forelse($item->labour_by_trade as $line)
+                            <div>{{ $line }}</div>
+                        @empty
+                            Not entered
+                        @endforelse
+                    </dd>
 
                 </dl>
 

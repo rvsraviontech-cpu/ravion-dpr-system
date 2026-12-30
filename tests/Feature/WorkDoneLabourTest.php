@@ -102,11 +102,11 @@ class WorkDoneLabourTest extends TestCase
 
     public function test_names_are_saved_and_one_labourer_can_do_two_works(): void
     {
-        $this->send([$this->work([1, 2]), $this->work([1], 2)])->assertOk()->assertJson(['redirect' => route('work-done.create')]);
+        $this->send([['labour_ids' => '1,2'] + $this->work([]), $this->work([1], 2)])->assertOk()->assertJson(['redirect' => route('work-done.create')]);
 
         $items = WorkDoneItem::query()->orderBy('id')->get();
         $this->assertSame([[1, 2], [1]], $items->map(fn ($item) => $item->labours->pluck('labour_id')->all())->all());
-        $this->assertSame('Ravi Kumar (Mason)', $items[0]->labours[0]->label);
+        $this->assertSame('Mason (1): Ravi Kumar', $items[1]->labour_by_trade[0]);
         $this->assertSame(['Brick masonry', 'Plastering'], $this->getJson($this->listUrl())->json('data.0.saved_work'));
 
         $dpr = (new Dpr)->setRelation('workDoneItems', $items);
@@ -140,10 +140,10 @@ class WorkDoneLabourTest extends TestCase
         DB::table('work_done_item_labours')->insert(['work_done_item_id' => 1, 'labour_group_id' => 1, 'quantity' => 4]);
 
         $this->change([$this->work([])])->assertOk();
-        $this->assertSame(['Masons × 4'], WorkDoneItem::query()->firstOrFail()->labours->pluck('label')->all());
+        $this->assertSame(['Masons (4)'], WorkDoneItem::query()->firstOrFail()->labour_by_trade);
 
         $this->change([$this->work([1])])->assertOk();
-        $this->assertSame(['Ravi Kumar (Mason)'], WorkDoneItem::query()->firstOrFail()->labours->pluck('label')->all());
+        $this->assertSame(['Mason (1): Ravi Kumar'], WorkDoneItem::query()->firstOrFail()->labour_by_trade);
     }
 
     private function sheet(int $id, int $project, string $status, array $labour, ?string $session = null): void

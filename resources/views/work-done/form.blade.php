@@ -198,7 +198,13 @@
 
         </div>
 
-        <p data-labour-overview hidden role="status" class="mt-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"></p>
+        <div data-labour-overview hidden class="mt-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            <p data-text role="status" class="font-semibold"></p>
+            <details data-free class="[&[hidden]]:hidden">
+                <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent">Show who is not on any work</summary>
+                <div data-free-names class="space-y-1"></div>
+            </details>
+        </div>
         <div data-form-problems hidden role="alert" tabindex="-1" class="mt-6 scroll-mt-24 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
             <p class="font-semibold">Not saved yet. Everything you entered is still here.</p>
             <ul class="ml-5 mt-1 list-disc"></ul>
@@ -231,11 +237,15 @@
         </template>
         <template data-labour-group>
             <div class="[&[hidden]]:hidden">
-                <div class="mb-1.5 flex items-center justify-between gap-2">
-                    <p data-title class="text-sm font-bold text-gray-800"></p>
-                    <button type="button" data-all class="min-h-9 px-2 text-sm font-semibold text-accent hover:underline"></button>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-100 pl-3 pr-1">
+                    <button type="button" data-open class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left text-sm font-bold text-gray-800">
+                        <span data-arrow aria-hidden="true" class="transition-transform">▸</span>
+                        <span data-title class="min-w-0 break-words"></span>
+                        <span data-ticked class="shrink-0 text-emerald-800"></span>
+                    </button>
+                    <button type="button" data-all class="[&[hidden]]:hidden min-h-11 shrink-0 px-2 text-sm font-semibold text-accent hover:underline"></button>
                 </div>
-                <div data-rows class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"></div>
+                <div data-rows class="[&[hidden]]:hidden mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3"></div>
             </div>
         </template>
     </form>

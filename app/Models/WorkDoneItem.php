@@ -217,6 +217,20 @@ class WorkDoneItem extends Model
         );
     }
 
+    /** One line per trade: "Mason (2): Ravi Kumar, Suresh Yadav". Older entries have only a number. */
+    public function getLabourByTradeAttribute(): array
+    {
+        return $this->labours
+            ->groupBy(fn (WorkDoneItemLabour $row): string => $row->work_type ?? 'Labour')
+            ->map(function ($rows, string $trade): string {
+                $names = $rows->map(fn (WorkDoneItemLabour $row): ?string => $row->labour?->full_name)->filter()->implode(', ');
+
+                return "{$trade} ({$rows->sum('quantity')})".($names ? ": {$names}" : '');
+            })
+            ->values()
+            ->all();
+    }
+
     public function getLabourCountAttribute(): int
     {
         if ($this->relationLoaded('labours')) {

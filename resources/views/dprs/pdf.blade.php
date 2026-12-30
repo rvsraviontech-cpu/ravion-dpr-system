@@ -242,13 +242,13 @@ $halfDayCount = $attendanceDetails
             <table class="sheet">
                 <thead>
                     <tr>
-                        <th>Labour</th>
-                        <th>Designation</th>
-                        <th>Shift</th>
-                        <th>Status</th>
-                        <th class="right">Normal Hrs</th>
-                        <th class="right">OT Hrs</th>
-                        @if($workByLabour->isNotEmpty())<th style="width:34%">Worked on</th>@endif
+                        <th style="width:15%">Labour</th>
+                        <th style="width:15%">Designation</th>
+                        <th style="width:12%">Shift</th>
+                        <th style="width:8%">Status</th>
+                        <th class="right" style="width:6%">Hours</th>
+                        <th class="right" style="width:5%">OT</th>
+                        @if($workByLabour->isNotEmpty())<th style="width:39%">Worked on</th>@endif
                     </tr>
                 </thead>
 
@@ -303,7 +303,7 @@ $halfDayCount = $attendanceDetails
 
             <div class="record">
 
-                <table style="width:100%; border-collapse:collapse;">
+                <table style="width:100%; border-collapse:collapse; page-break-after:avoid;">
                     <tr>
                         <td>
                             <div class="small muted">
@@ -354,7 +354,11 @@ $halfDayCount = $attendanceDetails
 
                 <div class="note-box">
                     <span class="label">Labour ({{ $item->labour_count }}):</span>
-                    {{ $item->labours->pluck('label')->implode(', ') ?: 'Not entered' }}
+                    @forelse($item->labour_by_trade as $line)
+                        <div>{{ $line }}</div>
+                    @empty
+                        Not entered
+                    @endforelse
                 </div>
 
                 @if($item->remarks)

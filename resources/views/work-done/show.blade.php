@@ -175,20 +175,17 @@
                 </div>
                 <div class="wd-panel wd-panel--labour">
                     <div class="wd-panel-head"><h3>Labour who did this work</h3><span class="text-xs text-emerald-700">{{ $item->labour_count }} labour</span></div>
-                    <div class="wd-table-wrap overflow-x-auto"><table class="sheet"><thead><tr><th class="sheet-mid">S.No</th><th>Labour</th><th>Work type</th><th>Contractor</th></tr></thead><tbody>
-                        @forelse($item->labours as $row)
+                    <div class="wd-table-wrap overflow-x-auto"><table class="sheet"><tbody>
+                        @forelse($item->labours->groupBy(fn ($row) => $row->work_type.'|'.$row->contractor_id) as $rows)
                             <tr>
-                                <td class="sheet-mid">{{ $loop->iteration }}</td>
                                 <td>
-                                    {{ $row->labour ? $row->labour->full_name.' ('.$row->labour->labour_code.')' : $row->quantity.' labour, entered without names' }}
-                                    @if($row->labour && $presentIds !== null && ! in_array($row->labour_id, $presentIds))
-                                        <span class="font-semibold text-red-700">Not marked present on this date</span>
-                                    @endif
+                                    <b class="font-semibold">{{ $rows[0]->work_type ?? 'Labour' }} ({{ $rows->sum('quantity') }}){{ $rows[0]->contractor ? ' · '.$rows[0]->contractor->contractor_name : '' }}</b><br>
+                                    @foreach($rows as $row)
+                                        <span>{{ $row->labour ? $row->labour->full_name.' ('.$row->labour->labour_code.')' : 'Entered without names' }}@if($row->labour && $presentIds !== null && ! in_array($row->labour_id, $presentIds)) <b class="font-semibold text-red-700">Not marked present on this date</b>@endif{{ $loop->last ? '' : ',' }}</span>
+                                    @endforeach
                                 </td>
-                                <td>{{ $row->work_type ?? '—' }}</td>
-                                <td>{{ $row->contractor?->contractor_name ?? '—' }}</td>
                             </tr>
-                        @empty<tr><td colspan="4" class="text-slate-500">No labour chosen.</td></tr>@endforelse
+                        @empty<tr><td class="text-slate-500">No labour chosen.</td></tr>@endforelse
                     </tbody></table></div>
                 </div>
                 <div class="wd-panel wd-panel--machinery">
