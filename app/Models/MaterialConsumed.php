@@ -33,6 +33,12 @@ class MaterialConsumed extends Model
 
         'status',
         'remarks',
+        'submitted_at',
+        'approved_by',
+        'approved_at',
+        'return_reason',
+        'returned_by',
+        'returned_at',
 
         /*
          * Legacy single-material fields retained for old records.
@@ -57,6 +63,9 @@ class MaterialConsumed extends Model
         'user_id' => 'integer',
 
         'consumed_date' => 'date',
+        'submitted_at' => 'datetime',
+        'approved_at' => 'datetime',
+        'returned_at' => 'datetime',
 
         'quantity_consumed' => 'decimal:3',
         'related_work_output_quantity' => 'decimal:3',
@@ -93,6 +102,16 @@ class MaterialConsumed extends Model
             User::class,
             'user_id'
         );
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function returner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'returned_by');
     }
 
     public function block(): BelongsTo

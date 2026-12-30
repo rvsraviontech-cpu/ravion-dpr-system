@@ -1749,6 +1749,7 @@ private function sitePhotoEntryPayload(
                 'project',
                 'engineer',
                 'items.materialType',
+                'items.materialVariant',
                 'items.brand',
                 'items.specification',
                 'items.grade',
@@ -2871,6 +2872,7 @@ private function eligibleSitePhotoEntries(
                 'materialReceipts.photos',
 
                 'materialConsumptions.items.materialType',
+                'materialConsumptions.items.materialVariant',
                 'materialConsumptions.items.brand',
                 'materialConsumptions.items.specification',
                 'materialConsumptions.items.grade',

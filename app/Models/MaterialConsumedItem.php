@@ -113,8 +113,10 @@ class MaterialConsumedItem extends Model
             $this->specification?->specification_name,
             $this->grade?->grade_name,
             $this->materialType?->material_type_name,
+            $this->materialVariant?->variant_name,
         ])
             ->filter()
+            ->unique()
             ->implode(' ');
     }
 }

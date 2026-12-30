@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MaterialConsumed;
+use App\Models\MaterialConsumedItem;
 use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
 use Illuminate\Support\Collection;
@@ -10,6 +11,14 @@ use Illuminate\Validation\ValidationException;
 
 class MaterialInventoryService
 {
+    /**
+     * Stock of a project, one row per material.
+     *
+     * book_stock_qty: approved receipts, less approved consumption and what was sent to other sites.
+     * available_qty: book stock, less consumption that waits for approval.
+     * waiting_qty: received at site, but PMO has not approved the receipt yet.
+     * usable_qty: available and waiting together. The site may report using it.
+     */
     public function projectInventory(int $projectId, bool $positiveAvailableOnly = false): Collection
     {
         $stock = [];
@@ -17,10 +26,12 @@ class MaterialInventoryService
         $received = MaterialReceived::query()
             ->with(['items.materialType', 'items.materialVariant', 'items.brand', 'items.specification', 'items.grade', 'items.unit'])
             ->where('project_id', $projectId)
-            ->whereIn('status', ['Approved', 'approved'])
+            ->whereIn('status', ['Approved', 'approved', 'Submitted', 'submitted'])
             ->get();
 
         foreach ($received as $header) {
+            $quantityField = strcasecmp((string) $header->status, 'Approved') === 0 ? 'received_qty' : 'waiting_qty';
+
             foreach ($header->items as $item) {
                 if (! $item->material_type_id || ! $item->unit_master_id) {
                     continue;
@@ -37,7 +48,7 @@ class MaterialInventoryService
                 );
 
                 $this->ensureRow($stock, $key, (int) $header->project_id, $item);
-                $stock[$key]['received_qty'] += $this->effectiveReceivedQuantity($item);
+                $stock[$key][$quantityField] += $this->effectiveReceivedQuantity($item);
             }
         }
 
@@ -68,6 +79,8 @@ class MaterialInventoryService
 
                 $this->ensureRow($stock, $key, (int) $header->project_id, $item);
 
+                $stock[$key]['last_used_on'] = max($stock[$key]['last_used_on'], $header->consumed_date?->format('Y-m-d'));
+
                 $consumed = (float) $item->quantity_consumed;
                 $wastage = (float) $item->wastage_quantity;
 
@@ -96,11 +109,12 @@ class MaterialInventoryService
             $row['book_stock_qty'] = $row['received_qty'] - $row['approved_issued_qty'] - $row['sent_out_qty'];
             $row['reserved_qty'] = $row['submitted_consumed_qty'] + $row['submitted_wastage_qty'];
             $row['available_qty'] = $row['book_stock_qty'] - $row['reserved_qty'];
+            $row['usable_qty'] = $row['available_qty'] + $row['waiting_qty'];
 
             foreach ([
                 'received_qty', 'sent_out_qty', 'approved_consumed_qty', 'approved_wastage_qty',
                 'approved_issued_qty', 'submitted_consumed_qty', 'submitted_wastage_qty',
-                'reserved_qty', 'book_stock_qty', 'available_qty',
+                'reserved_qty', 'book_stock_qty', 'available_qty', 'waiting_qty', 'usable_qty',
             ] as $field) {
                 $row[$field] = round((float) $row[$field], 3);
             }
@@ -193,6 +207,31 @@ class MaterialInventoryService
         }
     }
 
+    /**
+     * Materials of which more is taken than the stock holds.
+     *
+     * @param  string  $stockField  the quantity of projectInventory() to compare with
+     * @return Collection<int, array<string, mixed>> stock rows with "taken" and "label" added
+     */
+    public function exceeding(int $projectId, iterable $items, string $stockField): Collection
+    {
+        $inventory = $this->projectInventory($projectId)->keyBy('stock_key');
+
+        return collect($items)
+            ->groupBy(fn (MaterialConsumedItem $item): string => $this->itemKey($projectId, $item->getAttributes()))
+            ->map(function (Collection $rows, string $key) use ($inventory): array {
+                $stock = $inventory->get($key, ['book_stock_qty' => 0.0, 'usable_qty' => 0.0, 'waiting_qty' => 0.0]);
+
+                return $stock + [
+                    'taken' => round($rows->sum(fn (MaterialConsumedItem $item): float => $item->total_issued_quantity), 3),
+                    'label' => $rows->first()->display_name,
+                    'unit' => $rows->first()->unit?->unit_code ?: $rows->first()->unit?->unit_name,
+                ];
+            })
+            ->filter(fn (array $row): bool => $row['taken'] > $row[$stockField] + 0.0005)
+            ->values();
+    }
+
     public function variantKey(
         int $projectId,
         int $materialTypeId,
@@ -215,7 +254,7 @@ class MaterialInventoryService
     }
 
     /** Stock key of anything that carries the material columns. */
-    private function itemKey(int $projectId, array $item): string
+    public function itemKey(int $projectId, array $item): string
     {
         $id = fn (string $column): ?int => empty($item[$column]) ? null : (int) $item[$column];
 
@@ -252,7 +291,10 @@ class MaterialInventoryService
             'grade_name' => $item->grade?->grade_name,
             'unit_master_id' => (int) $item->unit_master_id,
             'unit_name' => $item->unit?->unit_name,
+            'unit_label' => $item->unit?->unit_code ?: ($item->unit?->symbol ?: $item->unit?->unit_name),
             'received_qty' => 0.0,
+            'waiting_qty' => 0.0,
+            'last_used_on' => null,
             'sent_out_qty' => 0.0,
             'approved_consumed_qty' => 0.0,
             'approved_wastage_qty' => 0.0,
