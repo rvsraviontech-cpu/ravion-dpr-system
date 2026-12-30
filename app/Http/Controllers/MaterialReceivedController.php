@@ -3,25 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\AuditHelper;
-use App\Models\BrandMaster;
-use App\Models\Contractor;
-use App\Models\MaterialGrade;
+use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
+use App\Models\MaterialReceivedItem;
+use App\Models\MaterialRequirement;
 use App\Models\MaterialReceivedPhoto;
-use App\Models\PendingMaterialClassification;
-use App\Models\MaterialSpecification;
-use App\Models\MaterialType;
 use App\Models\Project;
 use App\Models\ProjectBlock;
 use App\Models\ProjectFloor;
 use App\Models\ProjectUnit;
 use App\Models\PurchaseOrder;
-use App\Models\PurchaseOrderItem;
-use App\Models\PurchaseOrderItemAllocation;
-use App\Models\MaterialRequirementItem;
 use App\Models\UnitMaster;
 use App\Models\Vendor;
+use App\Services\MaterialReceiptService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class MaterialReceivedController extends Controller
@@ -47,6 +44,15 @@ class MaterialReceivedController extends Controller
         'Test Certificate',
         'Other',
     ];
+
+    /** Request field and column that names the record behind each kind of receipt. */
+    private const SOURCE_FIELDS = [
+        MaterialReceived::SOURCE_PURCHASE_ORDER => 'purchase_order_id',
+        MaterialReceived::SOURCE_REQUIREMENT => 'material_requirement_id',
+        MaterialReceived::SOURCE_DISPATCH => 'material_dispatch_id',
+    ];
+
+    public function __construct(private MaterialReceiptService $receipts) {}
 
     /**
      * Display Material Receipt headers.
@@ -74,6 +80,8 @@ class MaterialReceivedController extends Controller
                 'contractor',
                 'approver',
                 'accountantVerifier',
+                'materialDispatch',
+                'purchaseOrder',
 
                 'items.pendingClassification.unit',
                 'items.materialType.unit',
@@ -157,6 +165,8 @@ class MaterialReceivedController extends Controller
             $query->where(function (Builder $builder) use ($search) {
                 $builder
                     ->where('challan_number', 'like', "%{$search}%")
+                    ->orWhere('receipt_number', 'like', "%{$search}%")
+                    ->orWhere('source_reference', 'like', "%{$search}%")
                     ->orWhere('bill_number', 'like', "%{$search}%")
                     ->orWhere('vehicle_number', 'like', "%{$search}%")
                     ->orWhere('vendor_name', 'like', "%{$search}%")
@@ -299,362 +309,54 @@ class MaterialReceivedController extends Controller
     }
 
     /**
-     * Show the multi-item receipt form.
+     * Choose what arrived, or show the form for the chosen order, requirement or dispatch.
      */
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
-        $selectedPurchaseOrder = null;
+        $source = null;
 
-        if ($request->filled('purchase_order_id')) {
-            $selectedPurchaseOrder = PurchaseOrder::query()
-                ->with([
-                    'project',
-                    'vendor',
-                    'items.materialType.unit',
-                    'items.materialVariant',
-                    'items.brand',
-                    'items.materialSpecification',
-                    'items.materialGrade',
-                    'items.unit',
-                    'items.allocations.materialRequirementItem',
-                ])
-                ->whereIn('status', [
-                    PurchaseOrder::STATUS_ISSUED,
-                    PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
-                ])
-                ->findOrFail((int) $request->input('purchase_order_id'));
+        foreach (self::SOURCE_FIELDS as $type => $field) {
+            // After a validation error or a restored phone draft, the address may not name the source.
+            $id = $request->integer($field) ?: (old('receipt_source') === $type ? (int) old($field) : 0);
+
+            if (! $id) {
+                continue;
+            }
+
+            $source = $this->receipts->findSource($type, $id);
+            abort_unless($source, 404);
+
+            if (! $this->receipts->isOpen($source)) {
+                return redirect()->route('material-received.create', ['project_id' => $source->project_id])
+                    ->with('error', $this->sourceNumber($source)." is {$source->status}, so nothing more can be received against it.");
+            }
+
+            return view('material-received.form', $this->formData($type, $source));
         }
 
-        return view(
-            'material-received.create',
-            array_merge($this->formData(), compact('selectedPurchaseOrder'))
-        );
+        if ($request->boolean('direct') || old('receipt_source') === MaterialReceived::SOURCE_DIRECT) {
+            return view('material-received.form', $this->formData(MaterialReceived::SOURCE_DIRECT) + [
+                'chosenProjectId' => $request->integer('project_id') ?: null,
+            ]);
+        }
+
+        $projects = $this->availableProjects();
+        $project = $projects->firstWhere('id', $request->integer('project_id'))
+            ?? ($projects->count() === 1 ? $projects->first() : null);
+
+        return view('material-received.choose', [
+            'projects' => $projects,
+            'project' => $project,
+            'expected' => $project ? $this->expectedAt($project) : null,
+        ]);
     }
 
     /**
-     * Store a receipt header, material rows and uploaded photos.
+     * Store a receipt with its material rows and photos.
      */
     public function store(Request $request): RedirectResponse
     {
-        $validated = $this->validateReceipt($request);
-
-        $this->validateItemRelationships(
-            $validated['items']
-        );
-
-        $this->validatePurchaseOrderReceiptDraft($validated);
-
-        $storedPaths = [];
-
-        try {
-            $materialReceived = DB::transaction(
-                function () use (
-                    $validated,
-                    $request,
-                    &$storedPaths
-                ): MaterialReceived {
-                    $vendor = ! empty($validated['vendor_id'])
-                        ? Vendor::find($validated['vendor_id'])
-                        : null;
-
-                    $materialReceived = MaterialReceived::create([
-                        'project_id' =>
-                            (int) $validated['project_id'],
-
-                        'receipt_number' => $this->nextReceiptNumber(),
-                        'receipt_source' => $validated['receipt_source'] ?? 'DIRECT',
-                        'purchase_order_id' => $validated['purchase_order_id'] ?? null,
-                        'source_reference' => ! empty($validated['purchase_order_id'])
-                            ? PurchaseOrder::find($validated['purchase_order_id'])?->po_number
-                            : null,
-
-                        'user_id' => auth()->id(),
-
-                        'project_block_id' =>
-                            $validated['project_block_id'] ?? null,
-
-                        'project_floor_id' =>
-                            $validated['project_floor_id'] ?? null,
-
-                        'project_unit_id' =>
-                            $validated['project_unit_id'] ?? null,
-
-                        'storage_location' =>
-                            $this->nullableTrim(
-                                $validated['storage_location'] ?? null
-                            ),
-
-                        'vendor_id' =>
-                            $validated['vendor_id'] ?? null,
-
-                        'vendor_name' =>
-                            $vendor?->vendor_name,
-
-                        'supplied_by_contractor' =>
-                            (bool) (
-                                $validated['supplied_by_contractor']
-                                ?? false
-                            ),
-
-                        'contractor_id' =>
-                            $validated['contractor_id'] ?? null,
-
-                        'vehicle_number' =>
-                            $this->nullableTrim(
-                                $validated['vehicle_number'] ?? null
-                            ),
-
-                        'driver_name' =>
-                            $this->nullableTrim(
-                                $validated['driver_name'] ?? null
-                            ),
-
-                        'challan_number' =>
-                            $this->nullableTrim(
-                                $validated['challan_number'] ?? null
-                            ),
-
-                        'bill_number' =>
-                            $this->nullableTrim(
-                                $validated['bill_number'] ?? null
-                            ),
-
-                        'received_date' =>
-                            $validated['received_date'],
-
-                        'received_time' =>
-                            now()->format('H:i:s'),
-
-                        'material_condition' =>
-                            'Pending Verification',
-
-                        'site_engineer_verification_status' =>
-                            'Pending',
-
-                        'pmo_verification_status' =>
-                            'Pending',
-
-                        'accountant_verification_status' =>
-                            'Pending',
-
-                        'accepted_quantity' => 0,
-                        'short_quantity' => 0,
-                        'damaged_quantity' => 0,
-                        'rejected_quantity' => 0,
-
-                        'remarks' =>
-                            $this->nullableTrim(
-                                $validated['remarks'] ?? null
-                            ),
-
-                        'status' => 'Draft',
-                    ]);
-
-                    $createdItems = [];
-
-                    foreach (
-                        array_values($validated['items'])
-                        as $index => $item
-                    ) {
-                        $entryMode =
-                            $item['entry_mode'] ?? 'existing';
-
-                        $pendingClassification = null;
-
-                        if ($entryMode === 'temporary') {
-                            $pendingClassification =
-                                PendingMaterialClassification::create([
-                                    'material_received_id' =>
-                                        $materialReceived->id,
-
-                                    'project_id' =>
-                                        $materialReceived->project_id,
-
-                                    'raw_material_name' =>
-                                        trim(
-                                            (string) $item[
-                                                'temporary_material_name'
-                                            ]
-                                        ),
-
-                                    'raw_brand' =>
-                                        $this->nullableTrim(
-                                            $item['temporary_brand']
-                                            ?? null
-                                        ),
-
-                                    'raw_specification' =>
-                                        $this->nullableTrim(
-                                            $item[
-                                                'temporary_specification'
-                                            ]
-                                            ?? null
-                                        ),
-
-                                    'raw_grade' =>
-                                        $this->nullableTrim(
-                                            $item['temporary_grade']
-                                            ?? null
-                                        ),
-
-                                    'unit_master_id' =>
-                                        (int) $item['unit_master_id'],
-
-                                    'status' => 'Pending',
-
-                                    'requested_by' =>
-                                        auth()->id(),
-
-                                    'remarks' =>
-                                        $this->nullableTrim(
-                                            $item[
-                                                'temporary_classification_notes'
-                                            ]
-                                            ?? null
-                                        ),
-                                ]);
-                        }
-
-                        $createdItems[$index] =
-                            $materialReceived->items()->create([
-
-                                'material_variant_id' => $entryMode === 'existing' ? $this->receiptVariantId($validated, $item) : null,
-                                'purchase_order_item_id' => $item['purchase_order_item_id'] ?? null,
-                                'purchase_order_item_allocation_id' => $item['purchase_order_item_allocation_id'] ?? null,
-
-                                'pending_material_classification_id' =>
-                                    $pendingClassification?->id,
-
-                                'material_type_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item['material_type_id']
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'brand_master_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item['brand_master_id']
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'material_specification_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item[
-                                                'material_specification_id'
-                                            ]
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'material_grade_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item['material_grade_id']
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'quantity_received' =>
-                                    $item['quantity_received'],
-
-                                'unit_master_id' =>
-                                    (int) $item['unit_master_id'],
-
-                                'purpose_used_for' =>
-                                    $this->nullableTrim(
-                                        $item['purpose_used_for'] ?? null
-                                    ),
-
-                                'accepted_quantity' => $item['accepted_quantity'] ?? 0,
-                                'short_quantity' => $item['short_quantity'] ?? 0,
-                                'damaged_quantity' => $item['damaged_quantity'] ?? 0,
-                                'rejected_quantity' => $item['rejected_quantity'] ?? 0,
-
-                                'rate' => $item['rate'] ?? null,
-                                'discount_amount' => $item['discount_amount'] ?? null,
-                                'tax_percent' => $item['tax_percent'] ?? null,
-                                'tax_amount' => $item['tax_amount'] ?? null,
-                                'line_amount' => $item['line_amount'] ?? null,
-
-                                'material_condition' =>
-                                    'Pending Verification',
-
-                                'sort_order' => $index + 1,
-
-                                'remarks' =>
-                                    $this->nullableTrim(
-                                        $item['remarks'] ?? null
-                                    ),
-                            ]);
-                    }
-
-                    $materialReceived->update([
-                        'quantity_received' => round((float) $materialReceived->items()->sum('quantity_received'), 3),
-                        'accepted_quantity' => round((float) $materialReceived->items()->sum('accepted_quantity'), 3),
-                        'short_quantity' => round((float) $materialReceived->items()->sum('short_quantity'), 3),
-                        'damaged_quantity' => round((float) $materialReceived->items()->sum('damaged_quantity'), 3),
-                        'rejected_quantity' => round((float) $materialReceived->items()->sum('rejected_quantity'), 3),
-                    ]);
-
-                    $this->storeUploadedPhotos(
-                        request: $request,
-                        materialReceived: $materialReceived,
-                        createdItemsByIndex: $createdItems,
-                        storedPaths: $storedPaths
-                    );
-
-                    $materialReceived->load(
-                        $this->receiptRelationships()
-                    );
-
-                    AuditHelper::log(
-                        'Material Received',
-                        'Created',
-                        'MaterialReceived',
-                        $materialReceived->id,
-                        'Material receipt created with '
-                            . $materialReceived->items->count()
-                            . ' material item(s) and '
-                            . $materialReceived->photos->count()
-                            . ' photo(s).',
-                        null,
-                        $this->auditValues($materialReceived)
-                    );
-
-                    return $materialReceived;
-                }
-            );
-
-            return redirect()
-                ->route(
-                    'material-received.show',
-                    $materialReceived
-                )
-                ->with(
-                    'success',
-                    'Material receipt created successfully as Draft.'
-                );
-        } catch (ValidationException $exception) {
-            $this->deleteStoredPaths($storedPaths);
-
-            throw $exception;
-        } catch (Throwable $exception) {
-            $this->deleteStoredPaths($storedPaths);
-
-            report($exception);
-
-            return back()
-                ->withInput()
-                ->with(
-                    'error',
-                    'Unable to create the material receipt.'
-                );
-        }
+        return $this->saveReceipt($request, null);
     }
 
     /**
@@ -667,522 +369,301 @@ class MaterialReceivedController extends Controller
             $this->receiptRelationships()
         );
 
-        return view(
-            'material-received.show',
-            compact('materialReceived')
-        );
+        // The same challan twice usually means that one delivery was entered twice.
+        $sameChallan = $materialReceived->challan_number
+            ? MaterialReceived::query()
+                ->whereKeyNot($materialReceived->id)
+                ->where('project_id', $materialReceived->project_id)
+                ->where('challan_number', $materialReceived->challan_number)
+                ->where('status', '!=', 'Rejected')
+                // Two vendors can use the same challan number.
+                ->when($materialReceived->vendor_id, fn (Builder $query, int $vendorId) => $query
+                    ->where(fn (Builder $vendor) => $vendor->whereNull('vendor_id')->orWhere('vendor_id', $vendorId)))
+                ->latest('id')
+                ->first()
+            : null;
+
+        return view('material-received.show', compact('materialReceived', 'sameChallan'));
     }
 
     /**
      * Show the edit form.
      */
-    public function edit(
-        MaterialReceived $materialReceived
-    ): View {
-        if ($materialReceived->status !== 'Draft') {
-            abort(
-                403,
-                'Only Draft material receipts can be edited.'
-            );
-        }
+    public function edit(MaterialReceived $materialReceived): View
+    {
+        $this->abortUnlessDraft($materialReceived);
 
-        $materialReceived->load(
-            $this->receiptRelationships()
-        );
+        $type = $this->receiptSource($materialReceived);
+        $source = $this->receipts->findSource($type, $materialReceived->{self::SOURCE_FIELDS[$type] ?? 'id'});
 
-        return view(
-            'material-received.edit',
-            array_merge(
-                compact('materialReceived'),
-                $this->formData(),
-                [
-                    'selectedPurchaseOrder' => $materialReceived->purchase_order_id
-                        ? PurchaseOrder::query()->with([
-                            'project', 'vendor', 'items.materialType.unit',
-                    'items.materialVariant', 'items.brand',
-                            'items.materialSpecification', 'items.materialGrade', 'items.unit',
-                            'items.allocations.materialRequirementItem',
-                        ])->find($materialReceived->purchase_order_id)
-                        : null,
-                ]
-            )
-        );
+        // The order or dispatch behind it can be gone; what was entered stays editable.
+        return view('material-received.form', $this->formData($source ? $type : MaterialReceived::SOURCE_DIRECT, $source, $materialReceived));
     }
 
     /**
-     * Update the receipt header, replace item rows and manage photos.
+     * Update a draft: its details, material rows and photos.
      */
-    public function update(
-        Request $request,
-        MaterialReceived $materialReceived
-    ): RedirectResponse {
-        if ($materialReceived->status !== 'Draft') {
-            abort(
-                403,
-                'Only Draft material receipts can be updated.'
-            );
+    public function update(Request $request, MaterialReceived $materialReceived): RedirectResponse
+    {
+        $this->abortUnlessDraft($materialReceived);
+
+        return $this->saveReceipt($request, $materialReceived);
+    }
+
+    private function saveReceipt(Request $request, ?MaterialReceived $receipt): RedirectResponse
+    {
+        $validated = $this->validateReceipt($request);
+        $type = $validated['receipt_source'];
+        $source = $this->receipts->findSource($type, (int) ($validated[self::SOURCE_FIELDS[$type] ?? ''] ?? 0));
+
+        if ($type !== MaterialReceived::SOURCE_DIRECT && ! $source) {
+            throw ValidationException::withMessages(['receipt_source' => 'Choose what this material was received against.']);
         }
 
-        $validated = $this->validateReceipt($request);
+        if ($source && ! $this->receipts->isOpen($source)) {
+            throw ValidationException::withMessages([
+                'receipt_source' => $this->sourceNumber($source)." is {$source->status}, so nothing more can be received against it.",
+            ]);
+        }
 
-        $this->validateItemRelationships(
-            $validated['items']
-        );
-
-        $this->validatePurchaseOrderReceiptDraft($validated);
+        $projectId = (int) ($source ? $source->project_id : ($validated['project_id'] ?? 0));
+        $this->validateSite($projectId, $validated, $receipt);
 
         $storedPaths = [];
-        $pathsToDeleteAfterCommit = [];
+        $pathsToDelete = [];
 
         try {
-            DB::transaction(
-                function () use (
-                    $validated,
-                    $request,
-                    $materialReceived,
-                    &$storedPaths,
-                    &$pathsToDeleteAfterCommit
-                ): void {
-                    $materialReceived->load(
-                        $this->receiptRelationships()
-                    );
-
-                    $oldValues = $this->auditValues(
-                        $materialReceived
-                    );
-
-                    $vendor = ! empty($validated['vendor_id'])
-                        ? Vendor::find($validated['vendor_id'])
-                        : null;
-
-                    $materialReceived->update([
-                        'project_id' =>
-                            (int) $validated['project_id'],
-                        'receipt_source' => $validated['receipt_source'] ?? 'DIRECT',
-                        'purchase_order_id' => $validated['purchase_order_id'] ?? null,
-                        'source_reference' => ! empty($validated['purchase_order_id'])
-                            ? PurchaseOrder::find($validated['purchase_order_id'])?->po_number
-                            : null,
-
-                        'project_block_id' =>
-                            $validated['project_block_id'] ?? null,
-
-                        'project_floor_id' =>
-                            $validated['project_floor_id'] ?? null,
-
-                        'project_unit_id' =>
-                            $validated['project_unit_id'] ?? null,
-
-                        'storage_location' =>
-                            $this->nullableTrim(
-                                $validated['storage_location'] ?? null
-                            ),
-
-                        'vendor_id' =>
-                            $validated['vendor_id'] ?? null,
-
-                        'vendor_name' =>
-                            $vendor?->vendor_name,
-
-                        'supplied_by_contractor' =>
-                            (bool) (
-                                $validated['supplied_by_contractor']
-                                ?? false
-                            ),
-
-                        'contractor_id' =>
-                            $validated['contractor_id'] ?? null,
-
-                        'vehicle_number' =>
-                            $this->nullableTrim(
-                                $validated['vehicle_number'] ?? null
-                            ),
-
-                        'driver_name' =>
-                            $this->nullableTrim(
-                                $validated['driver_name'] ?? null
-                            ),
-
-                        'challan_number' =>
-                            $this->nullableTrim(
-                                $validated['challan_number'] ?? null
-                            ),
-
-                        'bill_number' =>
-                            $this->nullableTrim(
-                                $validated['bill_number'] ?? null
-                            ),
-
-                        'received_date' =>
-                            $validated['received_date'],
-
-                        'remarks' =>
-                            $this->nullableTrim(
-                                $validated['remarks'] ?? null
-                            ),
-                    ]);
-
-                    /*
-                     * Capture existing photo-to-item associations before
-                     * deleting and recreating the material rows.
-                     */
-                    $oldItemPositionById = $materialReceived->items
-                        ->values()
-                        ->mapWithKeys(
-                            fn ($item, $index) => [
-                                (int) $item->id => $index,
-                            ]
-                        );
-
-                    $existingPhotos = $materialReceived->photos
-                        ->map(function ($photo) use ($oldItemPositionById) {
-                            return [
-                                'id' => $photo->id,
-                                'item_index' =>
-                                    $photo->material_received_item_id
-                                        ? $oldItemPositionById->get(
-                                            (int) $photo->material_received_item_id
-                                        )
-                                        : null,
-                            ];
-                        })
-                        ->keyBy('id');
-
-                    $removePhotoIds = collect(
-                        $validated['remove_photo_ids'] ?? []
-                    )
-                        ->map(fn ($id) => (int) $id)
-                        ->unique()
-                        ->values();
-
-                    if ($removePhotoIds->isNotEmpty()) {
-                        $photosToRemove = $materialReceived->photos
-                            ->whereIn('id', $removePhotoIds);
-
-                        foreach ($photosToRemove as $photo) {
-                            $pathsToDeleteAfterCommit[] =
-                                $photo->file_path;
-
-                            $photo->delete();
-                        }
-                    }
-
-                    $materialReceived->items()->delete();
-
-                    PendingMaterialClassification::query()
-                        ->where(
-                            'material_received_id',
-                            $materialReceived->id
-                        )
-                        ->where('status', 'Pending')
-                        ->delete();
-
-                    $createdItems = [];
-
-                    foreach (
-                        array_values($validated['items'])
-                        as $index => $item
-                    ) {
-                        $entryMode =
-                            $item['entry_mode'] ?? 'existing';
-
-                        $pendingClassification = null;
-
-                        if ($entryMode === 'temporary') {
-                            $pendingClassification =
-                                PendingMaterialClassification::create([
-                                    'material_received_id' =>
-                                        $materialReceived->id,
-
-                                    'project_id' =>
-                                        $materialReceived->project_id,
-
-                                    'raw_material_name' =>
-                                        trim(
-                                            (string) $item[
-                                                'temporary_material_name'
-                                            ]
-                                        ),
-
-                                    'raw_brand' =>
-                                        $this->nullableTrim(
-                                            $item['temporary_brand']
-                                            ?? null
-                                        ),
-
-                                    'raw_specification' =>
-                                        $this->nullableTrim(
-                                            $item[
-                                                'temporary_specification'
-                                            ]
-                                            ?? null
-                                        ),
-
-                                    'raw_grade' =>
-                                        $this->nullableTrim(
-                                            $item['temporary_grade']
-                                            ?? null
-                                        ),
-
-                                    'unit_master_id' =>
-                                        (int) $item['unit_master_id'],
-
-                                    'status' => 'Pending',
-
-                                    'requested_by' =>
-                                        auth()->id(),
-
-                                    'remarks' =>
-                                        $this->nullableTrim(
-                                            $item[
-                                                'temporary_classification_notes'
-                                            ]
-                                            ?? null
-                                        ),
-                                ]);
-                        }
-
-                        $createdItems[$index] =
-                            $materialReceived->items()->create([
-
-                                'material_variant_id' => $entryMode === 'existing' ? $this->receiptVariantId($validated, $item) : null,
-                                'purchase_order_item_id' => $item['purchase_order_item_id'] ?? null,
-                                'purchase_order_item_allocation_id' => $item['purchase_order_item_allocation_id'] ?? null,
-
-                                'pending_material_classification_id' =>
-                                    $pendingClassification?->id,
-
-                                'material_type_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item['material_type_id']
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'brand_master_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item['brand_master_id']
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'material_specification_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item[
-                                                'material_specification_id'
-                                            ]
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'material_grade_id' =>
-                                    $entryMode === 'existing'
-                                        ? (
-                                            $item['material_grade_id']
-                                            ?? null
-                                        )
-                                        : null,
-
-                                'quantity_received' =>
-                                    $item['quantity_received'],
-
-                                'unit_master_id' =>
-                                    (int) $item['unit_master_id'],
-
-                                'purpose_used_for' =>
-                                    $this->nullableTrim(
-                                        $item['purpose_used_for'] ?? null
-                                    ),
-
-                                'accepted_quantity' => $item['accepted_quantity'] ?? 0,
-                                'short_quantity' => $item['short_quantity'] ?? 0,
-                                'damaged_quantity' => $item['damaged_quantity'] ?? 0,
-                                'rejected_quantity' => $item['rejected_quantity'] ?? 0,
-                                'rate' => $item['rate'] ?? null,
-                                'discount_amount' => $item['discount_amount'] ?? null,
-                                'tax_percent' => $item['tax_percent'] ?? null,
-                                'tax_amount' => $item['tax_amount'] ?? null,
-                                'line_amount' => $item['line_amount'] ?? null,
-
-                                'material_condition' =>
-                                    'Pending Verification',
-
-                                'sort_order' => $index + 1,
-
-                                'remarks' =>
-                                    $this->nullableTrim(
-                                        $item['remarks'] ?? null
-                                    ),
-                            ]);
-                    }
-
-                    $materialReceived->update([
-                        'quantity_received' => round((float) $materialReceived->items()->sum('quantity_received'), 3),
-                        'accepted_quantity' => round((float) $materialReceived->items()->sum('accepted_quantity'), 3),
-                        'short_quantity' => round((float) $materialReceived->items()->sum('short_quantity'), 3),
-                        'damaged_quantity' => round((float) $materialReceived->items()->sum('damaged_quantity'), 3),
-                        'rejected_quantity' => round((float) $materialReceived->items()->sum('rejected_quantity'), 3),
-                    ]);
-
-                    /*
-                     * Reconnect surviving old photos to the recreated item
-                     * occupying the same row position.
-                     */
-                    $materialReceived->photos()
-                        ->get()
-                        ->each(function ($photo) use (
-                            $existingPhotos,
-                            $createdItems
-                        ) {
-                            $metadata = $existingPhotos->get(
-                                $photo->id
-                            );
-
-                            if (! $metadata) {
-                                return;
-                            }
-
-                            $itemIndex = $metadata['item_index'];
-
-                            $photo->update([
-                                'material_received_item_id' =>
-                                    $itemIndex !== null
-                                    && isset($createdItems[$itemIndex])
-                                        ? $createdItems[$itemIndex]->id
-                                        : null,
-                            ]);
-                        });
-
-                    $this->storeUploadedPhotos(
-                        request: $request,
-                        materialReceived: $materialReceived,
-                        createdItemsByIndex: $createdItems,
-                        storedPaths: $storedPaths
-                    );
-
-                    $materialReceived->load(
-                        $this->receiptRelationships()
-                    );
-
-                    AuditHelper::log(
-                        'Material Received',
-                        'Updated',
-                        'MaterialReceived',
-                        $materialReceived->id,
-                        'Material receipt updated with '
-                            . $materialReceived->photos->count()
-                            . ' photo(s).',
-                        $oldValues,
-                        $this->auditValues($materialReceived)
-                    );
+            $saved = DB::transaction(function () use ($request, $validated, $type, $source, $projectId, $receipt, &$storedPaths, &$pathsToDelete): MaterialReceived {
+                if ($receipt) {
+                    // Someone may have submitted it on another phone since this form was opened.
+                    $receipt = MaterialReceived::query()->lockForUpdate()->findOrFail($receipt->id);
+                    $this->abortUnlessDraft($receipt);
                 }
-            );
 
-            $this->deleteStoredPaths(
-                $pathsToDeleteAfterCommit
-            );
+                $oldValues = $receipt ? $this->auditValues($receipt) : null;
+                $prepared = $this->receipts->prepareRows($type, $source, $validated['items'], $receipt);
+                $attributes = $this->receiptAttributes($validated, $type, $source, $projectId);
 
-            return redirect()
-                ->route(
-                    'material-received.show',
-                    $materialReceived
-                )
-                ->with(
-                    'success',
-                    'Material receipt updated successfully.'
+                if ($receipt) {
+                    $receipt->update($attributes);
+                    $pathsToDelete = $this->removePhotos($receipt, $validated['remove_photo_ids'] ?? []);
+                } else {
+                    $receipt = MaterialReceived::create($attributes + [
+                        'receipt_number' => MaterialReceived::nextNumber(),
+                        'user_id' => auth()->id(),
+                        'received_time' => now()->format('H:i:s'),
+                        'material_condition' => 'Pending Verification',
+                        'site_engineer_verification_status' => 'Pending',
+                        'pmo_verification_status' => 'Pending',
+                        'accountant_verification_status' => 'Pending',
+                        'status' => 'Draft',
+                    ]);
+                }
+
+                $items = $this->receipts->saveItems($receipt, $prepared);
+
+                $this->storeUploadedPhotos(
+                    request: $request,
+                    materialReceived: $receipt,
+                    createdItemsByIndex: $items,
+                    storedPaths: $storedPaths
                 );
-        } catch (ValidationException $exception) {
+
+                $receipt->unsetRelations()->load($this->receiptRelationships());
+
+                AuditHelper::log(
+                    'Material Received',
+                    $oldValues ? 'Updated' : 'Created',
+                    'MaterialReceived',
+                    $receipt->id,
+                    'Material receipt '.($oldValues ? 'updated' : 'created').' with '
+                        .$receipt->items->count().' material item(s) and '.$receipt->photos->count().' photo(s).',
+                    $oldValues,
+                    $this->auditValues($receipt)
+                );
+
+                return $receipt;
+            });
+        } catch (ValidationException|HttpExceptionInterface $exception) {
             $this->deleteStoredPaths($storedPaths);
 
             throw $exception;
         } catch (Throwable $exception) {
             $this->deleteStoredPaths($storedPaths);
-
             report($exception);
 
-            return back()
-                ->withInput()
-                ->with(
-                    'error',
-                    'Unable to update the material receipt.'
-                );
+            return back()->withInput()->with('error', 'Unable to save the material receipt. Please try again.');
         }
+
+        $this->deleteStoredPaths($pathsToDelete);
+
+        $redirect = redirect()->route('material-received.show', $saved);
+
+        if (! $request->boolean('submit_now') || ! $request->user()->hasPermission('material_received.create')) {
+            return $redirect->with('success', 'Material receipt saved as Draft. Submit it when it is complete.');
+        }
+
+        $problem = $this->submitReceipt($saved);
+
+        return $problem
+            ? $redirect->with('error', "Saved as Draft, but not submitted. {$problem}")
+            : $redirect->with('success', 'Material receipt submitted for approval.');
+    }
+
+    private function receiptAttributes(array $validated, string $type, mixed $source, int $projectId): array
+    {
+        // Vendor of the order; a dispatch comes from our own store or site.
+        $vendorId = match ($type) {
+            MaterialReceived::SOURCE_PURCHASE_ORDER => $source->vendor_id,
+            MaterialReceived::SOURCE_DISPATCH => null,
+            default => $validated['vendor_id'] ?? null,
+        };
+
+        return [
+            'project_id' => $projectId,
+            'receipt_source' => $type,
+            'purchase_order_id' => $type === MaterialReceived::SOURCE_PURCHASE_ORDER ? $source->id : null,
+            'material_requirement_id' => $type === MaterialReceived::SOURCE_REQUIREMENT ? $source->id : null,
+            'material_dispatch_id' => $type === MaterialReceived::SOURCE_DISPATCH ? $source->id : null,
+            'source_reference' => $source ? $this->sourceNumber($source) : null,
+            'project_block_id' => $validated['project_block_id'] ?? null,
+            'project_floor_id' => $validated['project_floor_id'] ?? null,
+            'project_unit_id' => $validated['project_unit_id'] ?? null,
+            'storage_location' => $this->nullableTrim($validated['storage_location'] ?? null),
+            'vendor_id' => $vendorId,
+            'vendor_name' => $vendorId ? Vendor::query()->whereKey($vendorId)->value('vendor_name') : null,
+            'vehicle_number' => $this->nullableTrim($validated['vehicle_number'] ?? null),
+            'driver_name' => $this->nullableTrim($validated['driver_name'] ?? null),
+            'challan_number' => $this->nullableTrim($validated['challan_number'] ?? null),
+            'bill_number' => $this->nullableTrim($validated['bill_number'] ?? null),
+            'received_date' => $validated['received_date'],
+            'remarks' => $this->nullableTrim($validated['remarks'] ?? null),
+        ];
+    }
+
+    /** @return array<int, string> files to delete once everything is saved */
+    private function removePhotos(MaterialReceived $receipt, array $ids): array
+    {
+        return $receipt->photos()->whereIn('id', $ids)->get()
+            ->map(function (MaterialReceivedPhoto $photo): string {
+                $photo->delete();
+
+                return $photo->file_path;
+            })
+            ->all();
+    }
+
+    private function abortUnlessDraft(MaterialReceived $receipt): void
+    {
+        abort_if($receipt->status !== 'Draft', 403, 'Only Draft material receipts can be edited.');
     }
 
     /**
      * Submit a Draft receipt for approval.
      */
-    public function submit(
-        MaterialReceived $materialReceived
-    ): RedirectResponse {
+    public function submit(MaterialReceived $materialReceived): RedirectResponse
+    {
+        $problem = $this->submitReceipt($materialReceived);
+
+        return $problem
+            ? back()->with('error', $problem)
+            : back()->with('success', 'Material receipt submitted for approval.');
+    }
+
+    /** Returns what went wrong, or null when it was submitted. */
+    private function submitReceipt(MaterialReceived $materialReceived): ?string
+    {
         try {
             DB::transaction(function () use ($materialReceived): void {
-                $receipt = MaterialReceived::query()
-                    ->lockForUpdate()
-                    ->findOrFail($materialReceived->id);
+                $receipt = MaterialReceived::query()->lockForUpdate()->findOrFail($materialReceived->id);
 
                 if ($receipt->status !== 'Draft') {
-                    throw ValidationException::withMessages([
-                        'status' => 'Only Draft material receipts can be submitted.',
-                    ]);
+                    throw ValidationException::withMessages(['status' => 'Only Draft material receipts can be submitted.']);
                 }
 
-                $receipt->load('items');
-
-                if ($receipt->items->isEmpty() && empty($receipt->material_id)) {
-                    throw ValidationException::withMessages([
-                        'items' => 'Add at least one material before submission.',
-                    ]);
+                if (! $receipt->items()->exists() && empty($receipt->material_id)) {
+                    throw ValidationException::withMessages(['items' => 'Add at least one material before submission.']);
                 }
 
-                $oldValues = [
-                    'status' => $receipt->status,
-                    'site_engineer_verification_status' => $receipt->site_engineer_verification_status,
-                    'submitted_at' => $receipt->submitted_at,
-                ];
+                $columns = ['status', 'site_engineer_verification_status', 'submitted_at'];
+                $oldValues = $receipt->only($columns);
 
-                if ($receipt->receipt_source === 'PO') {
-                    $this->postPurchaseOrderReceipt($receipt);
-                }
+                $this->receipts->post($receipt);
 
                 $receipt->update([
                     'status' => 'Submitted',
                     'site_engineer_verification_status' => 'Verified',
                     'submitted_at' => now(),
+                    'return_reason' => null,
+                    'returned_by' => null,
+                    'returned_at' => null,
                 ]);
-
-                $receipt->refresh();
 
                 AuditHelper::log(
                     'Material Received',
                     'Submitted',
                     'MaterialReceived',
                     $receipt->id,
-                    $receipt->receipt_source === 'PO'
-                        ? 'PO material receipt physically confirmed and submitted for approval.'
-                        : 'Material receipt submitted for approval.',
+                    'Material receipt submitted for approval.',
                     $oldValues,
-                    [
-                        'status' => $receipt->status,
-                        'site_engineer_verification_status' => $receipt->site_engineer_verification_status,
-                        'submitted_at' => $receipt->submitted_at,
-                    ]
+                    $receipt->only($columns)
+                );
+            });
+        } catch (ValidationException $exception) {
+            return collect($exception->errors())->flatten()->first();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return 'Unable to submit the material receipt. No quantities were changed.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Send a Submitted receipt back to the site for correction.
+     */
+    public function sendBack(Request $request, MaterialReceived $materialReceived): RedirectResponse
+    {
+        $reason = trim($request->validate([
+            'return_reason' => ['required', 'string', 'max:1000'],
+        ], ['return_reason.required' => 'Write what needs to be corrected.'])['return_reason']);
+
+        try {
+            DB::transaction(function () use ($materialReceived, $reason): void {
+                $receipt = MaterialReceived::query()->lockForUpdate()->findOrFail($materialReceived->id);
+
+                if ($receipt->status !== 'Submitted') {
+                    throw ValidationException::withMessages(['status' => 'Only Submitted material receipts can be sent back.']);
+                }
+
+                $this->receipts->unpost($receipt);
+
+                $receipt->update([
+                    'status' => 'Draft',
+                    'site_engineer_verification_status' => 'Pending',
+                    'pmo_verification_status' => 'Pending',
+                    'submitted_at' => null,
+                    'return_reason' => $reason,
+                    'returned_by' => auth()->id(),
+                    'returned_at' => now(),
+                ]);
+
+                AuditHelper::log(
+                    'Material Received',
+                    'Returned',
+                    'MaterialReceived',
+                    $receipt->id,
+                    'Material receipt sent back for correction: '.$reason,
+                    ['status' => 'Submitted'],
+                    ['status' => 'Draft', 'return_reason' => $reason]
                 );
             });
         } catch (ValidationException $exception) {
             return back()->with('error', collect($exception->errors())->flatten()->first());
-        } catch (Throwable $exception) {
-            report($exception);
-            return back()->with('error', 'Unable to submit the material receipt. No PO quantities were changed.');
         }
 
-        return back()->with(
-            'success',
-            'Material receipt submitted successfully.'
-        );
+        return back()->with('success', 'Sent back to the site for correction.');
     }
 
     /**
@@ -1191,6 +672,14 @@ class MaterialReceivedController extends Controller
     public function approve(
         MaterialReceived $materialReceived
     ): RedirectResponse {
+        // Read again under a lock: it may have been sent back a moment ago.
+        return DB::transaction(fn (): RedirectResponse => $this->approveReceipt(
+            MaterialReceived::query()->lockForUpdate()->findOrFail($materialReceived->id)
+        ));
+    }
+
+    private function approveReceipt(MaterialReceived $materialReceived): RedirectResponse
+    {
         if ($materialReceived->status !== 'Submitted') {
             return back()->with(
                 'error',
@@ -1448,603 +937,241 @@ class MaterialReceivedController extends Controller
     }
 
     /**
-     * Validate the receipt header, item rows and photo rows.
+     * Check the shape of what was entered. MaterialReceiptService checks the material rows themselves.
      */
     private function validateReceipt(Request $request): array
     {
+        $quantity = ['nullable', 'numeric', 'gte:0', 'max:99999999'];
+
         return $request->validate([
-            'receipt_source' => ['required', 'string', 'in:DIRECT,PO'],
-            'purchase_order_id' => ['nullable', 'integer', 'exists:purchase_orders,id'],
+            'receipt_source' => ['required', 'string', 'in:DIRECT,PO,MR,DISPATCH'],
+            'purchase_order_id' => ['nullable', 'integer'],
+            'material_requirement_id' => ['nullable', 'integer'],
+            'material_dispatch_id' => ['nullable', 'integer'],
+            'project_id' => ['nullable', 'required_if:receipt_source,DIRECT', 'integer'],
+            'project_block_id' => ['nullable', 'integer'],
+            'project_floor_id' => ['nullable', 'integer'],
+            'project_unit_id' => ['nullable', 'integer'],
+            'storage_location' => ['nullable', 'string', 'max:255'],
+            'vendor_id' => ['nullable', 'integer', 'exists:vendors,id'],
+            'vehicle_number' => ['nullable', 'string', 'max:100'],
+            'driver_name' => ['nullable', 'string', 'max:255'],
+            'challan_number' => ['nullable', 'string', 'max:255'],
+            'bill_number' => ['nullable', 'string', 'max:255'],
+            'received_date' => ['required', 'date', 'before_or_equal:today'],
+            'remarks' => ['nullable', 'string', 'max:3000'],
 
-            'project_id' => [
-                'required',
-                'integer',
-                'exists:projects,id',
-            ],
+            'items' => ['required', 'array', 'min:1', 'max:200'],
+            'items.*.id' => ['nullable', 'integer'],
+            'items.*.source_line_id' => ['nullable', 'integer'],
+            'items.*.material_type_id' => ['nullable', 'integer'],
+            'items.*.material_variant_id' => ['nullable', 'integer'],
+            'items.*.material_specification_id' => ['nullable', 'integer'],
+            'items.*.material_grade_id' => ['nullable', 'integer'],
+            'items.*.brand_master_id' => ['nullable', 'integer'],
+            'items.*.unit_master_id' => ['nullable', 'integer', 'exists:unit_masters,id'],
+            'items.*.quantity_received' => $quantity,
+            'items.*.short_quantity' => $quantity,
+            'items.*.damaged_quantity' => $quantity,
+            'items.*.rejected_quantity' => $quantity,
+            'items.*.remarks' => ['nullable', 'string', 'max:1000'],
 
-            'project_block_id' => [
-                'nullable',
-                'integer',
-                'exists:project_blocks,id',
-            ],
-
-            'project_floor_id' => [
-                'nullable',
-                'integer',
-                'exists:project_floors,id',
-            ],
-
-            'project_unit_id' => [
-                'nullable',
-                'integer',
-                'exists:project_units,id',
-            ],
-
-            'storage_location' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'vendor_id' => [
-                'nullable',
-                'integer',
-                'exists:vendors,id',
-            ],
-
-            'supplied_by_contractor' => [
-                'nullable',
-                'boolean',
-            ],
-
-            'contractor_id' => [
-                'nullable',
-                'integer',
-                'exists:contractors,id',
-            ],
-
-            'vehicle_number' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-
-            'driver_name' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'challan_number' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'bill_number' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'received_date' => [
-                'required',
-                'date',
-            ],
-
-            'remarks' => [
-                'nullable',
-                'string',
-                'max:3000',
-            ],
-
-            'items' => [
-                'required',
-                'array',
-                'min:1',
-                'max:100',
-            ],
-
-            'items.*.entry_mode' => [
-                'nullable',
-                'string',
-                'in:existing,temporary',
-            ],
-
-            'items.*.material_variant_id' => ['nullable', 'integer', 'exists:material_variants,id'],
-            'items.*.purchase_order_item_id' => ['nullable', 'integer', 'exists:purchase_order_items,id'],
-            'items.*.purchase_order_item_allocation_id' => ['nullable', 'integer', 'exists:purchase_order_item_allocations,id'],
-
-            'items.*.material_type_id' => [
-                'nullable',
-                'integer',
-                'exists:material_types,id',
-            ],
-
-            'items.*.temporary_material_name' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'items.*.temporary_brand' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'items.*.temporary_specification' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'items.*.temporary_grade' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'items.*.temporary_classification_notes' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
-
-            'items.*.brand_master_id' => [
-                'nullable',
-                'integer',
-                'exists:brand_masters,id',
-            ],
-
-            'items.*.material_specification_id' => [
-                'nullable',
-                'integer',
-                'exists:material_specifications,id',
-            ],
-
-            'items.*.material_grade_id' => [
-                'nullable',
-                'integer',
-                'exists:material_grades,id',
-            ],
-
-            'items.*.quantity_received' => [
-                'required',
-                'numeric',
-                'gt:0',
-            ],
-
-            'items.*.accepted_quantity' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.short_quantity' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.damaged_quantity' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.rejected_quantity' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.rate' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.discount_amount' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.tax_percent' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.tax_amount' => ['nullable', 'numeric', 'gte:0'],
-            'items.*.line_amount' => ['nullable', 'numeric', 'gte:0'],
-
-            'items.*.unit_master_id' => [
-                'required',
-                'integer',
-                'exists:unit_masters,id',
-            ],
-
-            'items.*.purpose_used_for' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'items.*.remarks' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
-
-            /*
-             * Photo row format expected from Create/Edit Blade:
-             *
-             * photos[0][file]
-             * photos[0][photo_type]
-             * photos[0][caption]
-             * photos[0][item_index]
-             */
-            'photos' => [
-                'nullable',
-                'array',
-                'max:30',
-            ],
-
-            'photos.*.file' => [
-                'nullable',
-                'file',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:10240',
-            ],
-
-            'photos.*.photo_type' => [
-                'nullable',
-                'string',
-                'in:' . implode(',', self::PHOTO_TYPES),
-            ],
-
-            'photos.*.caption' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
-
-            'photos.*.item_index' => [
-                'nullable',
-                'integer',
-                'min:0',
-            ],
-
-            'remove_photo_ids' => [
-                'nullable',
-                'array',
-            ],
-
-            'remove_photo_ids.*' => [
-                'integer',
-                'exists:material_received_photos,id',
-            ],
+            'photos' => ['nullable', 'array', 'max:30'],
+            'photos.*.file' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'photos.*.photo_type' => ['nullable', 'string', 'in:'.implode(',', self::PHOTO_TYPES)],
+            'photos.*.caption' => ['nullable', 'string', 'max:500'],
+            'photos.*.item_index' => ['nullable', 'integer', 'min:0'],
+            'remove_photo_ids' => ['nullable', 'array'],
+            'remove_photo_ids.*' => ['integer'],
         ], [
-            'items.required' =>
-                'Add at least one material item.',
-
-            'items.min' =>
-                'Add at least one material item.',
-
-            'items.*.quantity_received.gt' =>
-                'Quantity received must be greater than zero.',
-
-            'items.*.unit_master_id.required' =>
-                'Every material row must have a unit.',
-
-            'photos.max' =>
-                'A maximum of 30 photos can be uploaded per receipt at one time.',
-
-            'photos.*.file.image' =>
-                'Every uploaded receipt file must be an image.',
-
-            'photos.*.file.mimes' =>
-                'Receipt photos must be JPG, JPEG, PNG or WEBP images.',
-
-            'photos.*.file.max' =>
-                'Each receipt photo may be up to 10 MB.',
+            'project_id.required_if' => 'Select the project.',
+            'received_date.before_or_equal' => 'The received date cannot be in the future.',
+            'items.required' => 'Add at least one material.',
+            'photos.max' => 'A maximum of 30 photos can be added at one time.',
+            'photos.*.file.image' => 'Every photo must be an image.',
+            'photos.*.file.mimes' => 'Photos must be JPG, PNG or WEBP images.',
+            'photos.*.file.max' => 'Each photo may be up to 10 MB.',
         ]);
     }
 
-    /**
-     * Confirm that row selections belong to the selected Material Type.
-     */
-    private function validateItemRelationships(
-        array $items
-    ): void {
-        $errors = [];
-
-        foreach (array_values($items) as $index => $item) {
-            $rowNumber = $index + 1;
-            $entryMode = $item['entry_mode'] ?? 'existing';
-
-            if ($entryMode === 'temporary') {
-                if (trim((string) ($item['temporary_material_name'] ?? '')) === '') {
-                    $errors["items.{$index}.temporary_material_name"][] =
-                        "Row {$rowNumber}: enter the material name.";
-                }
-
-                continue;
-            }
-
-            $materialTypeId = (int) ($item['material_type_id'] ?? 0);
-
-            if ($materialTypeId <= 0) {
-                $errors["items.{$index}.material_type_id"][] =
-                    "Row {$rowNumber}: select a Material.";
-                continue;
-            }
-
-            $materialType = MaterialType::query()
-                ->whereKey($materialTypeId)
-                ->where('is_active', true)
-                ->first();
-
-            if (! $materialType) {
-                $errors["items.{$index}.material_type_id"][] =
-                    "Row {$rowNumber}: select an active Material.";
-                continue;
-            }
-
-            // PO rows are validated against the locked Purchase Order item/allocation
-            // in validatePurchaseOrderReceiptDraft(), so legacy product-owned
-            // Brand/Specification checks must not reject canonical pivot mappings.
-            if (! empty($item['purchase_order_item_id'])) {
-                continue;
-            }
-
-            if (! empty($item['brand_master_id'])) {
-                $valid = BrandMaster::query()->whereKey($item['brand_master_id'])
-                    ->where('material_type_id', $materialTypeId)->where('is_active', true)->exists();
-                if (! $valid) {
-                    $errors["items.{$index}.brand_master_id"][] =
-                        "Row {$rowNumber}: the selected Brand does not belong to the selected Material.";
-                }
-            }
-
-            if (! empty($item['material_specification_id'])) {
-                $valid = MaterialSpecification::query()->whereKey($item['material_specification_id'])
-                    ->where('material_type_id', $materialTypeId)->where('is_active', true)->exists();
-                if (! $valid) {
-                    $errors["items.{$index}.material_specification_id"][] =
-                        "Row {$rowNumber}: the selected Specification does not belong to the selected Material.";
-                }
-            }
-
-            if (! empty($item['material_grade_id'])) {
-                $valid = MaterialGrade::query()->whereKey($item['material_grade_id'])
-                    ->where('material_type_id', $materialTypeId)->where('is_active', true)->exists();
-                if (! $valid) {
-                    $errors["items.{$index}.material_grade_id"][] =
-                        "Row {$rowNumber}: the selected Grade/Rating does not belong to the selected Material.";
-                }
-            }
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
-    }
-
-    private function receiptVariantId(array $validated, array $item): ?int
+    private function validateSite(int $projectId, array $validated, ?MaterialReceived $receipt): void
     {
-        if (($validated['receipt_source'] ?? 'DIRECT') === 'PO') {
-            $poItem = PurchaseOrderItem::query()->findOrFail((int) ($item['purchase_order_item_id'] ?? 0));
-            return $poItem->material_variant_id ? (int) $poItem->material_variant_id : null;
+        if (! $this->availableProjects()->contains('id', $projectId) && $receipt?->project_id !== $projectId) {
+            throw ValidationException::withMessages(['project_id' => 'Select an active project assigned to your account.']);
         }
 
-        if (empty($item['material_variant_id'])) {
-            return null;
-        }
-        $variant = \App\Models\MaterialVariant::query()->find((int) $item['material_variant_id']);
-        if (! $variant || (int) $variant->material_type_id !== (int) ($item['material_type_id'] ?? 0)) {
-            throw ValidationException::withMessages(['items' => 'The selected Material Bible variant does not belong to this product.']);
-        }
-        return (int) $variant->id;
-    }
-
-    private function validatePurchaseOrderReceiptDraft(array $validated): void
-    {
-        if (($validated['receipt_source'] ?? 'DIRECT') !== 'PO') {
-            return;
-        }
-
-        $poId = (int) ($validated['purchase_order_id'] ?? 0);
-        $po = PurchaseOrder::query()->with('items.allocations')->find($poId);
-
-        if (! $po || ! in_array($po->status, [PurchaseOrder::STATUS_ISSUED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED], true)) {
-            throw ValidationException::withMessages([
-                'purchase_order_id' => 'Select an Issued or Partially Received Purchase Order.',
-            ]);
-        }
-
-        if ((int) $validated['project_id'] !== (int) $po->project_id) {
-            throw ValidationException::withMessages([
-                'project_id' => 'The receipt Project must match the Purchase Order Project.',
-            ]);
-        }
-
-        if ((int) ($validated['vendor_id'] ?? 0) !== (int) $po->vendor_id) {
-            throw ValidationException::withMessages([
-                'vendor_id' => 'The receipt Vendor must match the Purchase Order Vendor.',
-            ]);
-        }
-
-        foreach (array_values($validated['items']) as $index => $item) {
-            $poItemId = (int) ($item['purchase_order_item_id'] ?? 0);
-            $allocationId = (int) ($item['purchase_order_item_allocation_id'] ?? 0);
-
-            $poItem = $po->items->firstWhere('id', $poItemId);
-            if (! $poItem) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.purchase_order_item_id" => 'This receipt row does not belong to the selected Purchase Order.',
-                ]);
-            }
-
-            $allocation = $poItem->allocations->firstWhere('id', $allocationId);
-            if (! $allocation) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.purchase_order_item_allocation_id" => 'This receipt row is not linked to a valid PO allocation.',
-                ]);
-            }
-
-            if (! empty($item['material_variant_id']) && (int) $item['material_variant_id'] !== (int) $poItem->material_variant_id) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.material_variant_id" => 'The variant must match the Purchase Order item.',
-                ]);
-            }
-
-            if ((int) ($item['material_type_id'] ?? 0) !== (int) $poItem->material_type_id) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.material_type_id" => 'The Product cannot be changed for a PO receipt.',
-                ]);
-            }
-
-            if ((int) ($item['unit_master_id'] ?? 0) !== (int) $poItem->unit_master_id) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.unit_master_id" => 'The receipt unit must match the Purchase Order transaction unit.',
-                ]);
-            }
-
-            $received = round((float) ($item['quantity_received'] ?? 0), 3);
-            $accepted = round((float) ($item['accepted_quantity'] ?? 0), 3);
-            $damaged = round((float) ($item['damaged_quantity'] ?? 0), 3);
-            $rejected = round((float) ($item['rejected_quantity'] ?? 0), 3);
-            $short = round((float) ($item['short_quantity'] ?? 0), 3);
-
-            if (abs($received - ($accepted + $damaged + $rejected)) > 0.0005) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.accepted_quantity" => 'Receive Now must equal Accepted + Damaged + Rejected.',
-                ]);
-            }
-
-            $pending = max(0, round((float) $allocation->allocated_quantity - ((float) $allocation->received_quantity + (float) $allocation->short_quantity), 3));
-            if (($received + $short) - $pending > 0.0005) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.quantity_received" => 'Receive Now + Short exceeds the current pending PO quantity.',
-                ]);
+        foreach ([
+            'project_block_id' => ProjectBlock::class,
+            'project_floor_id' => ProjectFloor::class,
+            'project_unit_id' => ProjectUnit::class,
+        ] as $field => $model) {
+            if (! empty($validated[$field]) && ! $model::query()->whereKey($validated[$field])->where('project_id', $projectId)->exists()) {
+                throw ValidationException::withMessages([$field => 'The selected block, floor or unit does not belong to this project.']);
             }
         }
     }
 
-    private function postPurchaseOrderReceipt(MaterialReceived $receipt): void
+    /** Everything on its way to a project or still needed there. */
+    private function expectedAt(Project $project): array
     {
-        $po = PurchaseOrder::query()->lockForUpdate()->findOrFail($receipt->purchase_order_id);
+        $drafts = MaterialReceived::query()
+            ->where('project_id', $project->id)
+            ->where('status', 'Draft')
+            ->latest('id')
+            ->get(['id', 'receipt_number', 'purchase_order_id', 'material_requirement_id', 'material_dispatch_id']);
 
-        if (! in_array($po->status, [PurchaseOrder::STATUS_ISSUED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED], true)) {
-            throw ValidationException::withMessages([
-                'purchase_order_id' => 'This Purchase Order is no longer open for receiving.',
-            ]);
-        }
-
-        foreach ($receipt->items as $receiptItem) {
-            $poItem = PurchaseOrderItem::query()->lockForUpdate()->find($receiptItem->purchase_order_item_id);
-            $allocation = PurchaseOrderItemAllocation::query()->lockForUpdate()->find($receiptItem->purchase_order_item_allocation_id);
-
-            if (! $poItem || (int) $poItem->purchase_order_id !== (int) $po->id || ! $allocation || (int) $allocation->purchase_order_item_id !== (int) $poItem->id) {
-                throw ValidationException::withMessages(['items' => 'A PO receipt linkage is invalid. Nothing was posted.']);
-            }
-
-            $received = round((float) $receiptItem->quantity_received, 3);
-            $accepted = round((float) $receiptItem->accepted_quantity, 3);
-            $short = round((float) $receiptItem->short_quantity, 3);
-            $damaged = round((float) $receiptItem->damaged_quantity, 3);
-            $rejected = round((float) $receiptItem->rejected_quantity, 3);
-
-            if (abs($received - ($accepted + $damaged + $rejected)) > 0.0005) {
-                throw ValidationException::withMessages(['items' => 'Receive Now must equal Accepted + Damaged + Rejected.']);
-            }
-
-            $allocationPending = max(0, round((float) $allocation->allocated_quantity - ((float) $allocation->received_quantity + (float) $allocation->short_quantity), 3));
-            if (($received + $short) - $allocationPending > 0.0005) {
-                throw ValidationException::withMessages(['items' => 'The PO pending quantity changed after this Draft was saved. Refresh the receipt and enter the current quantities.']);
-            }
-
-            $allocation->increment('received_quantity', $received);
-            $allocation->increment('accepted_quantity', $accepted);
-            $allocation->increment('short_quantity', $short);
-            $allocation->increment('damaged_quantity', $damaged);
-            $allocation->increment('rejected_quantity', $rejected);
-
-            $poItem->increment('received_quantity', $received);
-            $poItem->increment('accepted_quantity', $accepted);
-            $poItem->increment('short_quantity', $short);
-            $poItem->increment('damaged_quantity', $damaged);
-            $poItem->increment('rejected_quantity', $rejected);
-
-            if ($accepted > 0 && $allocation->material_requirement_item_id) {
-                $requirementItem = MaterialRequirementItem::query()->lockForUpdate()->find($allocation->material_requirement_item_id);
-                if ($requirementItem) {
-                    $newFulfilled = round((float) $requirementItem->fulfilled_quantity + $accepted, 3);
-                    if ($newFulfilled - (float) $requirementItem->required_quantity > 0.0005) {
-                        throw ValidationException::withMessages(['items' => 'Accepted quantity would over-fulfil a Material Requirement item. Nothing was posted.']);
-                    }
-                    $requirementItem->update(['fulfilled_quantity' => $newFulfilled]);
-                }
-            }
-        }
-
-        $this->refreshPurchaseOrderReceiptStatus($po);
-    }
-
-    private function refreshPurchaseOrderReceiptStatus(PurchaseOrder $po): void
-    {
-        $items = PurchaseOrderItem::query()->where('purchase_order_id', $po->id)->lockForUpdate()->get();
-        $hasAny = false;
-        $allAccounted = true;
-
-        foreach ($items as $item) {
-            $accounted = round((float) $item->received_quantity + (float) $item->short_quantity, 3);
-            if ($accounted > 0.0005) {
-                $hasAny = true;
-            }
-            if (((float) $item->ordered_quantity - $accounted) > 0.0005) {
-                $allAccounted = false;
-            }
-        }
-
-        $status = $allAccounted
-            ? PurchaseOrder::STATUS_RECEIVED
-            : ($hasAny ? PurchaseOrder::STATUS_PARTIALLY_RECEIVED : PurchaseOrder::STATUS_ISSUED);
-
-        $po->update(['status' => $status]);
-    }
-
-    private function nextReceiptNumber(): string
-    {
-        $year = now()->format('Y');
-        $prefix = "MR-{$year}-";
-
-        $last = MaterialReceived::acrossProjects()
-            ->where('receipt_number', 'like', $prefix . '%')
-            ->lockForUpdate()
-            ->orderByDesc('receipt_number')
-            ->value('receipt_number');
-
-        $next = $last ? ((int) substr($last, -4)) + 1 : 1;
-
-        return $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
-    }
-
-    /**
-     * Data required by create and edit forms.
-     */
-    private function formData(): array
-    {
-        $materialTypes = MaterialType::query()
-            ->with('unit')
-            ->where('is_active', true)
-            ->orderBy('material_group')
-            ->orderBy('sequence')
-            ->orderBy('material_type_name')
-            ->get();
+        $card = fn ($source, string $type): array => [
+            'source' => $source,
+            'number' => $this->sourceNumber($source),
+            'lines' => $this->receipts->expectedLines($source)->values(),
+            'draft' => $drafts->firstWhere(self::SOURCE_FIELDS[$type], $source->id),
+            'url' => route('material-received.create', [self::SOURCE_FIELDS[$type] => $source->id]),
+        ];
+        $withLines = fn (array $card): bool => $card['lines']->isNotEmpty();
 
         return [
-            'receivablePurchaseOrders' => PurchaseOrder::query()
-                ->with(['project', 'vendor'])
+            'dispatches' => MaterialDispatch::query()
+                ->where('project_id', $project->id)
+                ->whereIn('status', MaterialDispatch::RECEIVABLE_STATUSES)
+                ->with('sourceProject')
+                ->orderBy('dispatch_date')->orderBy('id')->get()
+                ->map(fn (MaterialDispatch $dispatch): array => $card($dispatch, MaterialReceived::SOURCE_DISPATCH))
+                ->filter($withLines)->values(),
+
+            'orders' => PurchaseOrder::query()
+                ->where('project_id', $project->id)
                 ->whereIn('status', [PurchaseOrder::STATUS_ISSUED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED])
-                ->orderByDesc('po_date')
-                ->orderByDesc('id')
-                ->get(),
+                ->orderBy('po_date')->orderBy('id')->get()
+                ->map(fn (PurchaseOrder $order): array => $card($order, MaterialReceived::SOURCE_PURCHASE_ORDER))
+                ->filter($withLines)->values(),
 
+            'requirements' => MaterialRequirement::query()
+                ->where('project_id', $project->id)
+                ->where('status', 'Approved')
+                ->orderBy('required_date')->orderBy('id')->get()
+                ->map(fn (MaterialRequirement $requirement): array => $card($requirement, MaterialReceived::SOURCE_REQUIREMENT))
+                ->filter($withLines)->values(),
+        ];
+    }
+
+    private function receiptSource(MaterialReceived $receipt): string
+    {
+        return isset(self::SOURCE_FIELDS[$receipt->receipt_source]) ? $receipt->receipt_source : MaterialReceived::SOURCE_DIRECT;
+    }
+
+    private function sourceNumber(PurchaseOrder|MaterialRequirement|MaterialDispatch $source): string
+    {
+        return match (true) {
+            $source instanceof PurchaseOrder => $source->po_number,
+            $source instanceof MaterialDispatch => $source->dispatch_number,
+            $source instanceof MaterialRequirement => 'MR-'.str_pad((string) $source->id, 4, '0', STR_PAD_LEFT),
+        };
+    }
+
+    /**
+     * Data of the entry form, for a new receipt and for a draft.
+     */
+    private function formData(string $type, mixed $source = null, ?MaterialReceived $receipt = null): array
+    {
+        $receipt?->load($this->receiptRelationships());
+        $user = auth()->user();
+        $data = [
+            'receipt' => $receipt,
+            'type' => $type,
+            'source' => $source,
+            'sourceNumber' => $source ? $this->sourceNumber($source) : null,
             'projects' => $this->availableProjects(),
-
+            'vendors' => Vendor::query()->where('is_active', true)->orderBy('vendor_name')->get(['id', 'vendor_name']),
             'projectBlocks' => ProjectBlock::query()->where('is_active', true)->orderBy('name')->get(),
             'projectFloors' => ProjectFloor::query()->where('is_active', true)->orderBy('sequence')->orderBy('name')->get(),
             'projectUnits' => ProjectUnit::query()->where('is_active', true)->orderBy('name')->get(),
-            'contractors' => Contractor::query()->where('status', 1)->orderBy('contractor_name')->get(),
-            'vendors' => Vendor::query()->where('is_active', true)->orderBy('vendor_name')->get(),
-
-            'materialTypes' => $materialTypes,
-            'materialGroups' => $materialTypes->pluck('material_group')->filter()->unique()->sort()->values(),
-
-            'brands' => BrandMaster::query()
-                ->where('is_active', true)->whereNotNull('material_type_id')
-                ->orderBy('material_type_id')->orderBy('sequence')->orderBy('brand_name')->get(),
-
-            'specifications' => MaterialSpecification::query()
-                ->where('is_active', true)->whereNotNull('material_type_id')
-                ->orderBy('material_type_id')->orderBy('sequence')->orderBy('specification_name')->get(),
-
-            'grades' => MaterialGrade::query()
-                ->where('is_active', true)->orderBy('material_type_id')->orderBy('sequence')->orderBy('grade_name')->get(),
-
-            'units' => UnitMaster::query()->where('is_active', true)->orderBy('unit_name')->get(),
             'photoTypes' => self::PHOTO_TYPES,
         ];
+
+        if ($source) {
+            $lineColumn = [
+                MaterialReceived::SOURCE_PURCHASE_ORDER => 'purchase_order_item_allocation_id',
+                MaterialReceived::SOURCE_REQUIREMENT => 'material_requirement_item_id',
+                MaterialReceived::SOURCE_DISPATCH => 'material_dispatch_item_id',
+            ][$type];
+            $entered = $receipt?->items->keyBy($lineColumn) ?? collect();
+            $lines = $this->receipts->expectedLines($source, $entered->keys()->map(fn ($id) => (int) $id)->all());
+
+            return $data + [
+                'lines' => $lines->values(),
+                'entered' => $entered,
+                'brands' => $type === MaterialReceived::SOURCE_REQUIREMENT ? $this->receipts->brandsFor($lines) : collect(),
+            ];
+        }
+
+        $oldItems = old('items');
+
+        return $data + [
+            'units' => UnitMaster::query()->where('is_active', true)->orderBy('unit_name')->get(),
+            'formItems' => is_array($oldItems)
+                ? $this->describeItems(collect($oldItems)->filter(fn ($item): bool => is_array($item))
+                    ->map(fn (array $item) => (new MaterialReceivedItem)->forceFill(
+                        collect($item)->only([
+                            'id', 'material_type_id', 'material_variant_id', 'material_specification_id', 'material_grade_id',
+                            'brand_master_id', 'unit_master_id', 'quantity_received', 'short_quantity', 'damaged_quantity', 'rejected_quantity', 'remarks',
+                        ])->map(fn ($value) => $value === '' ? null : $value)->all()
+                    )))
+                : $this->describeItems($receipt?->items ?? collect()),
+            'recentItems' => $this->recentItems(),
+            'canAddProducts' => collect(['material_received.create', 'material_received.edit', 'materials.manage', 'material_types.approve'])
+                ->contains(fn (string $permission): bool => $user->hasPermission($permission)),
+        ];
+    }
+
+    /** Receipt items with the names that the entry form shows. */
+    private function describeItems(iterable $items): array
+    {
+        $items = EloquentCollection::make($items)
+            ->loadMissing(['materialType', 'materialVariant', 'specification', 'grade', 'brand', 'unit', 'pendingClassification']);
+
+        return $items->map(fn (MaterialReceivedItem $item): array => [
+            'id' => $item->id,
+            'material_type_id' => $item->material_type_id,
+            'product_name' => $item->materialType?->material_type_name ?? $item->pendingClassification?->raw_material_name ?? 'Material',
+            'material_variant_id' => $item->material_variant_id,
+            'variant_name' => $item->materialVariant?->variant_name,
+            'material_specification_id' => $item->material_specification_id,
+            'specification_name' => $item->specification?->specification_name,
+            'material_grade_id' => $item->material_grade_id,
+            'grade_name' => $item->grade?->grade_name,
+            'brand_master_id' => $item->brand_master_id,
+            'brand_name' => $item->brand?->brand_name,
+            'quantity_received' => $item->quantity_received,
+            'short_quantity' => (float) $item->short_quantity ?: null,
+            'damaged_quantity' => (float) $item->damaged_quantity ?: null,
+            'rejected_quantity' => (float) $item->rejected_quantity ?: null,
+            'unit_master_id' => $item->unit_master_id,
+            'unit_name' => $item->unit?->unit_code ?: ($item->unit?->symbol ?: $item->unit?->unit_name),
+            'remarks' => $item->remarks,
+            // Typed in by hand in the older form: what it is gets decided by classification.
+            'fixed' => ! $item->material_type_id,
+        ])->values()->all();
+    }
+
+    /** What this user received directly of late: one tap fills everything except the quantity. */
+    private function recentItems(): array
+    {
+        $items = MaterialReceivedItem::query()
+            ->whereHas('materialReceived', fn (Builder $query) => $query->where('user_id', auth()->id()))
+            ->whereHas('materialType', fn (Builder $query) => $query->usable())
+            ->latest('id')
+            ->limit(60)
+            ->get()
+            ->unique(fn (MaterialReceivedItem $item): string => implode('-', [
+                $item->material_type_id, $item->material_variant_id, $item->material_grade_id, $item->brand_master_id,
+            ]))
+            ->take(6);
+
+        return collect($this->describeItems($items))
+            ->map(fn (array $item): array => array_merge($item, array_fill_keys(
+                ['id', 'quantity_received', 'short_quantity', 'damaged_quantity', 'rejected_quantity', 'remarks'], null
+            )))
+            ->all();
     }
 
     /**
@@ -2081,6 +1208,9 @@ class MaterialReceivedController extends Controller
         return [
             'project',
             'purchaseOrder',
+            'materialDispatch.sourceProject',
+            'materialRequirement',
+            'returner',
             'engineer',
             'block',
             'floor',
@@ -2100,6 +1230,7 @@ class MaterialReceivedController extends Controller
             'items.purchaseOrderItem',
             'items.materialVariant',
             'items.purchaseOrderItemAllocation',
+            'items.materialRequirementItem',
             'items.photos.uploader',
 
             'photos.materialReceivedItem.materialType',
@@ -2368,6 +1499,12 @@ class MaterialReceivedController extends Controller
             'project_id' =>
                 $materialReceived->project_id,
 
+            'receipt_source' =>
+                $materialReceived->receipt_source,
+
+            'source_reference' =>
+                $materialReceived->source_reference,
+
             'user_id' =>
                 $materialReceived->user_id,
 
@@ -2505,6 +1642,18 @@ class MaterialReceivedController extends Controller
 
                         'quantity_received' =>
                             $item->quantity_received,
+
+                        'accepted_quantity' =>
+                            $item->accepted_quantity,
+
+                        'short_quantity' =>
+                            $item->short_quantity,
+
+                        'damaged_quantity' =>
+                            $item->damaged_quantity,
+
+                        'rejected_quantity' =>
+                            $item->rejected_quantity,
 
                         'unit_master_id' =>
                             $item->unit_master_id,

@@ -141,7 +141,7 @@
                                 </div>
                             </td>
                             <td class="whitespace-nowrap px-2 py-2 text-right font-medium">₹ {{ number_format((float) $po->grand_total, 2) }}</td>
-                            <td class="px-2 py-2"><span class="inline-block max-w-full truncate rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-700">{{ $po->status }}</span></td>
+                            <td class="px-2 py-2"><span class="inline-block max-w-full truncate rounded-full {{ $po->status === \App\Models\PurchaseOrder::STATUS_CANCELLED ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700' }} px-2 py-1 text-xs">{{ $po->status }}</span></td>
                             <td class="px-2 py-2 text-right"><a href="{{ route('purchase-orders.show', $po) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a></td>
                         </tr>
                     @empty

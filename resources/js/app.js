@@ -1,6 +1,8 @@
 import Alpine from 'alpinejs';
 import registerProductSelector from './product-selector';
 import setupMaterialRequirementForm from './material-requirement-form';
+import setupMaterialReceivedForm from './material-received-form';
+import setupMaterialDispatchForm from './material-dispatch-form';
 import setupProductPages from './product-options-panel';
 import './mobile';
 
@@ -17,4 +19,6 @@ registerProductSelector(Alpine);
 Alpine.start();
 
 setupMaterialRequirementForm();
+setupMaterialReceivedForm();
+setupMaterialDispatchForm();
 setupProductPages();

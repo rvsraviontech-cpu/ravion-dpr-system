@@ -6,9 +6,9 @@ use App\Models\BrandMaster;
 use App\Models\MaterialRequirementItem;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
-use App\Models\PurchaseOrderItemAllocation;
 use App\Models\Vendor;
 use App\Services\MaterialRequirementCancellation;
+use App\Services\RequirementSupplyService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PurchaseOrderController extends Controller
 {
+    public function __construct(private RequirementSupplyService $supply) {}
+
     public function index(Request $request): View
     {
         $query = PurchaseOrder::query()
@@ -62,22 +64,12 @@ class PurchaseOrderController extends Controller
                     $builder->where('project_id', $request->integer('project_id'));
                 }
             })
-            ->addSelect(['material_requirement_items.*'])
-            ->addSelect([
-                'already_ordered_quantity' => PurchaseOrderItemAllocation::query()
-                    ->selectRaw('COALESCE(SUM(purchase_order_item_allocations.allocated_quantity), 0)')
-                    ->join('purchase_order_items', 'purchase_order_items.id', '=', 'purchase_order_item_allocations.purchase_order_item_id')
-                    ->join('purchase_orders', 'purchase_orders.id', '=', 'purchase_order_items.purchase_order_id')
-                    ->whereColumn('purchase_order_item_allocations.material_requirement_item_id', 'material_requirement_items.id')
-                    ->whereNotIn('purchase_orders.status', [PurchaseOrder::STATUS_REJECTED, PurchaseOrder::STATUS_CANCELLED]),
-            ])
             ->orderBy('material_requirement_items.material_requirement_id')
             ->orderBy('material_requirement_items.sort_order')
-            ->get()
-            ->map(function (MaterialRequirementItem $item) {
-                $item->pending_to_order = max(0, round((float) $item->required_quantity - (float) $item->already_ordered_quantity, 3));
-                return $item;
-            })
+            ->get();
+        $supply = $this->supply->forItems($pendingRows);
+        $pendingRows = $pendingRows
+            ->each(fn (MaterialRequirementItem $item) => $item->pending_to_order = $supply[$item->id]['needed'])
             ->filter(fn (MaterialRequirementItem $item) => $item->pending_to_order > 0.0005);
 
         $pendingRequirements = $pendingRows->groupBy('material_requirement_id');
@@ -136,20 +128,6 @@ class PurchaseOrderController extends Controller
                     $builder->where('project_id', $validated['project_id']);
                 }
             })
-            ->addSelect([
-                'already_ordered_quantity' => PurchaseOrderItemAllocation::query()
-                    ->selectRaw('COALESCE(SUM(purchase_order_item_allocations.allocated_quantity), 0)')
-                    ->join('purchase_order_items', 'purchase_order_items.id', '=', 'purchase_order_item_allocations.purchase_order_item_id')
-                    ->join('purchase_orders', 'purchase_orders.id', '=', 'purchase_order_items.purchase_order_id')
-                    ->whereColumn(
-                        'purchase_order_item_allocations.material_requirement_item_id',
-                        'material_requirement_items.id'
-                    )
-                    ->whereNotIn('purchase_orders.status', [
-                        PurchaseOrder::STATUS_REJECTED,
-                        PurchaseOrder::STATUS_CANCELLED,
-                    ]),
-            ])
             ->orderByDesc('material_requirement_items.material_requirement_id')
             ->orderBy('material_requirement_items.sort_order')
             ->orderBy('material_requirement_items.id');
@@ -172,13 +150,15 @@ class PurchaseOrderController extends Controller
             });
         }
 
-        $rows = $query
-            ->limit($limit)
-            ->get()
-            ->map(function (MaterialRequirementItem $item) {
+        $rows = $query->limit($limit)->get();
+        $supply = $this->supply->forItems($rows);
+
+        $rows = $rows
+            ->map(function (MaterialRequirementItem $item) use ($supply) {
                 $required = (float) $item->required_quantity;
-                $ordered = (float) ($item->already_ordered_quantity ?? 0);
-                $pending = max(0, $required - $ordered);
+                $pending = $supply[$item->id]['needed'];
+                // Ordered, on its way from a store or site, or already supplied.
+                $ordered = max(0, $required - $pending);
 
                 $requiredDate = $item->materialRequirement?->required_date;
                 $requiredDateFormatted = null;
@@ -321,8 +301,7 @@ class PurchaseOrderController extends Controller
             foreach (array_values($validated['items']) as $index => $payload) {
                 $requirementItem = $requirementItems->get((int) $payload['material_requirement_item_id']);
 
-                $alreadyOrdered = $this->alreadyOrderedQuantity($requirementItem->id);
-                $pending = max(0, (float) $requirementItem->required_quantity - $alreadyOrdered);
+                $pending = $this->supply->forItems([$requirementItem])[$requirementItem->id]['needed'];
                 $orderedQty = round((float) $payload['ordered_quantity'], 3);
 
                 if ($orderedQty > $pending + 0.0005) {
@@ -590,19 +569,6 @@ class PurchaseOrderController extends Controller
             ])
             ->values()
             ->all();
-    }
-
-    private function alreadyOrderedQuantity(int $requirementItemId): float
-    {
-        return (float) PurchaseOrderItemAllocation::query()
-            ->join('purchase_order_items', 'purchase_order_items.id', '=', 'purchase_order_item_allocations.purchase_order_item_id')
-            ->join('purchase_orders', 'purchase_orders.id', '=', 'purchase_order_items.purchase_order_id')
-            ->where('purchase_order_item_allocations.material_requirement_item_id', $requirementItemId)
-            ->whereNotIn('purchase_orders.status', [
-                PurchaseOrder::STATUS_REJECTED,
-                PurchaseOrder::STATUS_CANCELLED,
-            ])
-            ->sum('purchase_order_item_allocations.allocated_quantity');
     }
 
     private function nextPoNumber(): string

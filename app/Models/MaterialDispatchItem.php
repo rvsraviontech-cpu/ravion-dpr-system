@@ -12,6 +12,7 @@ class MaterialDispatchItem extends Model
         'material_dispatch_id',
 
         'material_type_id',
+        'material_variant_id',
         'material_specification_id',
         'material_grade_id',
         'brand_master_id',
@@ -52,6 +53,11 @@ class MaterialDispatchItem extends Model
     public function materialType(): BelongsTo
     {
         return $this->belongsTo(MaterialType::class);
+    }
+
+    public function materialVariant(): BelongsTo
+    {
+        return $this->belongsTo(MaterialVariant::class, 'material_variant_id');
     }
 
     public function specification(): BelongsTo

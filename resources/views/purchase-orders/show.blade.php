@@ -17,6 +17,8 @@
                         \App\Models\PurchaseOrder::STATUS_CLOSED,
                     ], true))
                         bg-green-100 text-green-700
+                    @elseif($purchaseOrder->status === \App\Models\PurchaseOrder::STATUS_CANCELLED)
+                        bg-red-100 text-red-700
                     @else
                         bg-gray-100 text-gray-700
                     @endif
@@ -45,6 +47,10 @@
                 </form>
             @endif
 
+            @if (in_array($purchaseOrder->status, [\App\Models\PurchaseOrder::STATUS_ISSUED, \App\Models\PurchaseOrder::STATUS_PARTIALLY_RECEIVED], true) && auth()->user()->hasPermission('material_received.create'))
+                <a href="{{ route('material-received.create', ['purchase_order_id' => $purchaseOrder->id]) }}" class="btn btn-primary">Receive Material</a>
+            @endif
+
             @if (in_array($purchaseOrder->status, [
                 \App\Models\PurchaseOrder::STATUS_ISSUED,
                 \App\Models\PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
@@ -70,7 +76,7 @@
     @endif
 
     @if ($purchaseOrder->status === \App\Models\PurchaseOrder::STATUS_CANCELLED)
-        <div class="mb-4 rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm text-gray-800">
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             Cancelled by {{ $purchaseOrder->canceller?->name ?? '-' }} on {{ $purchaseOrder->cancelled_at?->format('d M Y, h:i A') ?? '-' }}.
             {{ $purchaseOrder->cancellation_reason }}
         </div>

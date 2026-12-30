@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MaterialConsumed;
+use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
 use App\Models\MaterialType;
 use App\Models\Project;
@@ -198,8 +199,41 @@ class StockRegisterController extends Controller
             );
         }
 
+        // A dispatch to another site leaves from the site as a whole, not from one block.
+        $sentOut = $request->filled('project_block_id')
+            ? collect()
+            : MaterialDispatch::sentFromSites($request->integer('project_id') ?: null)
+                ->with([
+                    'sourceProject', 'items.materialType', 'items.materialVariant', 'items.brand',
+                    'items.specification', 'items.grade', 'items.unit',
+                ])->get();
+
+        foreach ($sentOut as $dispatch) {
+            $header = (object) [
+                'project_id' => $dispatch->source_project_id,
+                'project' => $dispatch->sourceProject,
+                'project_block_id' => null,
+                'block' => null,
+            ];
+
+            foreach ($dispatch->items as $item) {
+                $key = $this->variantKey(
+                    $dispatch->source_project_id,
+                    $item->material_type_id,
+                    $item->brand_master_id,
+                    $item->material_specification_id,
+                    $item->material_grade_id,
+                    $item->unit_master_id,
+                    $item->material_variant_id ? (int) $item->material_variant_id : null
+                );
+                $this->initializeVariant($stock, $key, $header, $item);
+                $stock[$key]['sent_out_qty'] += (float) $item->dispatched_quantity;
+                $this->updateLatestMovement($stock[$key], $dispatch->dispatch_date, $dispatch->dispatched_at, $dispatch->updated_at);
+            }
+        }
+
         $allRows = collect($stock)->map(function (array $row): array {
-            $row['issued_qty'] = $row['consumed_qty'] + $row['wastage_qty'];
+            $row['issued_qty'] = $row['consumed_qty'] + $row['wastage_qty'] + $row['sent_out_qty'];
             $row['balance_qty'] = $row['received_qty'] - $row['issued_qty'];
             $row['material_label'] = $row['material_type_name'];
             $row['specification_display'] = $row['specification_name'];
@@ -298,34 +332,34 @@ class StockRegisterController extends Controller
         $workbook = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $workbook->getActiveSheet();
         $sheet->setTitle('Stock Register');
-        $sheet->mergeCells('A1:J1');
+        $sheet->mergeCells('A1:K1');
         $sheet->setCellValue('A1', 'RAVION | STOCK REGISTER');
-        $sheet->mergeCells('A2:J2');
+        $sheet->mergeCells('A2:K2');
         $sheet->setCellValue('A2', 'Generated '.now()->format('d M Y h:i A').' | Latest approved movement; current balances');
-        $headers = ['#','Date','Project','Material','Specification','Unit','Received','Consumed','Wastage','Available'];
+        $headers = ['#','Date','Project','Material','Specification','Unit','Received','Consumed','Wastage','Sent to Sites','Available'];
         $sheet->fromArray($headers, null, 'A4');
-        $sheet->getStyle('A1:J1')->getFont()->setBold(true)->setSize(17);
-        $sheet->getStyle('A4:J4')->getFont()->setBold(true);
-        $sheet->getStyle('A4:J4')->getFill()->setFillType('solid')->getStartColor()->setRGB('DCEAF6');
+        $sheet->getStyle('A1:K1')->getFont()->setBold(true)->setSize(17);
+        $sheet->getStyle('A4:K4')->getFont()->setBold(true);
+        $sheet->getStyle('A4:K4')->getFill()->setFillType('solid')->getStartColor()->setRGB('DCEAF6');
         $line = 5;
         foreach ($rows->groupBy('project_name') as $project => $projectRows) {
-            $sheet->mergeCells("A{$line}:J{$line}");
+            $sheet->mergeCells("A{$line}:K{$line}");
             $sheet->setCellValue("A{$line}", 'PROJECT: '.$project);
-            $sheet->getStyle("A{$line}:J{$line}")->getFont()->setBold(true);
-            $sheet->getStyle("A{$line}:J{$line}")->getFill()->setFillType('solid')->getStartColor()->setRGB('EAF1F7');
+            $sheet->getStyle("A{$line}:K{$line}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$line}:K{$line}")->getFill()->setFillType('solid')->getStartColor()->setRGB('EAF1F7');
             $line++;
             foreach ($projectRows as $row) {
                 $sheet->fromArray([
                     $line - 4, $row['latest_movement_at'] ? date('d M Y', $row['latest_movement_at']) : '-',
                     $row['project_name'], $row['material_label'], $row['specification_display'], $row['unit'],
-                    (float)$row['received_qty'],(float)$row['consumed_qty'],(float)$row['wastage_qty'],(float)$row['balance_qty'],
+                    (float)$row['received_qty'],(float)$row['consumed_qty'],(float)$row['wastage_qty'],(float)$row['sent_out_qty'],(float)$row['balance_qty'],
                 ], null, 'A'.$line);
                 $line++;
             }
         }
-        foreach (range('A','J') as $column) $sheet->getColumnDimension($column)->setAutoSize(true);
+        foreach (range('A','K') as $column) $sheet->getColumnDimension($column)->setAutoSize(true);
         $sheet->freezePane('A5');
-        $sheet->getStyle('G5:J'.$line)->getNumberFormat()->setFormatCode('#,##0.###;[Red](#,##0.###)');
+        $sheet->getStyle('G5:K'.$line)->getNumberFormat()->setFormatCode('#,##0.###;[Red](#,##0.###)');
         $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($workbook);
         $temporary = tempnam(sys_get_temp_dir(), 'ravion_stock_');
         $writer->save($temporary);
@@ -460,6 +494,7 @@ class StockRegisterController extends Controller
             'received_qty' => 0.0,
             'consumed_qty' => 0.0,
             'wastage_qty' => 0.0,
+            'sent_out_qty' => 0.0,
             'issued_qty' => 0.0,
             'balance_qty' => 0.0,
             'latest_movement_at' => 0,
@@ -504,6 +539,7 @@ class StockRegisterController extends Controller
             'received_qty' => 0.0,
             'consumed_qty' => 0.0,
             'wastage_qty' => 0.0,
+            'sent_out_qty' => 0.0,
             'issued_qty' => 0.0,
             'balance_qty' => 0.0,
             'latest_movement_at' => 0,

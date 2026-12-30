@@ -27,7 +27,7 @@
         'Approved' => 'bg-green-100 text-green-800',
         'Submitted' => 'bg-blue-100 text-blue-800',
         'Rejected' => 'bg-red-100 text-red-800',
-        'Cancelled' => 'bg-gray-200 text-gray-700',
+        'Cancelled' => 'bg-red-100 text-red-700',
         default => 'bg-yellow-100 text-yellow-800',
     };
 
@@ -95,6 +95,10 @@
                 </form>
             @endif
 
+            @if($materialRequirement->status === 'Approved' && $hasPermission('material_received.create'))
+                <a href="{{ route('material-received.create', ['project_id' => $materialRequirement->project_id]) }}" class="btn btn-primary">Receive Material</a>
+            @endif
+
             @if($canCancel)
                 <button type="button" class="btn btn-danger" onclick="document.getElementById('cancel-requirement').showModal()">
                     Cancel MR
@@ -126,7 +130,7 @@
     @endif
 
     @if($materialRequirement->is_cancelled)
-        <div class="mb-4 rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-800">
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <span class="font-semibold">Cancelled</span> by {{ $materialRequirement->canceller?->name ?? '-' }} on {{ $materialRequirement->cancelled_at?->format('d M Y, h:i A') ?? '-' }}.
             Reason: {{ $materialRequirement->cancellation_reason }}
         </div>

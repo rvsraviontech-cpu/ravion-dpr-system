@@ -476,11 +476,11 @@
                     >
                         <div>
                             <div class="font-semibold text-gray-900">
-                                Incoming Materials from HO
+                                Incoming Materials
                             </div>
 
                             <div class="text-xs text-gray-500 mt-1">
-                                Receive materials dispatched from Head Office
+                                On the way from Head Office, a warehouse or another site
                             </div>
                         </div>
 

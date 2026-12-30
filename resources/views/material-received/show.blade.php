@@ -20,6 +20,24 @@
     };
 
     $hasNewItems = $materialReceived->items->isNotEmpty();
+    $user = auth()->user();
+    $canSubmit = $user->hasPermission('material_received.create');
+    $canEdit = $canSubmit || $user->hasPermission('material_received.edit');
+    // Everything that tells an item apart from others of the same product.
+    $itemDetails = fn ($item) => collect([
+        $item->materialVariant?->variant_name,
+        $item->specification?->specification_name ?? $item->pendingClassification?->raw_specification,
+        $item->grade?->grade_name ?? $item->pendingClassification?->raw_grade,
+    ])->filter()->unique()->implode(' · ') ?: '-';
+    $requirementNumber = fn ($item) => $item->materialRequirementItem
+        ? 'MR-'.str_pad((string) $item->materialRequirementItem->material_requirement_id, 4, '0', STR_PAD_LEFT)
+        : null;
+    $sourceUrl = match (true) {
+        $materialReceived->purchaseOrder && $user->hasPermission('purchase_orders.view') => route('purchase-orders.show', $materialReceived->purchaseOrder),
+        $materialReceived->materialDispatch && $user->hasPermission('material_dispatches.view') => route('material-dispatches.show', $materialReceived->materialDispatch),
+        $materialReceived->materialRequirement && $user->hasPermission('material_required.view') => route('material-requirements.show', $materialReceived->materialRequirement),
+        default => null,
+    };
 
     $canVerifyAccounts = auth()->check()
         && (
@@ -51,56 +69,26 @@
 
         <div class="grid grid-cols-2 gap-2 print:hidden sm:flex sm:flex-wrap">
 
-            @if($materialReceived->status === 'Draft')
-                <a href="{{ route('material-received.edit', $materialReceived) }}"
-                   class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                    Edit
-                </a>
+            @if($materialReceived->status === 'Draft' && $canEdit)
+                <a href="{{ route('material-received.edit', $materialReceived) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>
+            @endif
 
-                <form method="POST"
-                      action="{{ route('material-received.submit', $materialReceived) }}">
+            @if($materialReceived->status === 'Draft' && $canSubmit)
+                <form method="POST" action="{{ route('material-received.submit', $materialReceived) }}">
                     @csrf
                     @method('PATCH')
-
-                    <button type="submit"
-                            onclick="return confirm('Submit this material receipt for approval?')"
-                            class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
-                        Submit
-                    </button>
+                    <button type="submit" onclick="return confirm('Submit this material receipt for approval?')" class="btn btn-primary w-full max-sm:min-h-11">Submit</button>
                 </form>
             @endif
 
-            @if(
-    $materialReceived->status === 'Submitted'
-    && auth()->check()
-    && (
-        in_array(
-            auth()->user()->role?->name,
-            ['Admin', 'PMO', 'DGM'],
-            true
-        )
-        || auth()->user()
-            ->role
-            ?->permissions()
-            ->where('name', 'material_received.approve')
-            ->where('is_active', true)
-            ->exists()
-    )
-)
-    <form method="POST"
-          action="{{ route('material-received.approve', $materialReceived) }}">
-
-        @csrf
-        @method('PATCH')
-
-        <button type="submit"
-                onclick="return confirm('Approve this material receipt?')"
-                class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 bg-green-700 text-white hover:bg-green-800">
-            Approve
-        </button>
-
-    </form>
-@endif
+            @if($materialReceived->status === 'Submitted' && $user->hasPermission('material_received.approve'))
+                <form method="POST" action="{{ route('material-received.approve', $materialReceived) }}">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" onclick="return confirm('Approve this material receipt? The accepted quantities go into stock.')" class="btn btn-success w-full max-sm:min-h-11">Approve</button>
+                </form>
+                <button type="button" class="btn btn-secondary max-sm:min-h-11" onclick="document.getElementById('send-back').showModal()">Send back</button>
+            @endif
 
             @if(
                 $materialReceived->status === 'Approved'
@@ -114,7 +102,7 @@
 
                     <button type="submit"
                             onclick="return confirm('Confirm that Accounts has verified this supplier bill?')"
-                            class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
+                            class="btn btn-primary w-full max-sm:min-h-11">
                         Verify Bill
                     </button>
                 </form>
@@ -122,12 +110,12 @@
 
             <button type="button"
                     onclick="window.print()"
-                    class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
+                    class="btn btn-secondary max-sm:min-h-11">
                 Print
             </button>
 
             <a href="{{ route('material-received.index') }}"
-               class="inline-flex items-center justify-center rounded-lg px-4 py-3 text-center text-sm font-semibold sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
+               class="btn btn-secondary max-sm:min-h-11">
                 Back
             </a>
         </div>
@@ -146,6 +134,25 @@
         </div>
     @endif
 
+    @if($errors->has('return_reason'))
+        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">{{ $errors->first('return_reason') }}</div>
+    @endif
+
+    @if($materialReceived->status === 'Draft' && $materialReceived->return_reason)
+        <div class="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+            <span class="font-semibold">Sent back by {{ $materialReceived->returner?->name ?? 'PMO' }}{{ $materialReceived->returned_at ? ' on '.$materialReceived->returned_at->format('d M Y, h:i A') : '' }}:</span>
+            {{ $materialReceived->return_reason }}
+        </div>
+    @endif
+
+    @if($sameChallan)
+        <div class="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span class="font-semibold">Possible double entry:</span> challan {{ $materialReceived->challan_number }} is also on
+            <a href="{{ route('material-received.show', $sameChallan) }}" class="font-semibold underline">{{ $sameChallan->receipt_number ?: '#'.$sameChallan->id }}</a>
+            ({{ $sameChallan->status }}, {{ $sameChallan->received_date?->format('d M Y') }}).
+        </div>
+    @endif
+
     {{-- Receipt Information --}}
     <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
 
@@ -157,11 +164,19 @@
 
             <dl class="sheet-details">
 
-                <dt>Receipt Source</dt>
-                <dd>{{ $materialReceived->receipt_source === 'PO' ? 'Against Purchase Order' : ($materialReceived->receipt_source === 'HO_DISPATCH' ? 'Head Office Dispatch' : ($materialReceived->receipt_source === 'DIRECT' ? 'Direct / Unplanned' : 'Legacy Receipt')) }}</dd>
-                @if($materialReceived->purchaseOrder)
-                    <dt>Purchase Order</dt>
-                    <dd class="text-blue-700">{{ $materialReceived->purchaseOrder->po_number }}</dd>
+                <dt>Received Through</dt>
+                <dd>{{ $materialReceived->source_label }}</dd>
+
+                @if($materialReceived->source_number)
+                    <dt>Against</dt>
+                    <dd>
+                        @if($sourceUrl)<a href="{{ $sourceUrl }}" class="font-semibold text-accent hover:underline">{{ $materialReceived->source_number }}</a>@else{{ $materialReceived->source_number }}@endif
+                    </dd>
+                @endif
+
+                @if($materialReceived->materialDispatch)
+                    <dt>Sent From</dt>
+                    <dd>{{ $materialReceived->materialDispatch->dispatch_from }}</dd>
                 @endif
 
                 <dt>Project</dt>
@@ -385,12 +400,12 @@
                         <dl class="sheet-details mt-3">
                             <dt>Brand</dt>
                             <dd>{{ $item->brand?->brand_name ?? $item->pendingClassification?->raw_brand ?? '-' }}</dd>
-                            <dt>Specification</dt>
-                            <dd>{{ $item->specification?->specification_name ?? $item->pendingClassification?->raw_specification ?? '-' }}</dd>
-                            <dt>Grade</dt>
-                            <dd>{{ $item->grade?->grade_name ?? $item->pendingClassification?->raw_grade ?? '-' }}</dd>
-                            <dt>Condition</dt>
-                            <dd>{{ $item->material_condition ?? 'Pending Verification' }}</dd>
+                            <dt>Size / Specification</dt>
+                            <dd>{{ $itemDetails($item) }}</dd>
+                            @if($requirementNumber($item))
+                                <dt>For</dt>
+                                <dd>{{ $requirementNumber($item) }}</dd>
+                            @endif
                         </dl>
 
                         <dl class="sheet-details mt-3">
@@ -439,14 +454,12 @@
                 <thead>
                     <tr>
                         <th class="sheet-mid">#</th>
-                        <th>Classification</th>
                         <th>Material Type</th>
                         <th>Brand</th>
-                        <th>Specification</th>
-                        <th>Grade / Rating</th>
-                        <th class="sheet-num">Quantity</th>
+                        <th>Size / Specification / Grade</th>
+                        <th>For</th>
+                        <th class="sheet-num">Received</th>
                         <th>Unit</th>
-                        <th>Condition</th>
                         <th class="sheet-num">Accepted</th>
                         <th class="sheet-num">Short</th>
                         <th class="sheet-num">Damaged</th>
@@ -468,21 +481,12 @@
                                 </td>
 
                                 <td>
-                                    @if($item->is_pending_classification)
-                                        <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                                            Pending Classification
-                                        </span>
-                                    @else
-                                        <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
-                                            Mastered
-                                        </span>
-                                    @endif
-                                </td>
-
-                                <td>
                                     {{ $item->materialType?->material_type_name
                                         ?? $item->pendingClassification?->raw_material_name
                                         ?? '-' }}
+                                    @if($item->is_pending_classification)
+                                        <div class="text-xs font-semibold text-amber-800">Waiting for classification</div>
+                                    @endif
                                 </td>
 
                                 <td>
@@ -490,11 +494,11 @@
                                 </td>
 
                                 <td>
-                                    {{ $item->specification?->specification_name ?? $item->pendingClassification?->raw_specification ?? '-' }}
+                                    {{ $itemDetails($item) }}
                                 </td>
 
                                 <td>
-                                    {{ $item->grade?->grade_name ?? $item->pendingClassification?->raw_grade ?? '-' }}
+                                    {{ $requirementNumber($item) ?? '-' }}
                                 </td>
 
                                 <td class="sheet-num">
@@ -503,10 +507,6 @@
 
                                 <td>
                                     {{ $item->unit?->unit_name ?? '-' }}
-                                </td>
-
-                                <td>
-                                    {{ $item->material_condition ?? 'Pending Verification' }}
                                 </td>
 
                                 <td class="sheet-num">
@@ -538,7 +538,6 @@
                         <tr class="align-top">
 
                             <td class="sheet-mid">1</td>
-                            <td>-</td>
 
                             <td>
                                 {{ $materialReceived->material_name
@@ -562,10 +561,6 @@
 
                             <td>
                                 {{ $materialReceived->unit ?? '-' }}
-                            </td>
-
-                            <td>
-                                {{ $materialReceived->material_condition ?? '-' }}
                             </td>
 
                             <td class="sheet-num">
@@ -764,6 +759,27 @@
 </div>
 
 
+
+@if($materialReceived->status === 'Submitted' && $user->hasPermission('material_received.approve'))
+    <dialog id="send-back" aria-labelledby="send-back-title"
+            class="w-[min(32rem,calc(100vw-1.5rem))] rounded-xl border border-gray-200 p-0 text-gray-800 shadow-2xl backdrop:bg-gray-900/50">
+        <form method="POST" action="{{ route('material-received.send-back', $materialReceived) }}" class="space-y-4 p-5">
+            @csrf
+            @method('PATCH')
+            <div>
+                <h2 id="send-back-title" class="text-lg font-bold text-gray-900">Send back for correction?</h2>
+                <p class="mt-1 text-sm text-gray-600">It becomes a Draft again, so the site can correct and submit it.</p>
+            </div>
+            <label class="block"><span class="mb-1 block text-sm font-semibold text-gray-700">What needs to be corrected? <span class="text-red-600">*</span></span>
+                <textarea name="return_reason" rows="3" maxlength="1000" required class="w-full rounded-lg border-gray-300 text-sm" placeholder="e.g. Challan says 45 bags, not 50"></textarea>
+            </label>
+            <div class="flex justify-end gap-2">
+                <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Send back</button>
+            </div>
+        </form>
+    </dialog>
+@endif
 
 {{-- Full-size photo modal --}}
 <div id="material-photo-modal"

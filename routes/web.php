@@ -92,7 +92,6 @@ use App\Http\Controllers\Materials\MaterialBibleCatalogueController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\MaterialDispatchController;
 use App\Http\Controllers\MaterialDispatchReceiptController;
-use App\Http\Controllers\MaterialReceivedPurchaseOrderController;
 use App\Http\Controllers\ProjectRoomDesignerController;
 use App\Http\Controllers\IntelligentRoomSetupController;
 use App\Http\Controllers\MachineryEquipmentController;
@@ -204,8 +203,16 @@ Route::middleware('auth')->group(function () {
         ->name('material-dispatches.approved-requirement-items')
         ->middleware('permission:material_dispatches.create|material_dispatches.edit');
 
+    Route::get('/material-dispatches/site-stock/{project}', [MaterialDispatchController::class, 'siteStock'])
+        ->name('material-dispatches.site-stock')
+        ->middleware('permission:material_dispatches.create|material_dispatches.edit');
+
     Route::patch('/material-dispatches/{materialDispatch}/dispatch', [MaterialDispatchController::class, 'dispatch'])
         ->name('material-dispatches.dispatch')
+        ->middleware('permission:material_dispatches.dispatch');
+
+    Route::patch('/material-dispatches/{materialDispatch}/recall', [MaterialDispatchController::class, 'recall'])
+        ->name('material-dispatches.recall')
         ->middleware('permission:material_dispatches.dispatch');
 
     Route::resource('material-dispatches', MaterialDispatchController::class)
@@ -218,29 +225,14 @@ Route::middleware('auth')->group(function () {
         ->name('incoming-materials.index')
         ->middleware('permission:incoming_materials.view');
 
-    Route::get('/incoming-materials/{materialDispatch}/receive', [MaterialDispatchReceiptController::class, 'create'])
+    // Dispatches are received on the Material Received form now; old links still work.
+    Route::get('/incoming-materials/{materialDispatch}/receive', [MaterialDispatchReceiptController::class, 'receive'])
         ->name('incoming-materials.receive')
-        ->middleware('permission:incoming_materials.receive');
-
-    Route::post('/incoming-materials/{materialDispatch}/receive', [MaterialDispatchReceiptController::class, 'store'])
-        ->name('incoming-materials.store')
-        ->middleware('permission:incoming_materials.receive');
+        ->middleware('permission:incoming_materials.receive|material_received.create');
 
     Route::get('/dispatch-receipts/{materialDispatchReceipt}', [MaterialDispatchReceiptController::class, 'show'])
         ->name('dispatch-receipts.show')
         ->middleware('permission:incoming_materials.view');
-
-    Route::patch('/dispatch-receipts/{materialDispatchReceipt}/confirm', [MaterialDispatchReceiptController::class, 'confirm'])
-        ->name('dispatch-receipts.confirm')
-        ->middleware('permission:incoming_materials.confirm');
-
-    Route::get('/material-received/purchase-orders', [MaterialReceivedPurchaseOrderController::class, 'index'])
-        ->name('material-received.purchase-orders')
-        ->middleware('permission:material_received.create|material_received.edit');
-
-    Route::get('/material-received/purchase-orders/{purchaseOrder}', [MaterialReceivedPurchaseOrderController::class, 'show'])
-        ->name('material-received.purchase-orders.show')
-        ->middleware('permission:material_received.create|material_received.edit');
 
 
         Route::get('/ajax/projects/{project}/blocks', [ProjectLocationController::class, 'ajaxBlocks'])->name('ajax.project.blocks');
@@ -578,7 +570,7 @@ Route::patch(
     | Adding products, sizes, grades, brands and specifications from entry forms.
     | What engineers add works at once and waits for Admin / PMO under product-reviews.
     */
-    Route::middleware('permission:material_required.create|material_required.edit|materials.manage|material_types.approve')
+    Route::middleware('permission:material_required.create|material_required.edit|material_received.create|material_received.edit|material_dispatches.create|material_dispatches.edit|materials.manage|material_types.approve')
         ->controller(ProductQuickAddController::class)
         ->group(function () {
             Route::post('/materials/quick-products', 'storeProduct')->name('materials.quick-products.store');
@@ -2348,11 +2340,18 @@ Route::post('/project-locations/{project}/wizard/generate', [ProjectLocationCont
 
     /* ROUTE SECTION: MATERIALS — RECEIPTS AND INVENTORY */
 Route::resource('material-received', MaterialReceivedController::class)
-        ->middleware('permission:material_received.view');
+        ->parameters(['material-received' => 'materialReceived'])
+        ->middlewareFor(['index', 'show'], 'permission:material_received.view')
+        ->middlewareFor(['create', 'store'], 'permission:material_received.create')
+        ->middlewareFor(['edit', 'update', 'destroy'], 'permission:material_received.create|material_received.edit');
 
     Route::patch('/material-received/{materialReceived}/submit', [MaterialReceivedController::class, 'submit'])
         ->name('material-received.submit')
         ->middleware('permission:material_received.create');
+
+    Route::patch('/material-received/{materialReceived}/send-back', [MaterialReceivedController::class, 'sendBack'])
+        ->name('material-received.send-back')
+        ->middleware('permission:material_received.approve');
 
     Route::patch('/material-received/{materialReceived}/approve', [MaterialReceivedController::class, 'approve'])
         ->name('material-received.approve')

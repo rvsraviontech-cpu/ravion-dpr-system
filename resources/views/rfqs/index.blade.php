@@ -39,7 +39,7 @@
                             <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ $rfq->submission_deadline ? \Illuminate\Support\Carbon::parse($rfq->submission_deadline)->format('d M Y') : '—' }}</td>
                             <td class="px-4 py-3 text-center tabular-nums">{{ $rfq->items_count }}</td>
                             <td class="px-4 py-3 text-center tabular-nums">{{ $rfq->invitations_count }}</td>
-                            <td class="px-4 py-3"><span class="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-700">{{ $rfq->status }}</span></td>
+                            <td class="px-4 py-3"><span class="rounded-full {{ $rfq->status === 'Cancelled' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700' }} px-2 py-1 text-xs">{{ $rfq->status }}</span></td>
                             <td class="px-4 py-3 text-right"><a href="{{ route('rfqs.show', $rfq) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a></td>
                         </tr>
                     @empty

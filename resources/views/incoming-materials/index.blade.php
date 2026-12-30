@@ -6,7 +6,7 @@
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Incoming Materials</h1>
             <p class="mt-1 text-sm text-slate-500">
-                Head Office dispatches awaiting site receipt confirmation.
+                Material on the way to the sites from Head Office, a warehouse or another site.
             </p>
         </div>
 
@@ -80,7 +80,8 @@
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <th class="px-4 py-3">#</th>
                         <th class="px-4 py-3">Dispatch</th>
-                        <th class="px-4 py-3">Project</th>
+                        <th class="px-4 py-3">Sent from</th>
+                        <th class="px-4 py-3">To site</th>
                         <th class="px-4 py-3">Dispatch Date</th>
                         <th class="px-4 py-3">Expected</th>
                         <th class="px-4 py-3 text-right">Items</th>
@@ -108,6 +109,10 @@
                                 @endif
                             </td>
                             <td class="px-4 py-3">
+                                <div class="text-slate-800">{{ $dispatch->dispatch_from }}</div>
+                                <div class="mt-0.5 text-xs text-slate-500">{{ $dispatch->source_label }}</div>
+                            </td>
+                            <td class="px-4 py-3">
                                 <div class="font-medium text-slate-800">{{ $dispatch->project_name }}</div>
                                 @if ($dispatch->project?->project_code)
                                     <div class="mt-0.5 text-xs text-slate-500">{{ $dispatch->project->project_code }}</div>
@@ -128,8 +133,8 @@
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                @if(auth()->user()->hasPermission('incoming_materials.receive'))
-                                <a href="{{ route('incoming-materials.receive', $dispatch) }}"
+                                @if(auth()->user()->hasPermission('material_received.create'))
+                                <a href="{{ route('material-received.create', ['material_dispatch_id' => $dispatch->id]) }}"
                                    class="inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
                                     Receive Materials
                                 </a>
@@ -138,7 +143,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-14 text-center">
+                            <td colspan="9" class="px-6 py-14 text-center">
                                 <div class="text-sm font-medium text-slate-700">No incoming materials pending.</div>
                                 <div class="mt-1 text-xs text-slate-500">Dispatched material notes will appear here until fully accounted for.</div>
                             </td>

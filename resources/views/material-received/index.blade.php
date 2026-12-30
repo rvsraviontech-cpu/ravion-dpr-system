@@ -21,9 +21,8 @@
     };
 
     $canCreate = $hasPermission('material_received.create');
-    $canEdit = $hasPermission('material_received.edit');
-    $canApprove = $hasPermission('material_received.approve')
-        || in_array($roleName, ['PMO', 'DGM'], true);
+    $canEdit = $canCreate || $hasPermission('material_received.edit');
+    $canApprove = $hasPermission('material_received.approve');
     $canVerifyBill = $hasPermission('material_received.accountant_verify')
         || $roleName === 'Accountant';
 @endphp
@@ -46,7 +45,7 @@
         @if($canCreate)
             <a href="{{ route('material-received.create') }}"
                class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
-                + Add Material Received
+                + Receive Material
             </a>
         @endif
 
@@ -559,12 +558,14 @@
                     <div class="mt-3 grid grid-cols-2 gap-3">
                         <div class="rounded-xl border border-gray-200 px-3 py-3">
                             <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">
-                                Vendor
+                                Received from
                             </div>
-
                             <div class="mt-1 text-sm font-semibold text-gray-800">
-                                {{ $vendorName }}
+                                {{ $materialReceived->materialDispatch?->dispatch_from ?? ($vendorName !== '-' ? $vendorName : $materialReceived->source_label) }}
                             </div>
+                            @if($materialReceived->source_number)
+                                <div class="mt-0.5 text-xs font-semibold text-accent">{{ $materialReceived->source_number }}</div>
+                            @endif
                         </div>
 
                         <div class="rounded-xl border border-gray-200 px-3 py-3">
@@ -584,6 +585,9 @@
                         </div>
                     </div>
 
+                    @if($materialReceived->status === 'Draft' && $materialReceived->return_reason)
+                        <p class="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"><span class="font-semibold">Sent back:</span> {{ $materialReceived->return_reason }}</p>
+                    @endif
                     <div class="mt-3 flex flex-wrap gap-2">
                         <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $receiptStatusClasses }}">
                             Receipt: {{ $materialReceived->status }}
@@ -682,7 +686,7 @@
                 @if($canCreate)
                     <a href="{{ route('material-received.create') }}"
                        class="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
-                        + Add Material Received
+                        + Receive Material
                     </a>
                 @endif
             </div>
@@ -712,7 +716,7 @@
                         <th class="px-2 py-3 text-left">Brand</th>
                         <th class="px-2 py-3 text-right">Qty</th>
                         <th class="px-2 py-3 text-left">Unit</th>
-                        <th class="px-2 py-3 text-left">Vendor</th>
+                        <th class="px-2 py-3 text-left">Received from</th>
                         <th class="px-2 py-3 text-left">Receipt Status</th>
                         <th class="px-2 py-3 text-left">Accounts Status</th>
                         <th class="px-2 py-3 text-center">Actions</th>
@@ -750,6 +754,7 @@
 
                             <td class="whitespace-nowrap px-2 py-3">
                                 {{ $materialReceived->received_date?->format('d M Y') ?? '-' }}
+                                <div class="text-xs text-gray-500">{{ $materialReceived->receipt_number }}</div>
                             </td>
 
                             <td class="px-2 py-3">
@@ -768,7 +773,7 @@
                             <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
-                                        @foreach($materialReceived->items as $item)
+                                        @foreach($materialReceived->items->take(2) as $item)
                                             <div class="min-h-[42px] py-1">
                                                 <div class="font-semibold text-gray-800">
                                                     {{ $item->materialType?->material_type_name
@@ -789,6 +794,9 @@
                                                 @endif
                                             </div>
                                         @endforeach
+                                        @if($materialReceived->items->count() > 2)
+                                            <a href="{{ route('material-received.show', $materialReceived) }}" class="text-xs font-semibold text-accent">+ {{ $materialReceived->items->count() - 2 }} more</a>
+                                        @endif
                                     </div>
                                 @else
                                     {{ $materialReceived->material_name
@@ -801,9 +809,9 @@
                             <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
-                                        @foreach($materialReceived->items as $item)
+                                        @foreach($materialReceived->items->take(2) as $item)
                                             <div class="min-h-[42px] py-1">
-                                                {{ $item->specification?->specification_name ?? '-' }}
+                                                {{ collect([$item->materialVariant?->variant_name, $item->specification?->specification_name, $item->grade?->grade_name])->filter()->unique()->implode(' · ') ?: '-' }}
                                             </div>
                                         @endforeach
                                     </div>
@@ -816,7 +824,7 @@
                             <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
-                                        @foreach($materialReceived->items as $item)
+                                        @foreach($materialReceived->items->take(2) as $item)
                                             <div class="min-h-[42px] py-1">
                                                 {{ $item->brand?->brand_name ?? '-' }}
                                             </div>
@@ -831,7 +839,7 @@
                             <td class="px-2 py-3 text-right">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
-                                        @foreach($materialReceived->items as $item)
+                                        @foreach($materialReceived->items->take(2) as $item)
                                             <div class="min-h-[42px] py-1 font-semibold">
                                                 {{ formatQuantity($item->quantity_received) }}
                                             </div>
@@ -846,7 +854,7 @@
                             <td class="px-2 py-3">
                                 @if($hasNewItems)
                                     <div class="space-y-2">
-                                        @foreach($materialReceived->items as $item)
+                                        @foreach($materialReceived->items->take(2) as $item)
                                             <div class="min-h-[42px] py-1">
                                                 {{ $item->unit?->unit_name ?? '-' }}
                                             </div>
@@ -858,15 +866,22 @@
                             </td>
 
                             <td class="px-2 py-3">
-                                {{ $materialReceived->vendor?->vendor_name
-                                    ?? $materialReceived->vendor_name
-                                    ?? '-' }}
+                                @php($sender = $materialReceived->materialDispatch?->dispatch_from ?? $materialReceived->vendor?->vendor_name ?? $materialReceived->vendor_name)
+                                <div class="text-gray-800">{{ $sender ?: $materialReceived->source_label }}</div>
+                                @if($materialReceived->source_number)
+                                    <div class="whitespace-nowrap text-xs font-semibold text-accent">{{ $materialReceived->source_number }}</div>
+                                @elseif($sender)
+                                    <div class="text-xs text-gray-500">{{ $materialReceived->source_label }}</div>
+                                @endif
                             </td>
 
                             <td class="px-2 py-3">
                                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $receiptStatusClasses }}">
                                     {{ $materialReceived->status }}
                                 </span>
+                                @if($materialReceived->status === 'Draft' && $materialReceived->return_reason)
+                                    <div class="mt-1 text-xs font-semibold text-amber-800" title="{{ $materialReceived->return_reason }}">Sent back</div>
+                                @endif
                             </td>
 
                             <td class="px-2 py-3">
