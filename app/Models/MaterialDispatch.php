@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\LimitedToOwnProjects;
+use App\Support\ProjectAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,9 +20,29 @@ class MaterialDispatch extends Model
     public const STATUS_CLOSED = 'Closed';
     public const STATUS_CANCELLED = 'Cancelled';
 
+    public const SOURCE_HEAD_OFFICE = 'HEAD_OFFICE';
+    public const SOURCE_WAREHOUSE = 'WAREHOUSE';
+    public const SOURCE_SITE = 'SITE';
+
+    /** Statuses in which the material has left the place it was sent from. */
+    public const SENT_STATUSES = [
+        self::STATUS_DISPATCHED,
+        self::STATUS_PARTIALLY_RECEIVED,
+        self::STATUS_RECEIVED,
+        self::STATUS_CLOSED,
+    ];
+
+    /** Statuses in which the site can still receive it. */
+    public const RECEIVABLE_STATUSES = [
+        self::STATUS_DISPATCHED,
+        self::STATUS_PARTIALLY_RECEIVED,
+    ];
+
     protected $fillable = [
         'dispatch_number',
         'project_id',
+        'source_type',
+        'source_project_id',
         'dispatch_date',
         'expected_delivery_date',
 
@@ -62,6 +84,34 @@ class MaterialDispatch extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /** Dispatches that took material out of a site's stock, for the sites the user may see. */
+    public static function sentFromSites(?int $projectId = null): Builder
+    {
+        return static::acrossProjects()
+            ->whereNotNull('source_project_id')
+            ->whereIn('status', self::SENT_STATUSES)
+            ->when($projectId, fn (Builder $query) => $query->where('source_project_id', $projectId))
+            ->when(
+                ProjectAccess::isLimitedToAssignedProjects(),
+                fn (Builder $query) => $query->whereIn('source_project_id', ProjectAccess::assignedProjectIdsQuery())
+            );
+    }
+
+    /** The site it was sent from, when it came from another site. */
+    public function sourceProject(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'source_project_id');
+    }
+
+    public function getSourceLabelAttribute(): string
+    {
+        return match ($this->source_type) {
+            self::SOURCE_WAREHOUSE => 'Warehouse',
+            self::SOURCE_SITE => 'Another site',
+            default => 'Head Office',
+        };
     }
 
     public function items(): HasMany
@@ -126,7 +176,7 @@ class MaterialDispatch extends Model
         return $this->status === self::STATUS_CANCELLED;
     }
     public function receipts(): HasMany
-{
-    return $this->hasMany(MaterialDispatchReceipt::class);
-}
+    {
+        return $this->hasMany(MaterialReceived::class, 'material_dispatch_id');
+    }
 }

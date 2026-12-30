@@ -12,6 +12,8 @@ class MaterialReceivedItem extends Model
         'material_received_id',
         'purchase_order_item_id',
         'purchase_order_item_allocation_id',
+        'material_requirement_item_id',
+        'material_dispatch_item_id',
 
         // Legacy / execution classification
         'activity_division_id',
@@ -31,6 +33,11 @@ class MaterialReceivedItem extends Model
         // Quantity / unit
         'quantity_received',
         'unit_master_id',
+        'rate',
+        'discount_amount',
+        'tax_percent',
+        'tax_amount',
+        'line_amount',
         'accepted_quantity',
         'short_quantity',
         'damaged_quantity',
@@ -109,6 +116,16 @@ class MaterialReceivedItem extends Model
     public function purchaseOrderItemAllocation(): BelongsTo
     {
         return $this->belongsTo(PurchaseOrderItemAllocation::class, 'purchase_order_item_allocation_id');
+    }
+
+    public function materialRequirementItem(): BelongsTo
+    {
+        return $this->belongsTo(MaterialRequirementItem::class, 'material_requirement_item_id');
+    }
+
+    public function materialDispatchItem(): BelongsTo
+    {
+        return $this->belongsTo(MaterialDispatchItem::class, 'material_dispatch_item_id');
     }
 
     public function materialVariant(): BelongsTo

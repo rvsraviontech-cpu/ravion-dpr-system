@@ -169,29 +169,11 @@
     @endif
 
     @if ($receipt->isDraft())
-        <div class="ravion-save-bar sticky bottom-0 z-20 mt-5 rounded-xl border border-amber-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <div class="text-sm font-semibold text-slate-900">Receipt is still Draft</div>
-                    <div class="text-xs text-slate-500">
-                        Confirming will post these quantities to the source dispatch. Accepted quantity becomes stock-eligible.
-                    </div>
-                </div>
-
-                @if(auth()->user()->hasPermission('incoming_materials.confirm'))
-                <form method="POST"
-                      action="{{ route('dispatch-receipts.confirm', $receipt) }}"
-                      onsubmit="return confirm('Confirm this material receipt? The quantities will be posted to the dispatch.');">
-                    @csrf
-                    @method('PATCH')
-
-                    <button type="submit"
-                            class="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
-                        Confirm Receipt
-                    </button>
-                </form>
-                @endif
-            </div>
+        <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span class="font-semibold">This older receipt was never confirmed, so nothing was counted.</span>
+            @if(in_array($receipt->materialDispatch?->status, \App\Models\MaterialDispatch::RECEIVABLE_STATUSES, true))
+                <a href="{{ route('material-received.create', ['material_dispatch_id' => $receipt->material_dispatch_id]) }}" class="font-semibold underline">Receive the dispatch on the new screen</a>.
+            @endif
         </div>
     @else
         <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">

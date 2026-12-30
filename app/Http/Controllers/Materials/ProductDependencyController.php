@@ -125,7 +125,7 @@ if (! $materialType->isUsable() || (! $isCatalogueProduct && ! $isWaitingForRevi
                         'name' => $item->brand_name,
                         'is_preferred' => (bool) $item->pivot->is_preferred,
                     ])->values(),
-                'variants' => $materialType->variants->map(function ($variant) use ($unitData) {
+                'variants' => $materialType->variants->map(function ($variant) use ($unitData, $materialType) {
                     // Imported variant_name can combine Bible F and G. Keep it intact;
                     // size_dimension carries Bible G independently.
                     $size = trim((string) ($variant->size_dimension ?? ''));

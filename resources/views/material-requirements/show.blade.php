@@ -95,6 +95,10 @@
                 </form>
             @endif
 
+            @if($materialRequirement->status === 'Approved' && $hasPermission('material_received.create'))
+                <a href="{{ route('material-received.create', ['project_id' => $materialRequirement->project_id]) }}" class="btn btn-primary">Receive Material</a>
+            @endif
+
             @if($canCancel)
                 <button type="button" class="btn btn-danger" onclick="document.getElementById('cancel-requirement').showModal()">
                     Cancel MR

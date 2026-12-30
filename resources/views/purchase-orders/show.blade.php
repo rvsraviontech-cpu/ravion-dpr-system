@@ -45,6 +45,10 @@
                 </form>
             @endif
 
+            @if (in_array($purchaseOrder->status, [\App\Models\PurchaseOrder::STATUS_ISSUED, \App\Models\PurchaseOrder::STATUS_PARTIALLY_RECEIVED], true) && auth()->user()->hasPermission('material_received.create'))
+                <a href="{{ route('material-received.create', ['purchase_order_id' => $purchaseOrder->id]) }}" class="btn btn-primary">Receive Material</a>
+            @endif
+
             @if (in_array($purchaseOrder->status, [
                 \App\Models\PurchaseOrder::STATUS_ISSUED,
                 \App\Models\PurchaseOrder::STATUS_PARTIALLY_RECEIVED,

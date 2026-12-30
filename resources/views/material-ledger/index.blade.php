@@ -290,7 +290,7 @@
 
                             <td class="px-4 py-3">
                                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $transactionClasses }}">
-                                    {{ $isReceived ? 'Received' : 'Consumed' }}
+                                    {{ $isReceived ? 'Received' : (($row['type'] ?? '') === 'Sent to site' ? 'Sent out' : 'Consumed') }}
                                 </span>
                             </td>
 

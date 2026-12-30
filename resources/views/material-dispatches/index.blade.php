@@ -4,9 +4,9 @@
 <div class="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
     <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Head Office Dispatch</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Material Dispatch</h1>
             <p class="mt-1 text-sm text-gray-500">
-                Materials sent from Head Office / central store to project sites.
+                Material sent to sites from Head Office, a warehouse or another site.
             </p>
         </div>
 
@@ -85,7 +85,8 @@
                     <tr>
                         <th class="w-14 px-3 py-3 text-center">#</th>
                         <th class="min-w-[160px] px-3 py-3 text-left">Dispatch No.</th>
-                        <th class="min-w-[180px] px-3 py-3 text-left">Project</th>
+                        <th class="min-w-[160px] px-3 py-3 text-left">Sent from</th>
+                        <th class="min-w-[160px] px-3 py-3 text-left">To site</th>
                         <th class="w-32 px-3 py-3 text-left">Date</th>
                         <th class="min-w-[160px] px-3 py-3 text-left">Vehicle / Challan</th>
                         <th class="w-24 px-3 py-3 text-center">Items</th>
@@ -118,6 +119,11 @@
                                    class="font-bold text-blue-700 hover:underline">
                                     {{ $dispatch->dispatch_number }}
                                 </a>
+                            </td>
+
+                            <td class="px-3 py-3">
+                                <div class="text-gray-800">{{ $dispatch->dispatch_from }}</div>
+                                <div class="mt-0.5 text-xs text-gray-500">{{ $dispatch->source_label }}</div>
                             </td>
 
                             <td class="px-3 py-3">
@@ -160,8 +166,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-sm text-gray-500">
-                                No Head Office Dispatch records found.
+                            <td colspan="9" class="px-6 py-12 text-center text-sm text-gray-500">
+                                No dispatches found.
                             </td>
                         </tr>
                     @endforelse

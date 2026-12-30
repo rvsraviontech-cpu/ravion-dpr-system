@@ -11,6 +11,11 @@ class MaterialReceived extends Model
 {
     use HasEntryClockTime;
 
+    public const SOURCE_DIRECT = 'DIRECT';
+    public const SOURCE_PURCHASE_ORDER = 'PO';
+    public const SOURCE_REQUIREMENT = 'MR';
+    public const SOURCE_DISPATCH = 'DISPATCH';
+
     protected $fillable = [
         'dpr_id',
         'receipt_number',
@@ -18,6 +23,7 @@ class MaterialReceived extends Model
         'purchase_order_id',
         'material_dispatch_id',
         'material_dispatch_receipt_id',
+        'material_requirement_id',
         'source_reference',
         'project_id',
         'user_id',
@@ -67,6 +73,9 @@ class MaterialReceived extends Model
         'submitted_at',
         'approved_at',
         'approved_by',
+        'return_reason',
+        'returned_by',
+        'returned_at',
 
         'accountant_verified_by',
         'accountant_verified_at',
@@ -83,6 +92,7 @@ class MaterialReceived extends Model
         'received_date' => 'date',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
+        'returned_at' => 'datetime',
         'accountant_verified_at' => 'datetime',
 
         'supplied_by_contractor' => 'boolean',
@@ -125,6 +135,16 @@ class MaterialReceived extends Model
     public function materialDispatchReceipt(): BelongsTo
     {
         return $this->belongsTo(MaterialDispatchReceipt::class, 'material_dispatch_receipt_id');
+    }
+
+    public function materialRequirement(): BelongsTo
+    {
+        return $this->belongsTo(MaterialRequirement::class, 'material_requirement_id');
+    }
+
+    public function returner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'returned_by');
     }
 
     public function project(): BelongsTo
@@ -375,6 +395,43 @@ class MaterialReceived extends Model
         }
 
         return $this->photos()->count();
+    }
+
+    /** How the material reached the site, in words. */
+    /** GRN, so that it is not mistaken for a Material Requirement (MR) number. */
+    public static function nextNumber(): string
+    {
+        $year = now()->format('Y');
+        // Goods Receipt Note. "MR" is what everyone calls a Material Requirement.
+        $prefix = "GRN-{$year}-";
+
+        $last = MaterialReceived::acrossProjects()
+            ->where('receipt_number', 'like', $prefix . '%')
+            ->lockForUpdate()
+            ->orderByDesc('id')
+            ->value('receipt_number');
+
+        $next = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+
+        return $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function getSourceLabelAttribute(): string
+    {
+        return match ($this->receipt_source) {
+            self::SOURCE_PURCHASE_ORDER => 'Purchase Order',
+            self::SOURCE_REQUIREMENT => 'Material Requirement',
+            self::SOURCE_DISPATCH => $this->materialDispatch?->source_label ?? 'Dispatch',
+            default => 'Direct',
+        };
+    }
+
+    /** Number of the order, requirement or dispatch it was received against. */
+    public function getSourceNumberAttribute(): ?string
+    {
+        return $this->source_reference
+            ?? $this->purchaseOrder?->po_number
+            ?? $this->materialDispatch?->dispatch_number;
     }
 
     public function getReceivedTimeAttribute(?string $value): ?string

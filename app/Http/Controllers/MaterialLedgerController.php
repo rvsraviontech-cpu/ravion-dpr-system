@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MaterialConsumed;
+use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
 use App\Models\MaterialType;
 use App\Models\Project;
@@ -122,6 +123,24 @@ class MaterialLedgerController extends Controller
 
             if ($header->material_id) {
                 $ledgerRows[] = $this->legacyConsumedRow($header);
+            }
+        }
+
+        if (! $request->filled('project_block_id')) {
+            $sentOut = MaterialDispatch::sentFromSites($request->integer('project_id') ?: null)
+                ->with(['project', 'sourceProject', 'items.materialType', 'items.brand', 'items.specification', 'items.grade', 'items.unit'])
+                ->when($request->filled('from_date'), fn ($query) => $query->whereDate('dispatch_date', '>=', $request->input('from_date')))
+                ->when($request->filled('to_date'), fn ($query) => $query->whereDate('dispatch_date', '<=', $request->input('to_date')))
+                ->get();
+
+            foreach ($sentOut as $dispatch) {
+                foreach ($dispatch->items as $item) {
+                    if ($request->filled('material_type_id') && (int) $item->material_type_id !== $request->integer('material_type_id')) {
+                        continue;
+                    }
+
+                    $ledgerRows[] = $this->sentOutRow($dispatch, $item);
+                }
             }
         }
 
@@ -268,6 +287,43 @@ class MaterialLedgerController extends Controller
                 ?? $item->wastage_reason
                 ?? $header->remarks
                 ?? '-',
+        ];
+    }
+
+    /** Material that left for another site. */
+    private function sentOutRow(MaterialDispatch $dispatch, $item): array
+    {
+        return [
+            'date' => $dispatch->dispatch_date,
+            'time' => $dispatch->dispatched_at?->format('H:i:s'),
+            'sequence_id' => $dispatch->id,
+            'type' => 'Sent to site',
+            'movement_type' => 'OUT',
+            'project_id' => $dispatch->source_project_id,
+            'project' => $dispatch->sourceProject?->project_name ?? '-',
+            'project_block_id' => null,
+            'block' => '-',
+            'variant_key' => $this->variantKey(
+                $dispatch->source_project_id,
+                $item->material_type_id,
+                $item->brand_master_id,
+                $item->material_specification_id,
+                $item->material_grade_id,
+                $item->unit_master_id
+            ),
+            'material_type_id' => $item->material_type_id,
+            'material' => $item->materialType?->material_type_name ?? $item->product_name,
+            'material_group' => $item->materialType?->material_group ?? '-',
+            'brand' => $item->brand?->brand_name ?? '-',
+            'specification' => $item->specification?->specification_name ?? '-',
+            'grade' => $item->grade?->grade_name ?? '-',
+            'reference' => $dispatch->dispatch_number,
+            'received_qty' => 0.0,
+            'consumed_qty' => 0.0,
+            'wastage_qty' => 0.0,
+            'issued_qty' => (float) $item->dispatched_quantity,
+            'unit' => $item->unit?->unit_name ?? '-',
+            'remarks' => 'To '.$dispatch->project_name,
         ];
     }
 

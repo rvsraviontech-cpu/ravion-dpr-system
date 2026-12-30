@@ -22,7 +22,7 @@
                     {{ $materialDispatch->status }}
                 </span>
             </div>
-            <p class="mt-1 text-sm text-gray-500">Head Office Material Dispatch</p>
+            <p class="mt-1 text-sm text-gray-500">{{ $materialDispatch->source_label }} to {{ $materialDispatch->project_name }}</p>
         </div>
 
         <div class="flex flex-wrap gap-2">
@@ -51,6 +51,19 @@
                     </button>
                 </form>
                 @endif
+            @endif
+
+            @if(in_array($materialDispatch->status, \App\Models\MaterialDispatch::RECEIVABLE_STATUSES, true) && auth()->user()->hasPermission('material_received.create'))
+                <a href="{{ route('material-received.create', ['material_dispatch_id' => $materialDispatch->id]) }}" class="btn btn-primary">Receive at site</a>
+            @endif
+
+            @if($materialDispatch->status === 'Dispatched' && $materialDispatch->receipts->isEmpty() && auth()->user()->hasPermission('material_dispatches.dispatch'))
+                <form method="POST" action="{{ route('material-dispatches.recall', $materialDispatch) }}"
+                      onsubmit="return confirm('Take this dispatch back to Draft? Use this only if the material did not leave.');">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" class="btn btn-danger">Take back</button>
+                </form>
             @endif
         </div>
     </div>
@@ -99,10 +112,19 @@
                 <dd>{{ $materialDispatch->items->count() }}</dd>
 
                 <dt>Dispatched Qty</dt>
-                <dd class="text-blue-700">{{ number_format((float) $materialDispatch->total_dispatched_quantity, 3) }}</dd>
+                <dd class="text-blue-700">{{ formatQuantity($materialDispatch->total_dispatched_quantity) }}</dd>
 
                 <dt>Accepted Qty</dt>
-                <dd class="text-emerald-700">{{ number_format((float) $materialDispatch->total_accepted_quantity, 3) }}</dd>
+                <dd class="text-emerald-700">{{ formatQuantity($materialDispatch->total_accepted_quantity) }}</dd>
+
+                @if($materialDispatch->receipts->isNotEmpty())
+                    <dt>Receipts</dt>
+                    <dd>
+                        @foreach($materialDispatch->receipts as $receipt)
+                            <a href="{{ route('material-received.show', $receipt) }}" class="font-semibold text-accent hover:underline">{{ $receipt->receipt_number }}</a> ({{ $receipt->status }})@if(! $loop->last), @endif
+                        @endforeach
+                    </dd>
+                @endif
 
                 @if($materialDispatch->dispatched_at)
                     <dt>Dispatched At</dt>
@@ -126,8 +148,11 @@
                         <th>Specification</th>
                         <th>Brand</th>
                         <th class="sheet-num">Dispatched</th>
+                        <th class="sheet-num">Received</th>
+                        <th class="sheet-num">Damaged / Rejected</th>
+                        <th class="sheet-num">Short</th>
                         <th>Unit</th>
-                        <th>Source</th>
+                        <th>For</th>
                         <th>Remarks</th>
                     </tr>
                 </thead>
@@ -149,12 +174,16 @@
                                 @endif
                             </td>
 
-                            <td>{{ $item->specification_text ?: '-' }}</td>
+                            <td>{{ collect([$item->materialVariant?->variant_name, $item->specification_text])->filter()->unique()->implode(' · ') ?: '-' }}</td>
                             <td>{{ $item->brand_name ?: '-' }}</td>
 
                             <td class="sheet-num text-blue-700">
-                                {{ number_format((float) $item->dispatched_quantity, 3) }}
+                                {{ formatQuantity($item->dispatched_quantity) }}
                             </td>
+
+                            <td class="sheet-num">{{ formatQuantity($item->received_quantity) }}</td>
+                            <td class="sheet-num">{{ formatQuantity((float) $item->damaged_quantity + (float) $item->rejected_quantity) }}</td>
+                            <td class="sheet-num">{{ formatQuantity($item->short_quantity) }}</td>
 
                             <td>{{ $item->unit_name }}</td>
 
@@ -165,7 +194,7 @@
                                     </span>
                                 @else
                                     <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                                        Direct HO Dispatch
+                                        No requirement
                                     </span>
                                 @endif
                             </td>

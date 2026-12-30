@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MaterialConsumed;
+use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -80,14 +81,24 @@ class MaterialInventoryService
             }
         }
 
+        $sentOut = MaterialDispatch::sentFromSites($projectId)
+            ->with(['items.materialType', 'items.materialVariant', 'items.brand', 'items.specification', 'items.grade', 'items.unit'])
+            ->get();
+
+        foreach ($sentOut->flatMap->items as $item) {
+            $key = $this->itemKey($projectId, $item->getAttributes());
+            $this->ensureRow($stock, $key, $projectId, $item);
+            $stock[$key]['sent_out_qty'] += (float) $item->dispatched_quantity;
+        }
+
         $rows = collect($stock)->map(function (array $row): array {
             $row['approved_issued_qty'] = $row['approved_consumed_qty'] + $row['approved_wastage_qty'];
-            $row['book_stock_qty'] = $row['received_qty'] - $row['approved_issued_qty'];
+            $row['book_stock_qty'] = $row['received_qty'] - $row['approved_issued_qty'] - $row['sent_out_qty'];
             $row['reserved_qty'] = $row['submitted_consumed_qty'] + $row['submitted_wastage_qty'];
             $row['available_qty'] = $row['book_stock_qty'] - $row['reserved_qty'];
 
             foreach ([
-                'received_qty', 'approved_consumed_qty', 'approved_wastage_qty',
+                'received_qty', 'sent_out_qty', 'approved_consumed_qty', 'approved_wastage_qty',
                 'approved_issued_qty', 'submitted_consumed_qty', 'submitted_wastage_qty',
                 'reserved_qty', 'book_stock_qty', 'available_qty',
             ] as $field) {
@@ -132,7 +143,8 @@ class MaterialInventoryService
             $brandId,
             $specificationId,
             $gradeId,
-            $unitId
+            $unitId,
+            $materialVariantId
         );
 
         $row = $this->projectInventory($projectId)->firstWhere('stock_key', $key);
@@ -140,24 +152,20 @@ class MaterialInventoryService
         return $row ? (float) $row['available_qty'] : 0.0;
     }
 
-    public function validateAvailableStock(int $projectId, array $items): void
+    /** @param  array<int, string>  $quantityFields  added up per item; an error is shown at the first */
+    public function validateAvailableStock(
+        int $projectId,
+        array $items,
+        array $quantityFields = ['quantity_consumed', 'wastage_quantity']
+    ): void
     {
         $requested = [];
 
         foreach (array_values($items) as $index => $item) {
-            $key = $this->variantKey(
-                $projectId,
-                (int) $item['material_type_id'],
-                ! empty($item['brand_master_id']) ? (int) $item['brand_master_id'] : null,
-                ! empty($item['material_specification_id']) ? (int) $item['material_specification_id'] : null,
-                ! empty($item['material_grade_id']) ? (int) $item['material_grade_id'] : null,
-                (int) $item['unit_master_id'],
-                ! empty($item['material_variant_id']) ? (int) $item['material_variant_id'] : null
-            );
+            $key = $this->itemKey($projectId, $item);
 
             $requested[$key] ??= ['quantity' => 0.0, 'first_row_index' => $index];
-            $requested[$key]['quantity'] +=
-                (float) $item['quantity_consumed'] + (float) ($item['wastage_quantity'] ?? 0);
+            $requested[$key]['quantity'] += collect($quantityFields)->sum(fn (string $field): float => (float) ($item[$field] ?? 0));
         }
 
         $inventory = $this->projectInventory($projectId)->keyBy('stock_key');
@@ -175,7 +183,7 @@ class MaterialInventoryService
             $rowNumber = $index + 1;
             $label = $inventoryRow ? $this->stockLabel($inventoryRow) : 'the selected material combination';
 
-            $errors["items.{$index}.quantity_consumed"][] =
+            $errors["items.{$index}.{$quantityFields[0]}"][] =
                 "Row {$rowNumber}: requested stock-out {$this->formatQuantity($request['quantity'])} "
                 . "exceeds available stock {$this->formatQuantity($available)} for {$label}.";
         }
@@ -206,6 +214,22 @@ class MaterialInventoryService
         ]);
     }
 
+    /** Stock key of anything that carries the material columns. */
+    private function itemKey(int $projectId, array $item): string
+    {
+        $id = fn (string $column): ?int => empty($item[$column]) ? null : (int) $item[$column];
+
+        return $this->variantKey(
+            $projectId,
+            (int) $item['material_type_id'],
+            $id('brand_master_id'),
+            $id('material_specification_id'),
+            $id('material_grade_id'),
+            (int) $item['unit_master_id'],
+            $id('material_variant_id')
+        );
+    }
+
     private function ensureRow(array &$stock, string $key, int $projectId, mixed $item): void
     {
         if (isset($stock[$key])) {
@@ -229,6 +253,7 @@ class MaterialInventoryService
             'unit_master_id' => (int) $item->unit_master_id,
             'unit_name' => $item->unit?->unit_name,
             'received_qty' => 0.0,
+            'sent_out_qty' => 0.0,
             'approved_consumed_qty' => 0.0,
             'approved_wastage_qty' => 0.0,
             'submitted_consumed_qty' => 0.0,

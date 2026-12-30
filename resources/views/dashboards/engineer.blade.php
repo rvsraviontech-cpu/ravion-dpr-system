@@ -301,7 +301,7 @@
 
         <div class="grid grid-cols-3 gap-2">
 
-            @if(Route::has('material-received.create') && auth()->user()?->hasPermission('material_received.view'))
+            @if(Route::has('material-received.create') && auth()->user()?->hasPermission('material_received.create'))
                 <a
                     href="{{ route('material-received.create') }}"
                     class="rounded-2xl border border-gray-200 bg-white px-2 py-4 text-center shadow-sm"
@@ -760,9 +760,11 @@
                     Labour Attendance
                 </a>
 
+                @if(auth()->user()?->hasPermission('material_received.create'))
                 <a href="{{ route('material-received.create') }}" class="bg-gray-100 px-4 py-3 rounded text-center">
                     Material Received
                 </a>
+                @endif
 
                 @if(Route::has('incoming-materials.index') && auth()->user()?->hasPermission('incoming_materials.view'))
                     <a href="{{ route('incoming-materials.index') }}" class="bg-gray-100 px-4 py-3 rounded text-center">
