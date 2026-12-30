@@ -34,6 +34,8 @@
     $attendanceDetails = $dpr->labourAttendances
         ->flatMap(fn ($attendance) => $attendance->details ?? collect());
 
+    $workByLabour = $dpr->workByLabour();
+
     $uniqueLabourCount = $attendanceDetails
         ->pluck('labour_id')
         ->filter()
@@ -240,12 +242,13 @@ $halfDayCount = $attendanceDetails
             <table class="sheet">
                 <thead>
                     <tr>
-                        <th>Labour</th>
-                        <th>Designation</th>
-                        <th>Shift</th>
-                        <th>Status</th>
-                        <th class="right">Normal Hrs</th>
-                        <th class="right">OT Hrs</th>
+                        <th style="width:15%">Labour</th>
+                        <th style="width:15%">Designation</th>
+                        <th style="width:12%">Shift</th>
+                        <th style="width:8%">Status</th>
+                        <th class="right" style="width:6%">Hours</th>
+                        <th class="right" style="width:5%">OT</th>
+                        @if($workByLabour->isNotEmpty())<th style="width:39%">Worked on</th>@endif
                     </tr>
                 </thead>
 
@@ -276,6 +279,9 @@ $halfDayCount = $attendanceDetails
                                 <td class="right">
                                     {{ $detail->ot_hours ?? 0 }}
                                 </td>
+                                @if($workByLabour->isNotEmpty())
+                                    <td>@include('dprs._worked-on')</td>
+                                @endif
                             </tr>
                         @endforeach
                     @endforeach
@@ -297,7 +303,7 @@ $halfDayCount = $attendanceDetails
 
             <div class="record">
 
-                <table style="width:100%; border-collapse:collapse;">
+                <table style="width:100%; border-collapse:collapse; page-break-after:avoid;">
                     <tr>
                         <td>
                             <div class="small muted">
@@ -345,6 +351,15 @@ $halfDayCount = $attendanceDetails
                         </td>
                     </tr>
                 </table>
+
+                <div class="note-box">
+                    <span class="label">Labour ({{ $item->labour_count }}):</span>
+                    @forelse($item->labour_by_trade as $line)
+                        <div>{{ $line }}</div>
+                    @empty
+                        Not entered
+                    @endforelse
+                </div>
 
                 @if($item->remarks)
                     <div class="note-box">

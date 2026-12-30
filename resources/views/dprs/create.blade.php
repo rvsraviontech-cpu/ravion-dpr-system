@@ -739,6 +739,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <span class="font-semibold">${escapeHtml(record.quantity)} ${escapeHtml(record.unit)}</span>
                             ${record.contractor ? ` • ${escapeHtml(record.contractor)}` : ''}
                             ${record.photo_count ? ` • ${record.photo_count} photo(s)` : ''}
+                            <div class="mt-1 ${record.labour.length ? '' : 'font-semibold text-amber-800'}">${record.labour.length ? record.labour.map(escapeHtml).join('<br>') : 'Labour: not entered'}</div>
                         </div>
                     `
                 );

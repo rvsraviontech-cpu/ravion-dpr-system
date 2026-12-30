@@ -2031,7 +2031,8 @@
                 );
 
             const activityText =
-                this.selectedText(activity);
+                this.selectedText(activity)
+                || this.selectedText(card.querySelector('[data-bible-operation]'));
 
             if (title) {
                 title.textContent =
@@ -2106,16 +2107,10 @@
                     '[data-ref-activity-card]'
                 );
 
-            let materialTotal = 0;
             let photoTotal = 0;
 
             cards.forEach(
                 (card) => {
-                    materialTotal +=
-                        card.querySelectorAll(
-                            '[data-ref-material-link]:checked'
-                        ).length;
-
                     card.querySelectorAll(
                         '[data-ref-photo-file]'
                     )
@@ -2133,11 +2128,6 @@
             this.setSummary(
                 'activities',
                 cards.length
-            );
-
-            this.setSummary(
-                'materials',
-                materialTotal
             );
 
             this.setSummary(

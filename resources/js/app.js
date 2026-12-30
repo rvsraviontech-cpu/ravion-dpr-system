@@ -4,6 +4,7 @@ import setupMaterialRequirementForm from './material-requirement-form';
 import setupMaterialReceivedForm from './material-received-form';
 import setupMaterialDispatchForm from './material-dispatch-form';
 import setupMaterialConsumedForm from './material-consumed-form';
+import setupWorkDoneForm from './work-done-form';
 import setupProductPages from './product-options-panel';
 import './mobile';
 
@@ -23,4 +24,5 @@ setupMaterialRequirementForm();
 setupMaterialReceivedForm();
 setupMaterialDispatchForm();
 setupMaterialConsumedForm();
+setupWorkDoneForm();
 setupProductPages();

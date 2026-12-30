@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection as BaseCollection;
 
 class Dpr extends Model
 {
@@ -61,6 +62,25 @@ class Dpr extends Model
         )
             ->orderBy('sort_order')
             ->orderBy('id');
+    }
+
+    /**
+     * The work each labourer did, from the names chosen in Work Done.
+     *
+     * @return BaseCollection<int, list<string>> "Activity (location)" lines keyed by labour id
+     */
+    public function workByLabour(): BaseCollection
+    {
+        return $this->workDoneItems
+            ->flatMap(fn (WorkDoneItem $item) => $item->labours
+                ->whereNotNull('labour_id')
+                ->map(fn (WorkDoneItemLabour $row): array => [
+                    'labour_id' => $row->labour_id,
+                    'work' => ($item->activity_name ?? 'Work')
+                        .($item->location_path ? " ({$item->location_path})" : ''),
+                ]))
+            ->groupBy('labour_id')
+            ->map(fn (BaseCollection $rows): array => $rows->pluck('work')->unique()->values()->all());
     }
 
     public function materialReceipts(): HasMany

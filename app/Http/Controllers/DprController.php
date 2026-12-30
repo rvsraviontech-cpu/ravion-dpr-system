@@ -1666,6 +1666,10 @@ private function sitePhotoEntryPayload(
                 'header.engineer',
                 'activity',
                 'activityMapping.division',
+                'bibleOperation',
+                'labours.labour.designationRole',
+                'labours.labourGroup',
+                'labours.designationRole',
                 'contractor',
                 'block',
                 'floor',
@@ -2541,6 +2545,9 @@ private function eligibleSitePhotoEntries(
                 $item->execution_status
                 ?? 'Recorded',
 
+            'labour' =>
+                $item->labours->pluck('label')->all(),
+
             'photo_count' =>
                 $item->photos->count(),
         ];
@@ -2855,6 +2862,10 @@ private function eligibleSitePhotoEntries(
                 'workDoneItems.header',
                 'workDoneItems.activity',
                 'workDoneItems.activityMapping.division',
+                'workDoneItems.bibleOperation',
+                'workDoneItems.labours.labour.designationRole',
+                'workDoneItems.labours.labourGroup',
+                'workDoneItems.labours.designationRole',
                 'workDoneItems.contractor',
                 'workDoneItems.block',
                 'workDoneItems.floor',

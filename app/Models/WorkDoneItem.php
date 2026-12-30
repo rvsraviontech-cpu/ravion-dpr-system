@@ -90,6 +90,14 @@ class WorkDoneItem extends Model
         );
     }
 
+    public function bibleOperation(): BelongsTo
+    {
+        return $this->belongsTo(
+            WorkDoneBibleOperation::class,
+            'bible_operation_id'
+        );
+    }
+
     public function contractor(): BelongsTo
     {
         return $this->belongsTo(
@@ -183,7 +191,8 @@ class WorkDoneItem extends Model
 
     public function getActivityNameAttribute(): ?string
     {
-        return $this->workActivity?->name
+        return $this->bibleOperation?->micro_operation
+            ?? $this->workActivity?->name
             ?? $this->activityMapping?->activity_name
             ?? $this->activity?->activity_name;
     }
@@ -206,6 +215,20 @@ class WorkDoneItem extends Model
         return trim(
             $quantity . ' ' . ($this->unit ?? '')
         );
+    }
+
+    /** One line per trade: "Mason (2): Ravi Kumar, Suresh Yadav". Older entries have only a number. */
+    public function getLabourByTradeAttribute(): array
+    {
+        return $this->labours
+            ->groupBy(fn (WorkDoneItemLabour $row): string => $row->work_type ?? 'Labour')
+            ->map(function ($rows, string $trade): string {
+                $names = $rows->map(fn (WorkDoneItemLabour $row): ?string => $row->labour?->full_name)->filter()->implode(', ');
+
+                return "{$trade} ({$rows->sum('quantity')})".($names ? ": {$names}" : '');
+            })
+            ->values()
+            ->all();
     }
 
     public function getLabourCountAttribute(): int

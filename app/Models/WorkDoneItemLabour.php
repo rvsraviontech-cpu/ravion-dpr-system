@@ -5,12 +5,18 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * A labourer who did a Work Done activity. Entries made before labour was chosen
+ * by name have no labourer, only a labour group (or designation) and a count.
+ */
 class WorkDoneItemLabour extends Model
 {
     protected $fillable = [
         'work_done_item_id',
+        'labour_id',
         'designation_role_id',
         'labour_group_id',
+        'contractor_id',
         'quantity',
         'remarks',
         'sort_order',
@@ -29,6 +35,21 @@ class WorkDoneItemLabour extends Model
         );
     }
 
+    public function labour(): BelongsTo
+    {
+        return $this->belongsTo(Labour::class)->withTrashed();
+    }
+
+    public function labourGroup(): BelongsTo
+    {
+        return $this->belongsTo(LabourGroup::class);
+    }
+
+    public function contractor(): BelongsTo
+    {
+        return $this->belongsTo(Contractor::class);
+    }
+
     public function designationRole(): BelongsTo
     {
         return $this->belongsTo(
@@ -37,9 +58,11 @@ class WorkDoneItemLabour extends Model
         );
     }
 
-    public function getDesignationNameAttribute(): string
+    /** What the labourer does, such as Mason. */
+    public function getWorkTypeAttribute(): ?string
     {
-        return $this->designationRole?->name
-            ?? 'Unknown Designation';
+        return $this->labour?->designationRole?->name
+            ?? $this->labourGroup?->name
+            ?? $this->designationRole?->name;
     }
 }

@@ -10,10 +10,8 @@ use App\Models\Contractor;
 use App\Models\DprWorkPhoto;
 use App\Models\MaterialConsumed;
 use App\Services\MaterialInventoryService;
-use App\Models\LabourAttendanceDetail;
-use App\Models\WorkDoneItemLabour;
-use App\Models\LabourGroup;
-use App\Models\DesignationRole;
+use App\Models\Labour;
+use App\Services\PresentLabourService;
 use App\Models\Project;
 use App\Models\ProjectBlock;
 use App\Models\ProjectFloor;
@@ -28,11 +26,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class WorkDoneController extends Controller
@@ -72,6 +73,7 @@ class WorkDoneController extends Controller
                         'activity',
                         'activityMapping',
                         'workActivity',
+                        'bibleOperation',
                         'contractor',
                         'block',
                         'floor',
@@ -225,15 +227,15 @@ class WorkDoneController extends Controller
     public function create(): View
     {
         return view(
-            'work-done.create',
-            $this->formData()
+            'work-done.form',
+            ['workDone' => null] + $this->formWorks() + $this->formData()
         );
     }
 
     /**
      * Store one header with multiple Work Activity cards.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $this->validatePayload($request);
 
@@ -281,7 +283,7 @@ class WorkDoneController extends Controller
                         );
 
                     $header = WorkDoneHeader::whereKey($header->id)->lockForUpdate()->firstOrFail();
-                    abort_unless($header->status === 'Draft', 409, 'Cannot append activities after submission.');
+                    abort_unless($header->status === 'Draft', 409, 'Work Done for this project and date is already sent for PMO review, so more activities cannot be added.');
 
                     if (
                         array_key_exists('remarks', $validated)
@@ -311,7 +313,7 @@ class WorkDoneController extends Controller
                                     + 1
                             )
                         );
-                        $this->saveReportedResources($workItem, $workData, $projectId, $workDate);
+                        $this->saveReportedResources($workItem, $workData, $workIndex, $projectId, $workDate);
 
                         $this->storeWorkPhotos(
                             request: $request,
@@ -337,12 +339,11 @@ class WorkDoneController extends Controller
                 }
             );
 
-            return redirect()
-                ->route('work-done.create')
-                ->with(
-                    'success',
-                    'Work Done saved successfully. You can add more activities for the same Project and Date if required.'
-                );
+            return $this->saved(
+                $request,
+                route('work-done.create'),
+                'Work Done saved successfully. You can add more activities for the same Project and Date if required.'
+            );
         } catch (ValidationException $exception) {
             $this->deleteStoredPaths($storedPaths);
             throw $exception;
@@ -350,12 +351,7 @@ class WorkDoneController extends Controller
             $this->deleteStoredPaths($storedPaths);
             report($exception);
 
-            return back()
-                ->withInput()
-                ->with(
-                    'error',
-                    'Unable to save Work Done.'
-                );
+            return $this->notSaved($request, $exception, 'Unable to save Work Done. Nothing was saved. Please try again.');
         }
     }
 
@@ -385,28 +381,19 @@ class WorkDoneController extends Controller
                 'ms.specification_name as specification_name', 'mg.grade_name as grade_name', 'um.unit_name as unit_name')
             ->get()->groupBy('work_done_item_id');
 
-        $reportedLabours = DB::table('work_done_item_labours as wl')
-            ->leftJoin('labour_groups as lg', 'lg.id', '=', 'wl.labour_group_id')
-            ->leftJoin('designation_roles as dr', 'dr.id', '=', 'wl.designation_role_id')
-            ->whereIn('wl.work_done_item_id', $itemIds)
-            ->orderBy('wl.sort_order')
-            ->select('wl.*', 'lg.name as labour_group_name', 'dr.name as designation_name')
-            ->get()->groupBy('work_done_item_id');
+        // Null while the site has no attendance for the day.
+        $presentLabour = app(PresentLabourService::class);
+        $presentIds = $presentLabour->attendanceState($workDone->project_id, $workDone->work_date->format('Y-m-d')) === 'none'
+            ? null
+            : $presentLabour->on($workDone->project_id, $workDone->work_date->format('Y-m-d'))->keys()->all();
 
         $reportedMachinery = DB::table('work_done_item_machinery')
             ->whereIn('work_done_item_id', $itemIds)
             ->orderBy('sort_order')
             ->get()->groupBy('work_done_item_id');
 
-            $operationNames = DB::table('work_done_bible_operations')
-    ->whereIn(
-        'id',
-        $workDone->items->pluck('bible_operation_id')->filter()->unique()
-    )
-    ->pluck('micro_operation', 'id');
-
         return view('work-done.show', compact(
-            'workDone', 'reportedMaterials', 'reportedLabours', 'reportedMachinery'
+            'workDone', 'reportedMaterials', 'presentIds', 'reportedMachinery'
         ));
     }
 
@@ -425,9 +412,10 @@ class WorkDoneController extends Controller
         abort_unless(in_array($workDone->status, ['Draft','Returned'], true), 409, 'This Work Done entry is locked.');
 
         return view(
-            'work-done.edit',
+            'work-done.form',
             array_merge(
                 compact('workDone'),
+                $this->formWorks($workDone),
                 $this->formData(
                     projectId: $workDone->project_id,
                     workDate: $workDone->work_date?->format('Y-m-d'),
@@ -447,7 +435,7 @@ class WorkDoneController extends Controller
     public function update(
         Request $request,
         WorkDoneHeader $workDone
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $workDone->load(
             $this->headerRelationships()
         );
@@ -607,7 +595,7 @@ class WorkDoneController extends Controller
                                 )
                             );
                         }
-                        $this->saveReportedResources($workItem, $workData, $projectId, $workDate);
+                        $this->saveReportedResources($workItem, $workData, $workIndex, $projectId, $workDate);
 
                         $removePhotoIds = collect(
                             $workData['remove_photo_ids'] ?? []
@@ -657,12 +645,11 @@ class WorkDoneController extends Controller
                 $pathsToDeleteAfterCommit
             );
 
-            return redirect()
-                ->route('work-done.show', $workDone)
-                ->with(
-                    'success',
-                    'Work Done updated successfully.'
-                );
+            return $this->saved(
+                $request,
+                route('work-done.show', $workDone),
+                'Work Done updated successfully.'
+            );
         } catch (ValidationException $exception) {
             $this->deleteStoredPaths($storedPaths);
             throw $exception;
@@ -670,12 +657,7 @@ class WorkDoneController extends Controller
             $this->deleteStoredPaths($storedPaths);
             report($exception);
 
-            return back()
-                ->withInput()
-                ->with(
-                    'error',
-                    'Unable to update Work Done.'
-                );
+            return $this->notSaved($request, $exception, 'Unable to update Work Done. Nothing was saved. Please try again.');
         }
     }
 
@@ -770,107 +752,151 @@ class WorkDoneController extends Controller
         return response()->json(['data' => $inventory->reportableOn($projectId, $input['work_date'] ?? now()->toDateString())]);
     }
 
-    /**
-     * Validation for header + repeating Work Activity cards.
-     */
-    /**
-     * Operational attendance lookup: no wage/rate/OT monetary fields leave this endpoint.
-     */
-    public function availableLabour(Request $request): JsonResponse
+    /** Who is marked present at the site that day, for choosing the labour of each activity. */
+    public function availableLabour(Request $request, PresentLabourService $labour): JsonResponse
     {
         $input = $request->validate([
-            'project_id' => ['required','integer','exists:projects,id'],
-            'work_date' => ['required','date'],
+            'project_id' => ['required', 'integer', 'exists:projects,id'],
+            'work_date' => ['required', 'date'],
+            'header_id' => ['nullable', 'integer'],
         ]);
-        $this->ensureProjectAccess((int) $input['project_id']);
-        return response()->json(['data' => $this->attendanceGroupCounts((int) $input['project_id'], $input['work_date'])]);
-    }
+        $projectId = (int) $input['project_id'];
+        $this->ensureProjectAccess($projectId);
 
-    private function attendanceGroupCounts(int $projectId, string $date): array
-    {
-        return LabourAttendanceDetail::query()
-            ->join('labour_attendances as a', 'a.id', '=', 'labour_attendance_details.labour_attendance_id')
-            ->join('attendance_statuses as s', 's.id', '=', 'labour_attendance_details.attendance_status_id')
-            ->join('labours as l', 'l.id', '=', 'labour_attendance_details.labour_id')
-            ->join('labour_groups as g', 'g.id', '=', 'l.labour_group_id')
-            ->where('a.project_id', $projectId)->whereDate('a.attendance_date', $date)
-            ->whereRaw('LOWER(a.status) = ?', ['approved'])
-            ->where('a.is_active', 1)->whereNull('a.deleted_at')
-            ->where('labour_attendance_details.is_active', 1)
-            ->whereNull('labour_attendance_details.deleted_at')
-            ->where('s.counts_as_present', 1)
-            ->where('l.is_active', 1)->whereNull('l.deleted_at')
-            ->selectRaw('g.id as id, g.name as name, COUNT(DISTINCT l.id) as available')
-            ->groupBy('g.id', 'g.name')->orderBy('g.name')->get()
-            ->map(fn ($r) => ['id'=>(int)$r->id,'name'=>$r->name,'available'=>(int)$r->available])->all();
+        $savedWork = $labour->savedWork($projectId, $input['work_date'], isset($input['header_id']) ? (int) $input['header_id'] : null);
+
+        return response()->json([
+            'attendance' => $labour->attendanceState($projectId, $input['work_date']),
+            'data' => $labour->on($projectId, $input['work_date'])
+                ->map(fn (array $row): array => Arr::except($row, ['contractor_id', 'labour_group_id'])
+                    + ['saved_work' => $savedWork->get($row['id'], [])])
+                ->values(),
+        ]);
     }
 
     /** Reported usage only. No MaterialConsumed writes, reservations or inventory changes. */
-    private function saveReportedResources(WorkDoneItem $item, array $work, int $projectId, string $workDate): void
+    private function saveReportedResources(WorkDoneItem $item, array $work, int $workIndex, int $projectId, string $workDate): void
     {
-        if (array_key_exists('materials_used', $work)) {
-            $inventory = app(MaterialInventoryService::class)->reportableOn($projectId, $workDate)->keyBy('stock_key');
-            $totals = [];
-            foreach ($work['materials_used'] as $i => $row) {
-                $key = $row['stock_key'];
-                $stock = $inventory->get($key);
-                if (!$stock) {
-                    throw ValidationException::withMessages(["works.materials_used.{$i}.stock_key" => 'This material is not in the site stock for this date. Enter it in Material Received first.']);
-                }
-                $totals[$key] = ($totals[$key] ?? 0) + (float)$row['quantity'];
-                if ($totals[$key] > (float)$stock['available_qty'] + 0.000001) {
-                    throw ValidationException::withMessages(["works.materials_used.{$i}.quantity" => 'Only ' . $stock['available_qty'] . ' ' . $stock['unit_name'] . ' of ' . $stock['material_type_name'] . ' was at site for this date.']);
-                }
+        // The form sends nothing for a list that was emptied.
+        $work += ['materials_used' => [], 'machinery_used' => []];
+
+        $inventory = app(MaterialInventoryService::class)->reportableOn($projectId, $workDate)->keyBy('stock_key');
+        $totals = [];
+        foreach ($work['materials_used'] as $i => $row) {
+            $key = $row['stock_key'];
+            $stock = $inventory->get($key);
+            if (!$stock) {
+                throw ValidationException::withMessages(["works.{$workIndex}.materials_used.{$i}.stock_key" => 'This material is not in the site stock for this date. Enter it in Material Received first.']);
             }
-            DB::table('work_done_reported_materials')->where('work_done_item_id', $item->id)->delete();
-            foreach (array_values($work['materials_used']) as $i => $row) {
-                $stock = $inventory->get($row['stock_key']);
-                DB::table('work_done_reported_materials')->insert([
-                    'work_done_item_id'=>$item->id, 'stock_key'=>$stock['stock_key'],
-                    'material_type_id'=>$stock['material_type_id'], 'brand_master_id'=>$stock['brand_master_id'],
-                    'material_specification_id'=>$stock['material_specification_id'], 'material_grade_id'=>$stock['material_grade_id'],
-                    'unit_master_id'=>$stock['unit_master_id'], 'quantity_reported'=>$row['quantity'],
-                    'sort_order'=>$i+1, 'created_at'=>now(), 'updated_at'=>now(),
-                ]);
+            $totals[$key] = ($totals[$key] ?? 0) + (float)$row['quantity'];
+            if ($totals[$key] > (float)$stock['available_qty'] + 0.000001) {
+                throw ValidationException::withMessages(["works.{$workIndex}.materials_used.{$i}.quantity" => 'Only ' . $stock['available_qty'] . ' ' . $stock['unit_name'] . ' of ' . $stock['material_type_name'] . ' was at site for this date.']);
             }
         }
-        if (array_key_exists('machinery_used', $work)) {
-            DB::table('work_done_item_machinery')->where('work_done_item_id', $item->id)->delete();
-            foreach (array_values($work['machinery_used']) as $i => $machine) {
-                DB::table('work_done_item_machinery')->insert([
-                    'work_done_item_id' => $item->id,
-                    'equipment_name' => trim($machine['equipment_name']),
-                    'quantity' => (int) $machine['quantity'],
-                    'operating_hours' => $machine['operating_hours'] ?? null,
-                    'sort_order' => $i + 1,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
+        DB::table('work_done_reported_materials')->where('work_done_item_id', $item->id)->delete();
+        foreach (array_values($work['materials_used']) as $i => $row) {
+            $stock = $inventory->get($row['stock_key']);
+            DB::table('work_done_reported_materials')->insert([
+                'work_done_item_id'=>$item->id, 'stock_key'=>$stock['stock_key'],
+                'material_type_id'=>$stock['material_type_id'], 'brand_master_id'=>$stock['brand_master_id'],
+                'material_specification_id'=>$stock['material_specification_id'], 'material_grade_id'=>$stock['material_grade_id'],
+                'unit_master_id'=>$stock['unit_master_id'], 'quantity_reported'=>$row['quantity'],
+                'sort_order'=>$i+1, 'created_at'=>now(), 'updated_at'=>now(),
+            ]);
         }
-        if (array_key_exists('labours', $work)) {
-            $available = collect($this->attendanceGroupCounts($projectId, $workDate))->keyBy('id');
-            $totals = [];
-            foreach ($work['labours'] as $i => $row) {
-                $groupId = (int)$row['labour_group_id'];
-                $totals[$groupId] = ($totals[$groupId] ?? 0) + (int)$row['quantity'];
-                $group = $available->get($groupId);
-                if ($group && $totals[$groupId] > $group['available']) {
-                    throw ValidationException::withMessages(["works.labours.{$i}.quantity" =>
-                        ($group['name'] ?? 'Selected labour group') . ': ' . $totals[$groupId] . ' entered, but only ' . ($group['available'] ?? 0) . ' are present in approved attendance.']);
-                }
-            }
-            $item->labours()->delete();
-            foreach (array_values($work['labours']) as $i => $row) {
-                $item->labours()->create(['labour_group_id'=>$row['labour_group_id'], 'quantity'=>$row['quantity'], 'sort_order'=>$i+1]);
-            }
+
+        DB::table('work_done_item_machinery')->where('work_done_item_id', $item->id)->delete();
+        foreach (array_values($work['machinery_used']) as $i => $machine) {
+            DB::table('work_done_item_machinery')->insert([
+                'work_done_item_id' => $item->id,
+                'equipment_name' => trim($machine['equipment_name']),
+                'quantity' => (int) $machine['quantity'],
+                'operating_hours' => $machine['operating_hours'] ?? null,
+                'sort_order' => $i + 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
+
+        $this->saveLabour($item, $work['labour_ids'] ?? [], $workIndex, $projectId, $workDate);
+    }
+
+    /** The labourers who did this activity. Each must be marked present at the site that day. */
+    private function saveLabour(WorkDoneItem $item, array $labourIds, int $workIndex, int $projectId, string $workDate): void
+    {
+        $labourIds = collect($labourIds)->map(fn ($id): int => (int) $id)->filter()->unique()->values();
+
+        // Entries made before labour was chosen by name keep their counts until names replace them.
+        $item->labours()->when($labourIds->isEmpty(), fn ($rows) => $rows->whereNotNull('labour_id'))->delete();
+
+        if ($labourIds->isEmpty()) {
+            return;
+        }
+
+        $present = app(PresentLabourService::class)->on($projectId, $workDate);
+        $missing = $labourIds->diff($present->keys());
+
+        if ($missing->isNotEmpty()) {
+            $names = Labour::withTrashed()->whereKey($missing)->orderBy('full_name')->pluck('full_name')->implode(', ');
+            throw ValidationException::withMessages([
+                "works.{$workIndex}.labour_ids" => 'Not marked present at this site on '
+                    .Carbon::parse($workDate)->format('d M Y').': '.($names ?: 'the chosen labour')
+                    .'. Remove them from this activity, or correct the attendance.',
+            ]);
+        }
+
+        foreach ($labourIds as $position => $labourId) {
+            $labour = $present[$labourId];
+            $item->labours()->create([
+                'labour_id' => $labourId,
+                'labour_group_id' => $labour['labour_group_id'],
+                'contractor_id' => $labour['contractor_id'],
+                'quantity' => 1,
+                'sort_order' => $position + 1,
+            ]);
+        }
+    }
+
+    /** The form sends itself in the background, so that a problem leaves everything on the screen, photos included. */
+    private function saved(Request $request, string $url, string $message): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $message);
+
+            return response()->json(['redirect' => $url]);
+        }
+
+        return redirect($url)->with('success', $message);
+    }
+
+    private function notSaved(Request $request, Throwable $exception, string $message): RedirectResponse|JsonResponse
+    {
+        $refused = $exception instanceof HttpExceptionInterface && $exception->getStatusCode() < 500;
+        $message = $refused && $exception->getMessage() !== '' ? $exception->getMessage() : $message;
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message], $refused ? $exception->getStatusCode() : 500)
+            : back()->withInput()->with('error', $message);
+    }
+
+    /** The form sends the chosen labour of a work as "12,15,40". */
+    public static function labourIds(array $work): array
+    {
+        $ids = $work['labour_ids'] ?? [];
+
+        return collect(is_string($ids) ? explode(',', $ids) : $ids)->filter()->values()->all();
     }
 
     private function validatePayload(
         Request $request,
         bool $updating = false
     ): array {
+        if (is_array($request->input('works'))) {
+            $request->merge(['works' => collect($request->input('works'))
+                ->map(fn ($work) => is_array($work) ? ['labour_ids' => self::labourIds($work)] + $work : $work)
+                ->all()]);
+        }
+
         return $request->validate([
             'project_id' => [
                 'required',
@@ -1014,10 +1040,8 @@ class WorkDoneController extends Controller
                 'exists:material_consumeds,id',
             ],
 
-            'works.*.labours' => ['nullable', 'array', 'max:100'],
-            'works.*.labours.*.labour_group_id' => ['required', 'integer', 'exists:labour_groups,id'],
-
-            'works.*.labours.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
+            'works.*.labour_ids' => ['nullable', 'array', 'max:500'],
+            'works.*.labour_ids.*' => ['integer'],
             'works.*.machinery_used' => ['sometimes', 'array', 'max:100'],
             'works.*.machinery_used.*.equipment_name' => ['required', 'string', 'max:200'],
             'works.*.machinery_used.*.quantity' => ['required', 'integer', 'min:1', 'max:10000'],
@@ -1079,6 +1103,12 @@ class WorkDoneController extends Controller
 
             'works.*.photos.*.file.max' =>
                 'Each Work Done photo may be up to 10 MB.',
+        ], [
+            'works.*.bible_operation_id' => 'work operation',
+            'works.*.quantity_completed' => 'quantity completed',
+            'works.*.progress_percentage' => 'execution progress',
+            'works.*.execution_status' => 'execution status',
+            'works.*.photos.*.file' => 'photo',
         ]);
     }
 
@@ -1718,6 +1748,45 @@ class WorkDoneController extends Controller
         }
     }
 
+    /** The Work Activities the form opens with: what was typed before an error, what is saved, or one empty activity. */
+    private function formWorks(?WorkDoneHeader $workDone = null): array
+    {
+        $items = $workDone?->items->whereNull('dpr_id')->values() ?? collect();
+        $rows = fn (string $table) => DB::table($table)
+            ->whereIn('work_done_item_id', $items->pluck('id'))
+            ->orderBy('sort_order')
+            ->get()
+            ->groupBy('work_done_item_id');
+        $materials = $rows('work_done_reported_materials');
+        $machinery = $rows('work_done_item_machinery');
+
+        $saved = $items->map(fn (WorkDoneItem $item): array => $item->only([
+            'id', 'bible_operation_id', 'work_stage_id', 'activity_division_id', 'activity_id', 'work_activity_id',
+            'activity_mapping_id', 'contractor_id', 'project_block_id', 'project_floor_id', 'project_unit_id',
+            'project_room_id', 'project_subspace_id', 'quantity_completed', 'unit', 'progress_percentage',
+            'execution_status', 'remarks',
+        ]) + [
+            'materials_used' => $materials->get($item->id, collect())
+                ->map(fn ($row): array => ['stock_key' => $row->stock_key, 'quantity' => (float) $row->quantity_reported])->all(),
+            'machinery_used' => $machinery->get($item->id, collect())
+                ->map(fn ($row): array => ['equipment_name' => $row->equipment_name, 'quantity' => $row->quantity, 'operating_hours' => $row->operating_hours])->all(),
+            'labour_ids' => $item->labours->pluck('labour_id')->filter()->all(),
+        ])->all();
+
+        $works = collect(old('works', $saved ?: [[]]))->values();
+
+        return [
+            'works' => $works,
+            'labourNames' => Labour::withTrashed()
+                ->whereKey($works->flatMap(fn ($work): array => self::labourIds($work))->unique())
+                ->pluck('full_name', 'id'),
+            // Entries made before labour was chosen by name.
+            'labourCounts' => $items->mapWithKeys(fn (WorkDoneItem $item): array => [
+                $item->id => $item->labours->whereNull('labour_id')->isEmpty() ? '' : implode(', ', $item->labour_by_trade),
+            ])->filter(),
+        ];
+    }
+
     private function formData(
         ?int $projectId = null,
         ?string $workDate = null,
@@ -1906,6 +1975,11 @@ class WorkDoneController extends Controller
             'items.room',
             'items.subspace',
 
+            'items.bibleOperation',
+            'items.labours.labour.designationRole',
+            'items.labours.labourGroup',
+            'items.labours.designationRole',
+            'items.labours.contractor',
 
             'items.materialConsumptions.items.materialType',
             'items.materialConsumptions.items.brand',
@@ -2035,6 +2109,9 @@ class WorkDoneController extends Controller
 
                             'remarks' =>
                                 $item->remarks,
+
+                            'labour' =>
+                                $item->labour_by_trade,
 
                             'material_consumed_ids' =>
                                 $item
