@@ -198,6 +198,18 @@ class MaterialConsumptionTest extends TestCase
         $offered(today()->addDay()->toDateString())->assertJsonCount(0, 'data');
     }
 
+    public function test_old_entries_with_the_material_on_the_entry_itself_still_open(): void
+    {
+        DB::table('materials')->insert(['id' => 1, 'material_name' => 'River sand']);
+        $id = DB::table('material_consumeds')->insertGetId([
+            'project_id' => 1, 'user_id' => $this->engineer->id, 'consumed_date' => today()->toDateString(), 'status' => 'Submitted',
+            'material_id' => 1, 'activity_id' => 1, 'unit' => 'CFT', 'quantity_consumed' => 12, 'wastage_quantity' => 0,
+        ]);
+
+        $this->actingAs($this->engineer)->get(route('material-consumed.index'))->assertOk()->assertSee('River sand')->assertSee('Slab casting');
+        $this->get(route('material-consumed.show', $id))->assertOk()->assertSee('River sand');
+    }
+
     private function consume(array ...$rows): TestResponse
     {
         return $this->actingAs($this->engineer)->post(route('material-consumed.store'), $this->form($rows));
