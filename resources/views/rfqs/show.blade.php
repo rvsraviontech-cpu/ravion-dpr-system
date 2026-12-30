@@ -8,7 +8,7 @@
             <h1 class="mt-2 text-2xl font-bold text-gray-900">{{ $rfq->rfq_number }}</h1>
             <p class="mt-1 text-sm text-gray-500">Project: {{ $rfq->project?->project_name ?? '-' }} · Deadline: {{ $rfq->submission_deadline ? \Illuminate\Support\Carbon::parse($rfq->submission_deadline)->format('d M Y, h:i A') : '-' }}</p>
         </div>
-        <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">{{ $rfq->status }}</span>
+        <span class="rounded-full {{ $rfq->status === 'Cancelled' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700' }} px-3 py-1 text-xs font-semibold">{{ $rfq->status }}</span>
     </div>
 
     @if (session('rfq_invitation_error'))
