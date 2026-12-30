@@ -596,6 +596,9 @@
                         <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $accountsStatusClasses }}">
                             Accounts: {{ $accountsStatus }}
                         </span>
+                        @if($materialReceived->has_extra)
+                            <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">More than ordered</span>
+                        @endif
                     </div>
 
                     <div class="mt-4 grid grid-cols-2 gap-2">
@@ -642,7 +645,7 @@
                                     @method('PATCH')
 
                                     <button type="submit"
-                                            onclick="return confirm('Approve this material receipt?')"
+                                            onclick="return confirm('Approve this material receipt?{{ $materialReceived->has_extra ? ' It has more than was ordered.' : '' }}')"
                                             class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
                                         Approve Receipt
                                     </button>
@@ -882,6 +885,9 @@
                                 @if($materialReceived->status === 'Draft' && $materialReceived->return_reason)
                                     <div class="mt-1 text-xs font-semibold text-amber-800" title="{{ $materialReceived->return_reason }}">Sent back</div>
                                 @endif
+                                @if($materialReceived->has_extra)
+                                    <div class="mt-1 text-xs font-semibold text-amber-800">More than ordered</div>
+                                @endif
                             </td>
 
                             <td class="px-2 py-3">
@@ -923,7 +929,7 @@
                                             @method('PATCH')
 
                                             <button type="submit"
-                                                    onclick="return confirm('Approve this material receipt?')"
+                                                    onclick="return confirm('Approve this material receipt?{{ $materialReceived->has_extra ? ' It has more than was ordered.' : '' }}')"
                                                     class="w-full rounded px-3 py-1.5 text-center text-xs font-semibold bg-green-700 text-white hover:bg-green-800">
                                                 Approve
                                             </button>

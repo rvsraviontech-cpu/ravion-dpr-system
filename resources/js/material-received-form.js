@@ -31,12 +31,16 @@ function setupLines(form) {
         if (line.dataset.limited !== undefined && got + missing > expected + 0.0005) {
             return { problem: `Only ${show(expected)} is pending. Enter anything extra as a separate direct receipt.` };
         }
+        const extra = line.dataset.ordered !== undefined && got + missing > expected + 0.0005 ? got + missing - expected : 0;
+        if (extra && missing) return { problem: `Only ${show(expected)} is pending, so it cannot be short as well.` };
         if (got + missing === 0) return { text: '' };
 
         const left = Math.max(0, expected - got - missing);
         return {
             entered: true,
+            extra,
             text: [
+                extra ? `${show(extra)} more than ordered, marked for PMO` : '',
                 bad > 0 ? `${show(got - bad)} goes into stock` : '',
                 missing > 0 ? `${show(missing)} short, will not be expected any more` : '',
                 left > 0.0005 ? `${show(left)} still to come` : '',
@@ -46,10 +50,10 @@ function setupLines(form) {
 
     function refresh() {
         const entered = lines.filter(line => {
-            const { problem, text, entered: hasQuantity } = read(line);
+            const { problem, text, extra, entered: hasQuantity } = read(line);
             const { result } = parts(line);
             result.textContent = problem || text;
-            result.className = `mt-2 text-sm ${problem ? 'font-semibold text-red-700' : 'text-gray-600'}`;
+            result.className = `mt-2 text-sm ${problem ? 'font-semibold text-red-700' : extra ? 'font-semibold text-amber-800' : 'text-gray-600'}`;
             result.hidden = !result.textContent;
             line.toggleAttribute('data-entered', Boolean(hasQuantity));
             return hasQuantity;

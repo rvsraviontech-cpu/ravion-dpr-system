@@ -235,8 +235,14 @@ class MaterialReceiptService
                 continue;
             }
 
-            // An order or dispatch cannot be over-received; a requirement is only an estimate.
-            if ($line && $type !== MaterialReceived::SOURCE_REQUIREMENT && $received + $short - $line['expected'] > self::TOLERANCE) {
+            // A vendor can bring more than was ordered, which is marked for PMO. A dispatch cannot
+            // grow on the way, and a requirement is only an estimate.
+            $excess = $line ? $this->aboveExpected($received + $short, $line['expected']) : 0.0;
+            if ($excess > 0 && $type === MaterialReceived::SOURCE_PURCHASE_ORDER && $short > 0) {
+                $errors["items.{$index}.quantity_received"][] = "{$name}: only ".formatQuantity($line['expected'])." {$line['unit_name']} is pending, so it cannot be short as well. Correct the received or the short quantity.";
+                continue;
+            }
+            if ($excess > 0 && $type === MaterialReceived::SOURCE_DISPATCH) {
                 $errors["items.{$index}.quantity_received"][] = "{$name}: only ".formatQuantity($line['expected'])." {$line['unit_name']} is pending. Enter anything extra as a separate direct receipt.";
                 continue;
             }
@@ -265,6 +271,7 @@ class MaterialReceiptService
                 ...($line['columns'] ?? []),
                 ...$identity,
                 'quantity_received' => $received,
+                'excess_quantity' => $type === MaterialReceived::SOURCE_PURCHASE_ORDER ? $excess : 0,
                 'accepted_quantity' => round($received - $damaged - $rejected, 3),
                 'short_quantity' => $short,
                 'damaged_quantity' => $damaged,
@@ -272,6 +279,8 @@ class MaterialReceiptService
                 'remarks' => trim((string) ($row['remarks'] ?? '')) ?: null,
             ];
         }
+
+        $errors += $this->extraOnTheWrongLine($prepared, $lines);
 
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -284,6 +293,49 @@ class MaterialReceiptService
         }
 
         return $prepared;
+    }
+
+    /**
+     * One ordered material can be split between requirements. It is only extra once
+     * every part of it has come.
+     *
+     * @return array<string, array<int, string>>
+     */
+    private function extraOnTheWrongLine(array $prepared, Collection $lines): array
+    {
+        $entered = collect($prepared)->keyBy('purchase_order_item_allocation_id');
+        $errors = [];
+
+        foreach ($prepared as $index => $row) {
+            if ($row['excess_quantity'] <= 0) {
+                continue;
+            }
+
+            $open = $lines->first(function (array $line) use ($row, $entered): bool {
+                $other = $entered->get($line['id']);
+
+                return $line['columns']['purchase_order_item_id'] === $row['purchase_order_item_id']
+                    && $line['id'] !== $row['purchase_order_item_allocation_id']
+                    && $line['expected'] - ($other ? $other['quantity_received'] + $other['short_quantity'] : 0) > self::TOLERANCE;
+            });
+
+            if ($open) {
+                $errors["items.{$index}.quantity_received"][] = "{$open['product_name']}: "
+                    .formatQuantity($open['expected'])." {$open['unit_name']} of it is still pending"
+                    .($open['requirement_id'] ? ' for MR-'.str_pad((string) $open['requirement_id'], 4, '0', STR_PAD_LEFT) : ' on another line')
+                    .'. Fill that line first, then enter what is extra.';
+            }
+        }
+
+        return $errors;
+    }
+
+    /** How much more came than was pending, ignoring rounding. */
+    private function aboveExpected(float $quantity, float $expected): float
+    {
+        $excess = round($quantity - max(0.0, $expected), 3);
+
+        return $excess > self::TOLERANCE ? $excess : 0.0;
     }
 
     /**
@@ -530,7 +582,13 @@ class MaterialReceiptService
             }
 
             if ($sign > 0) {
-                $this->requirePending($item, $allocation->pending_quantity);
+                // The engineer saw how much was extra when saving. More than that means another
+                // receipt was entered since, perhaps for the same delivery.
+                $this->requirePending($item, $allocation->pending_quantity, (float) $item->excess_quantity);
+                $item->update(['excess_quantity' => $this->aboveExpected(
+                    (float) $item->quantity_received + (float) $item->short_quantity,
+                    $allocation->pending_quantity
+                )]);
             }
 
             $this->addQuantities($allocation, $item, $sign);
@@ -539,11 +597,18 @@ class MaterialReceiptService
         }
 
         if (in_array($order->status, [PurchaseOrder::STATUS_ISSUED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED, PurchaseOrder::STATUS_RECEIVED], true)) {
-            $order->update(['status' => $this->progress(
-                PurchaseOrderItem::query()->where('purchase_order_id', $order->id)->lockForUpdate()->get(),
-                'ordered_quantity',
-                [PurchaseOrder::STATUS_ISSUED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED, PurchaseOrder::STATUS_RECEIVED]
-            )]);
+            $items = PurchaseOrderItem::query()->where('purchase_order_id', $order->id)->lockForUpdate()->get();
+            $status = $this->progress($items, 'ordered_quantity',
+                [PurchaseOrder::STATUS_ISSUED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED, PurchaseOrder::STATUS_RECEIVED]);
+
+            // Extra on one requirement's share does not deliver the share of another.
+            if ($status === PurchaseOrder::STATUS_RECEIVED && PurchaseOrderItemAllocation::query()
+                ->whereIn('purchase_order_item_id', $items->modelKeys())->get()
+                ->contains(fn (PurchaseOrderItemAllocation $allocation): bool => ! $allocation->is_fully_accounted)) {
+                $status = PurchaseOrder::STATUS_PARTIALLY_RECEIVED;
+            }
+
+            $order->update(['status' => $status]);
         }
     }
 
@@ -610,9 +675,10 @@ class MaterialReceiptService
         ]);
     }
 
-    private function requirePending(MaterialReceivedItem $item, float $pending): void
+    /** @param  float  $extra  part of the receipt that was knowingly entered above what is pending */
+    private function requirePending(MaterialReceivedItem $item, float $pending, float $extra = 0): void
     {
-        if ((float) $item->quantity_received + (float) $item->short_quantity - $pending > self::TOLERANCE) {
+        if ((float) $item->quantity_received + (float) $item->short_quantity - $extra - $pending > self::TOLERANCE) {
             $this->fail($item->display_name.': only '.formatQuantity(max(0, $pending)).' is pending now, because another receipt was entered after this draft. Edit the draft and enter the correct quantity.');
         }
     }
