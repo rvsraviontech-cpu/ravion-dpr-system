@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Support\ProjectAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +22,10 @@ class WorkDoneBibleOperationLookupController extends Controller
         $projectId = (int)$v['project_id'];
         $user = $request->user();
         abort_unless($user, 403);
-        $roles = method_exists($user,'roles') ? $user->roles()->pluck('name')->all() : [(string)($user->role->name ?? (is_string($user->role ?? null) ? $user->role : ''))];
-        $manager = collect($roles)->contains(fn($role) => in_array(strtolower(trim((string)$role)), ['admin','pmo'],true));
-        if (!$manager) abort_unless(method_exists($user,'projects') && $user->projects()->where('projects.id',$projectId)->exists(),403,'You are not assigned to this project.');
+        // Same rule as the Work Done form: only engineers are limited to their assigned projects.
+        if (ProjectAccess::isLimitedToAssignedProjects()) {
+            abort_unless($user->projects()->where('projects.id', $projectId)->exists(), 403, 'You are not assigned to this project.');
+        }
 
         $assignment = DB::table('work_done_bible_project_type_assignments')->where('project_id',$projectId)->first();
         $query = DB::table('work_done_bible_operations as o')
