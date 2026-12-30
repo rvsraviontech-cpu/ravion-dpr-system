@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItemAllocation;
 use App\Models\Vendor;
+use App\Services\MaterialRequirementCancellation;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -486,6 +487,10 @@ class PurchaseOrderController extends Controller
             422,
             'A Purchase Order must contain at least one item before it can be placed.'
         );
+
+        if ($cancelled = MaterialRequirementCancellation::cancelledInOrder($purchaseOrder)) {
+            return back()->with('error', "{$cancelled} was cancelled, so this order cannot be placed. Make a new Purchase Order if other materials are still needed.");
+        }
 
         DB::transaction(function () use ($purchaseOrder) {
             $now = now();

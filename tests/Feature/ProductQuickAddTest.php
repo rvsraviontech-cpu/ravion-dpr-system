@@ -14,6 +14,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Tests\Concerns\CreatesSimpleTables;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,8 @@ use Tests\TestCase;
  */
 class ProductQuickAddTest extends TestCase
 {
+    use CreatesSimpleTables;
+
     private ProductCatalogueService $catalogue;
 
     private User $engineer;
@@ -257,21 +260,7 @@ class ProductQuickAddTest extends TestCase
             'product_reviews' => [['entry_type', 'entry_name', 'status', 'outcome', 'reviewed_at'], ['material_type_id', 'entry_id', 'is_new', 'project_id', 'requested_by', 'reviewed_by']],
         ];
 
-        foreach ($tables as $name => [$texts, $numbers]) {
-            Schema::create($name, function (Blueprint $table) use ($texts, $numbers): void {
-                $table->id();
-                foreach ($texts as $column) {
-                    $table->text($column)->nullable();
-                }
-                foreach ($numbers as $column) {
-                    $table->integer($column)->nullable();
-                }
-                if ($table->getTable() !== 'permission_role') {
-                    $table->boolean('is_active')->default(true);
-                }
-                $table->timestamps();
-            });
-        }
+        $this->createSimpleTables($tables);
 
         Schema::create('notifications', function (Blueprint $table): void {
             $table->uuid('id')->primary();

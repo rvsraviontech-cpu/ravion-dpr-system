@@ -55,6 +55,7 @@ export default function setupMaterialRequirementForm() {
     let items = saved.items;
     let editing = null;
     let product = null; // Answer of the product details call.
+    let chosenCategory = { trade: '', main: '', sub: '' }; // Narrows the search; a chosen product shows its own.
     let browsedCategory = null; // Limits sizes to the category the product was browsed from.
     let unitChosen = false;
     let turn = 0;
@@ -102,9 +103,20 @@ export default function setupMaterialRequirementForm() {
         return true;
     }
 
+    /** The category to show for the product: the user's own choice, else that of its size, else the first. */
+    function categoryOf(chosen) {
+        const rows = product.bible_mappings;
+        const inChoice = row => String(row.trade.id) === chosenCategory.trade
+            && (!chosenCategory.main || String(row.main_category.id) === chosenCategory.main)
+            && (!chosenCategory.sub || String(row.sub_category.id) === chosenCategory.sub);
+        return rows.find(inChoice)
+            || rows.find(row => chosen.material_variant_id && String(row.material_variant_id) === String(chosen.material_variant_id))
+            || rows[0];
+    }
+
     function showProduct(chosen) {
         // The search result carries a category line; keep it in step with the details.
-        const path = product.bible_mappings[0];
+        const path = categoryOf(chosen);
         selector.selectedProduct = {
             id: product.id,
             name: product.name,
@@ -112,12 +124,9 @@ export default function setupMaterialRequirementForm() {
             bible_paths: path ? [{ trade_name: path.trade.name, main_name: path.main_category.name, sub_name: path.sub_category.name }] : [],
         };
 
-        // A recent or edited item can come from another category than the one shown.
-        const shown = picker.value();
-        const inShown = product.bible_mappings.some(row => String(row.trade.id) === shown.trade
-            && (!shown.main || String(row.main_category.id) === shown.main)
-            && (!shown.sub || String(row.sub_category.id) === shown.sub));
-        if (shown.trade && !inShown) clearCategories();
+        if (path) picker.show({ trade: path.trade, main: path.main_category, sub: path.sub_category });
+        else picker.set();
+        byId('clear-categories').hidden = true;
 
         byId('selected-product-name').textContent = product.name;
         byId('selected-product-waiting').hidden = !product.waiting_for_review;
@@ -217,6 +226,8 @@ export default function setupMaterialRequirementForm() {
         browsedCategory = null;
         unitChosen = false;
         panel.hidden = true;
+        picker.set(chosenCategory);
+        byId('clear-categories').hidden = !chosenCategory.trade;
         byId('recent-materials').hidden = saved.recent.length === 0;
         byId('editing-badge').hidden = true;
         byId('add-item').textContent = 'Add to list';
@@ -233,7 +244,7 @@ export default function setupMaterialRequirementForm() {
 
     form.addEventListener('ravion-product-selected', event => {
         if (clearing) return;
-        browsedCategory = picker.value().sub || null;
+        browsedCategory = chosenCategory.sub || null;
         chooseProduct(event.detail.product.id, event.detail.product.name);
     });
     form.addEventListener('ravion-product-cleared', () => {
@@ -253,23 +264,24 @@ export default function setupMaterialRequirementForm() {
 
     /** Narrow the search to the chosen category. The products show once it is complete. */
     function applyCategories(showResults = false) {
-        const { trade, main, sub } = picker.value();
+        const { trade, main, sub } = chosenCategory;
         const chosen = Object.entries({ trade_id: trade, main_category_id: main, sub_category_id: sub }).filter(([, id]) => id);
         byId('clear-categories').hidden = !trade;
         selector.setCategory(Object.fromEntries(chosen), showResults);
     }
 
     function clearCategories() {
+        chosenCategory = { trade: '', main: '', sub: '' };
         picker.set();
         applyCategories();
     }
 
     categories.addEventListener('change', () => {
         const wasEditing = editing !== null;
+        chosenCategory = picker.value();
         if (product) closeProduct();
         say(wasEditing ? 'The item in the list was not changed.' : '');
-        const { sub } = picker.value();
-        applyCategories(Boolean(sub) || selector.query.trim().length >= 2);
+        applyCategories(Boolean(chosenCategory.sub) || selector.query.trim().length >= 2);
     });
     byId('clear-categories').addEventListener('click', clearCategories);
     form.addEventListener('ravion-category-clear', () => {

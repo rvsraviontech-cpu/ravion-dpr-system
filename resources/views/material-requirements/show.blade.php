@@ -27,6 +27,7 @@
         'Approved' => 'bg-green-100 text-green-800',
         'Submitted' => 'bg-blue-100 text-blue-800',
         'Rejected' => 'bg-red-100 text-red-800',
+        'Cancelled' => 'bg-gray-200 text-gray-700',
         default => 'bg-yellow-100 text-yellow-800',
     };
 
@@ -94,6 +95,12 @@
                 </form>
             @endif
 
+            @if($canCancel)
+                <button type="button" class="btn btn-danger" onclick="document.getElementById('cancel-requirement').showModal()">
+                    Cancel MR
+                </button>
+            @endif
+
             <a href="{{ route('material-requirements.pdf', $materialRequirement) }}"
                class="btn btn-secondary">
                 Download PDF
@@ -115,6 +122,13 @@
     @if(session('error'))
         <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
             {{ session('error') }}
+        </div>
+    @endif
+
+    @if($materialRequirement->is_cancelled)
+        <div class="mb-4 rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-800">
+            <span class="font-semibold">Cancelled</span> by {{ $materialRequirement->canceller?->name ?? '-' }} on {{ $materialRequirement->cancelled_at?->format('d M Y, h:i A') ?? '-' }}.
+            Reason: {{ $materialRequirement->cancellation_reason }}
         </div>
     @endif
 
@@ -203,7 +217,8 @@
                         <td class="sheet-mid">{{ $item->unit_label ?: '-' }}</td>
                         <td class="sheet-num font-semibold">{{ formatQuantity($item->required_quantity) }}</td>
                         <td class="sheet-num">{{ formatQuantity((float) $item->fulfilled_quantity) }}</td>
-                        <td class="sheet-num {{ $item->pending_quantity > 0 ? 'text-orange-700' : '' }}">{{ formatQuantity($item->pending_quantity) }}</td>
+                        @php($pending = $materialRequirement->is_cancelled ? 0 : $item->pending_quantity)
+                        <td class="sheet-num {{ $pending > 0 ? 'text-orange-700' : '' }}">{{ formatQuantity($pending) }}</td>
                         @if($hasRemarks)<td class="hidden md:table-cell">{{ $item->remarks }}</td>@endif
                     </tr>
                 @empty
@@ -215,5 +230,9 @@
         </table>
     </div>
 </div>
+
+@if($canCancel)
+    @include('material-requirements._cancel')
+@endif
 
 @endsection

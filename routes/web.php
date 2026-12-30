@@ -2387,6 +2387,11 @@ Route::resource('material-received', MaterialReceivedController::class)
         ->name('material-requirements.approve')
         ->middleware('permission:material_required.approve');
 
+    // Who may cancel depends on the status: see MaterialRequirementCancellation::allowed().
+    Route::patch('/material-requirements/{materialRequirement}/cancel', [MaterialRequirementController::class, 'cancel'])
+        ->name('material-requirements.cancel')
+        ->middleware('permission:material_required.view');
+
     Route::get('/stock-register', [StockRegisterController::class, 'index'])
         ->name('stock-register.index')
         ->middleware('permission:material_ledger.view');

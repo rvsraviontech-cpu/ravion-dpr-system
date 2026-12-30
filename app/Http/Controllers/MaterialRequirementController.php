@@ -11,6 +11,7 @@ use App\Models\MaterialType;
 use App\Models\MaterialVariant;
 use App\Models\Project;
 use App\Models\ProjectBlock;
+use App\Services\MaterialRequirementCancellation;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -183,7 +184,15 @@ class MaterialRequirementController extends Controller
     {
         $materialRequirement->load($this->requirementRelationships());
 
-        return view('material-requirements.show', compact('materialRequirement'));
+        $cancellation = app(MaterialRequirementCancellation::class);
+        $canCancel = $cancellation->allowed($materialRequirement, auth()->user());
+
+        return view('material-requirements.show', [
+            'materialRequirement' => $materialRequirement,
+            'canCancel' => $canCancel,
+            'openOrders' => $canCancel ? $cancellation->openOrders($materialRequirement) : collect(),
+            'openDispatches' => $canCancel ? $cancellation->openDispatches($materialRequirement) : collect(),
+        ]);
     }
 
     public function exportPdf(MaterialRequirement $materialRequirement)
@@ -418,6 +427,36 @@ class MaterialRequirementController extends Controller
         );
 
         return back()->with('success', 'Material requirement approved successfully.');
+    }
+
+    public function cancel(
+        Request $request,
+        MaterialRequirement $materialRequirement,
+        MaterialRequirementCancellation $cancellation
+    ): RedirectResponse {
+        abort_unless($materialRequirement->is_cancelled || $cancellation->allowed($materialRequirement, $request->user()), 403);
+
+        $validated = $request->validateWithBag('cancel', [
+            'reason' => ['required', 'string', 'max:400'],
+            'purchase_orders' => ['nullable', 'array'],
+            'purchase_orders.*' => ['integer', 'distinct'],
+        ], ['reason.required' => 'Enter why it is cancelled.']);
+
+        $orderIds = array_map('intval', $validated['purchase_orders'] ?? []);
+        abort_if($orderIds !== [] && ! $request->user()->hasPermission('purchase_orders.place_order'), 403);
+
+        try {
+            $orders = $cancellation->cancel($materialRequirement, trim($validated['reason']), $orderIds, $request->user());
+        } catch (ValidationException $exception) {
+            throw $exception->errorBag('cancel');
+        }
+
+        $message = "{$materialRequirement->number} cancelled.";
+        if ($orders->isNotEmpty()) {
+            $message .= ' Also cancelled: '.$orders->pluck('po_number')->implode(', ').'. Please tell the vendor.';
+        }
+
+        return redirect()->route('material-requirements.show', $materialRequirement)->with('success', $message);
     }
 
     public function destroy(MaterialRequirement $materialRequirement): RedirectResponse
@@ -713,6 +752,7 @@ class MaterialRequirementController extends Controller
             'block',
             'creator',
             'approver',
+            'canceller',
             'items.activityDivision',
             'items.activity',
             'items.materialType.productGroup',
