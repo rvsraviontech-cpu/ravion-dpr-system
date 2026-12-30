@@ -8,12 +8,12 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * The plain address opens the login page for someone who is not logged in.
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_the_home_address_opens_the_login_page(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('login'));
     }
 }

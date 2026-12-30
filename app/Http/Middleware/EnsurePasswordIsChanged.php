@@ -42,6 +42,7 @@ if ($request->is('client', 'client/*')) {
                 'password.change-required',
                 'password.change-required.update',
                 'logout',
+                'login',
             ])
         ) {
             return redirect()

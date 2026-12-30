@@ -74,7 +74,7 @@
 
         </div>
 
-        {{-- Home / Notifications. Log out is in the More menu, away from an accidental tap. --}}
+        {{-- Home / Notifications / Log out --}}
         <div class="flex items-center gap-1 shrink-0">
 
             {{-- Dashboard --}}
@@ -101,6 +101,39 @@
 
             @auth
                 @include('notifications.bell')
+
+                {{-- Asks first, so an accidental tap does not close a half-filled form. --}}
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        :aria-expanded="open"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-700 active:bg-red-50"
+                        aria-label="Log out"
+                        title="Log out"
+                    >
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 16l4-4-4-4M19 12H9M13 5V4a1 1 0 00-1-1H6a2 2 0 00-2 2v14a2 2 0 002 2h6a1 1 0 001-1v-1"/>
+                        </svg>
+                    </button>
+
+                    <div
+                        x-show="open"
+                        x-cloak
+                        class="absolute right-0 mt-2 w-60 rounded-xl border border-gray-200 bg-white p-4 shadow-lg"
+                    >
+                        <p class="text-xs text-gray-500">Logged in as</p>
+                        <p class="break-words text-sm font-semibold text-gray-900">{{ auth()->user()->name }}</p>
+                        @if(auth()->user()->role?->name)
+                            <p class="text-xs text-gray-500">{{ auth()->user()->role->name }}</p>
+                        @endif
+
+                        <form method="POST" action="{{ route('logout') }}" class="mt-3">
+                            @csrf
+                            <button type="submit" class="btn btn-danger w-full !py-2.5">Log out</button>
+                        </form>
+                    </div>
+                </div>
             @endauth
 
         </div>

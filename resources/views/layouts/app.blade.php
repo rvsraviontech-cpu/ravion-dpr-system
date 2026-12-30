@@ -42,6 +42,12 @@
     >
 
     <link
+        rel="icon"
+        type="image/svg+xml"
+        href="{{ asset('images/ravion-homes-mark.svg') }}"
+    >
+
+    <link
         rel="apple-touch-icon"
         href="{{ asset('pwa/icons/apple-touch-icon.png') }}"
     >

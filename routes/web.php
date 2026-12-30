@@ -110,9 +110,7 @@ use App\Http\Controllers\WorkDoneReviewController;
 | PUBLIC — WELCOME AND DASHBOARD
 |==========================================================================
 */
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [\App\Http\Controllers\MobileAppController::class, 'launch']);
 
 /*
 |--------------------------------------------------------------------------

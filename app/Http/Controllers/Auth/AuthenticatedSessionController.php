@@ -13,6 +13,9 @@ class AuthenticatedSessionController extends Controller
 {
     /**
      * Display the login view.
+     *
+     * Also shown to someone who is already logged in, so that a shared phone
+     * can change from one user to another.
      */
     public function create(): View
     {
@@ -24,11 +27,21 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+        $previousUser = $request->user();
+
         $request->authenticate();
 
-        $request->session()->regenerate();
+        $user = Auth::user();
 
-        $user = $request->user();
+        if ($previousUser && $previousUser->isNot($user)) {
+            // Nothing of the previous user stays on a shared phone,
+            // including their "Remember me" cookie.
+            Auth::logoutCurrentDevice();
+            $request->session()->invalidate();
+            Auth::login($user, $request->boolean('remember'));
+        }
+
+        $request->session()->regenerate();
 
         /*
          * Record successful login information.
