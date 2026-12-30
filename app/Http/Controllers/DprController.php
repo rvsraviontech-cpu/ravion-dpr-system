@@ -1854,7 +1854,7 @@ private function sitePhotoEntryPayload(
                 'contractor',
                 'block',
                 'floor',
-                'unit',
+                'projectUnit',
                 'room',
                 'subspace',
             ])
@@ -2680,7 +2680,7 @@ private function eligibleSitePhotoEntries(
         $location = collect([
             $plan->block?->name,
             $plan->floor?->name,
-            $plan->getRelation('unit')?->name,
+            $plan->projectUnit?->name,
             $plan->room?->name,
             $plan->subspace?->name,
         ])
