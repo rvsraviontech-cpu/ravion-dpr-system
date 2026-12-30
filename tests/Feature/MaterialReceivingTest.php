@@ -74,7 +74,7 @@ class MaterialReceivingTest extends TestCase
                 ['receipt_number', 'receipt_source', 'source_reference', 'storage_location', 'vendor_name', 'vehicle_number', 'driver_name', 'challan_number', 'bill_number', 'received_date', 'received_time', 'material_condition', 'site_engineer_verification_status', 'pmo_verification_status', 'accountant_verification_status', 'status', 'submitted_at', 'approved_at', 'return_reason', 'returned_at', 'remarks'],
                 ['purchase_order_id', 'material_dispatch_id', 'material_dispatch_receipt_id', 'material_requirement_id', 'project_id', 'user_id', 'project_block_id', 'project_floor_id', 'project_unit_id', 'vendor_id', 'contractor_id', 'material_category_id', 'material_id', 'approved_by', 'returned_by', ...$receiptQuantities],
             ],
-            'material_received_items' => [['material_condition', 'remarks'], ['material_received_id', 'purchase_order_item_id', 'purchase_order_item_allocation_id', 'material_requirement_item_id', 'material_dispatch_item_id', 'pending_material_classification_id', ...self::MATERIAL, ...$receiptQuantities, 'rate', 'tax_percent', 'sort_order']],
+            'material_received_items' => [['material_condition', 'remarks'], ['material_received_id', 'purchase_order_item_id', 'purchase_order_item_allocation_id', 'material_requirement_item_id', 'material_dispatch_item_id', 'pending_material_classification_id', ...self::MATERIAL, ...$receiptQuantities, 'excess_quantity', 'rate', 'tax_percent', 'sort_order']],
             'material_received_photos' => [['photo_type', 'file_path'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'sort_order']],
             'pending_material_classifications' => [['status'], []],
             'material_consumeds' => [['status', 'consumed_date'], ['project_id']],
@@ -110,11 +110,60 @@ class MaterialReceivingTest extends TestCase
         $this->assertEquals([50, 50], [$this->fulfilled(), $this->needed()]);
     }
 
-    public function test_more_than_ordered_is_refused(): void
+    public function test_extra_from_the_vendor_goes_on_the_order_and_is_marked_for_pmo(): void
     {
         $order = $this->order(60);
+        $header = ['receipt_source' => 'PO', 'purchase_order_id' => $order->id];
 
-        $this->receive(['receipt_source' => 'PO', 'purchase_order_id' => $order->id], ['source_line_id' => 1, 'quantity_received' => 61])
+        $this->receive($header, ['source_line_id' => 1, 'quantity_received' => 40])->assertSessionHas('success');
+        $this->receive($header, ['source_line_id' => 1, 'quantity_received' => 20.5, 'short_quantity' => 1])
+            ->assertSessionHasErrors('items.0.quantity_received');
+        $this->receive($header, ['source_line_id' => 1, 'quantity_received' => 20.5])->assertSessionHas('success');
+
+        $receipt = MaterialReceived::query()->latest('id')->first();
+        $this->assertEquals([0, 0.5], DB::table('material_received_items')->orderBy('id')->pluck('excess_quantity')->all());
+        $this->assertSame('Received', $order->fresh()->status);
+        $this->assertEquals([60.5, 39.5], [$this->fulfilled(), $this->needed()]);
+
+        $this->actingAs($this->pmo)->patch(route('material-received.send-back', $receipt), ['return_reason' => 'Return the extra'])->assertSessionHas('success');
+        $this->assertSame('Partially Received', $order->fresh()->status);
+        $this->assertEquals([40, 40], [$this->fulfilled(), $this->needed()], 'The last 20 bags are on order again.');
+    }
+
+    public function test_a_draft_does_not_turn_into_extra_when_the_delivery_was_entered_twice(): void
+    {
+        $order = $this->order(60);
+        $header = ['receipt_source' => 'PO', 'purchase_order_id' => $order->id];
+
+        $this->receive($header + ['submit_now' => 0], ['source_line_id' => 1, 'quantity_received' => 40.5])->assertSessionHas('success');
+        $this->receive($header, ['source_line_id' => 1, 'quantity_received' => 40.5])->assertSessionHas('success');
+
+        $this->actingAs($this->engineer)->patch(route('material-received.submit', 1))->assertSessionHas('error');
+        $this->assertSame('Draft', MaterialReceived::query()->find(1)->status);
+        $this->assertEquals(40.5, $this->fulfilled());
+    }
+
+    public function test_extra_waits_until_every_requirement_on_the_order_has_its_share(): void
+    {
+        $order = $this->order(60);
+        DB::table('purchase_order_item_allocations')->where('id', 1)->update(['allocated_quantity' => 40]);
+        DB::table('purchase_order_item_allocations')->insert(['id' => 2, 'purchase_order_item_id' => 1, 'material_requirement_item_id' => 1, 'allocated_quantity' => 20] + array_fill_keys(self::QUANTITIES, 0));
+        $header = ['receipt_source' => 'PO', 'purchase_order_id' => $order->id];
+
+        $this->receive($header, ['source_line_id' => 1, 'quantity_received' => 60])->assertSessionHasErrors('items.0.quantity_received');
+
+        $this->receive($header + ['items' => [
+            ['source_line_id' => 1, 'quantity_received' => 41],
+            ['source_line_id' => 2, 'quantity_received' => 20],
+        ]], [])->assertSessionHas('success');
+        $this->assertSame('Received', $order->fresh()->status);
+    }
+
+    public function test_a_dispatch_cannot_bring_more_than_was_sent(): void
+    {
+        $dispatch = $this->dispatchTo(1, 60, 1);
+
+        $this->receive(['receipt_source' => 'DISPATCH', 'material_dispatch_id' => $dispatch->id], ['source_line_id' => 1, 'quantity_received' => 61])
             ->assertSessionHasErrors('items.0.quantity_received');
         $this->assertDatabaseCount('material_receiveds', 0);
     }

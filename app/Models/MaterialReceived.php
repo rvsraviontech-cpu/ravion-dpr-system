@@ -370,6 +370,12 @@ class MaterialReceived extends Model
         return $this->items()->exists();
     }
 
+    /** More came than the purchase order asked for, so PMO should look before approving. */
+    public function getHasExtraAttribute(): bool
+    {
+        return $this->items->contains(fn (MaterialReceivedItem $item): bool => (float) $item->excess_quantity > 0);
+    }
+
     public function getHasMultipleItemsAttribute(): bool
     {
         if ($this->relationLoaded('items')) {

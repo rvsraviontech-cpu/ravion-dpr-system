@@ -85,7 +85,7 @@
                             $lineBrands = $brands->get($line['identity']['material_type_id'], collect());
                             $chosenBrand = $old('brand_master_id', $item?->brand_master_id ?? $line['identity']['brand_master_id']);
                         @endphp
-                        <div data-line data-expected="{{ $line['expected'] }}" data-unit="{{ $line['unit_name'] }}" data-name="{{ $line['product_name'] }}" @if($limited) data-limited @endif
+                        <div data-line data-expected="{{ $line['expected'] }}" data-unit="{{ $line['unit_name'] }}" data-name="{{ $line['product_name'] }}" @if($type === MaterialReceived::SOURCE_DISPATCH) data-limited @elseif($limited) data-ordered @endif
                              class="px-4 py-3 data-[entered]:bg-emerald-50/60 sm:px-5">
                             <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item?->id }}">
                             <input type="hidden" name="items[{{ $index }}][source_line_id]" value="{{ $line['id'] }}">

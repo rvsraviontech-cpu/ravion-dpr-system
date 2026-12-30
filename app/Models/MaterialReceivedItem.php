@@ -32,6 +32,7 @@ class MaterialReceivedItem extends Model
 
         // Quantity / unit
         'quantity_received',
+        'excess_quantity',
         'unit_master_id',
         'rate',
         'discount_amount',
@@ -64,6 +65,7 @@ class MaterialReceivedItem extends Model
         'unit_master_id' => 'integer',
 
         'quantity_received' => 'decimal:3',
+        'excess_quantity' => 'decimal:3',
         'accepted_quantity' => 'decimal:3',
         'short_quantity' => 'decimal:3',
         'damaged_quantity' => 'decimal:3',

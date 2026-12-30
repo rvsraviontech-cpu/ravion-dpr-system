@@ -20,6 +20,8 @@
     };
 
     $hasNewItems = $materialReceived->items->isNotEmpty();
+    // More than the purchase order asked for. PMO decides on it when approving.
+    $extraItems = $materialReceived->items->filter(fn ($item) => (float) $item->excess_quantity > 0);
     $user = auth()->user();
     $canSubmit = $user->hasPermission('material_received.create');
     $canEdit = $canSubmit || $user->hasPermission('material_received.edit');
@@ -85,7 +87,7 @@
                 <form method="POST" action="{{ route('material-received.approve', $materialReceived) }}">
                     @csrf
                     @method('PATCH')
-                    <button type="submit" onclick="return confirm('Approve this material receipt? The accepted quantities go into stock.')" class="btn btn-success w-full max-sm:min-h-11">Approve</button>
+                    <button type="submit" onclick="return confirm('Approve this material receipt? The accepted quantities go into stock{{ $extraItems->isNotEmpty() ? ', including what is more than ordered' : '' }}.')" class="btn btn-success w-full max-sm:min-h-11">Approve</button>
                 </form>
                 <button type="button" class="btn btn-secondary max-sm:min-h-11" onclick="document.getElementById('send-back').showModal()">Send back</button>
             @endif
@@ -150,6 +152,14 @@
             <span class="font-semibold">Possible double entry:</span> challan {{ $materialReceived->challan_number }} is also on
             <a href="{{ route('material-received.show', $sameChallan) }}" class="font-semibold underline">{{ $sameChallan->receipt_number ?: '#'.$sameChallan->id }}</a>
             ({{ $sameChallan->status }}, {{ $sameChallan->received_date?->format('d M Y') }}).
+        </div>
+    @endif
+
+    @if($extraItems->isNotEmpty())
+        <div class="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span class="font-semibold">More than ordered:</span>
+            {{ $extraItems->map(fn ($item) => $item->display_name.' '.formatQuantity($item->excess_quantity).' '.($item->unit?->unit_code ?: $item->unit?->unit_name).' extra')->implode(', ') }}.
+            @if($materialReceived->status === 'Submitted' && $user->hasPermission('material_received.approve')) Approving accepts the extra as well. Send it back if it should not be kept. @endif
         </div>
     @endif
 
@@ -394,6 +404,7 @@
                                 <div class="text-xs font-semibold text-gray-500">
                                     {{ $item->unit?->unit_name ?? '-' }}
                                 </div>
+                                @if((float) $item->excess_quantity > 0)<div class="text-xs font-semibold text-amber-800">{{ formatQuantity($item->excess_quantity) }} extra</div>@endif
                             </div>
                         </div>
 
@@ -503,6 +514,7 @@
 
                                 <td class="sheet-num">
                                     {{ formatQuantity($item->quantity_received) }}
+                                    @if((float) $item->excess_quantity > 0)<div class="text-xs font-semibold text-amber-800">{{ formatQuantity($item->excess_quantity) }} extra</div>@endif
                                 </td>
 
                                 <td>
