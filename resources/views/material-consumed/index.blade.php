@@ -1,713 +1,212 @@
 @extends('layouts.app')
 
 @section('content')
-
 @php
-    $inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-base text-gray-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 sm:py-2 sm:text-sm';
-
-    $roleName = auth()->user()->role?->name;
-
-    $hasPermission = function (string $permission) use ($roleName): bool {
-        if ($roleName === 'Admin') {
-            return true;
-        }
-
-        return auth()->user()
-            ->role
-            ?->permissions()
-            ->where('name', $permission)
-            ->where('is_active', true)
-            ->exists() ?? false;
+    $inputClass = 'h-11 w-full rounded-lg border-gray-300 text-sm shadow-sm lg:h-10';
+    $user = auth()->user();
+    $canCreate = $user->hasPermission('material_consumed.create');
+    $canEdit = $canCreate || $user->hasPermission('material_consumed.edit');
+    $canApprove = $user->hasPermission('material_consumed.approve');
+    $statusClass = fn (?string $status) => match ($status) {
+        'Approved' => 'bg-green-100 text-green-800',
+        'Submitted' => 'bg-blue-100 text-blue-800',
+        'Rejected' => 'bg-red-100 text-red-800',
+        default => 'bg-yellow-100 text-yellow-800',
     };
-
-    $canCreate = $hasPermission('material_consumed.create');
-    $canEdit = $hasPermission('material_consumed.edit');
-    $canApprove = $hasPermission('material_consumed.approve')
-        || in_array($roleName, ['PMO', 'DGM'], true);
+    // Old entries hold one material on the entry itself.
+    $materials = fn ($entry) => $entry->items->isNotEmpty()
+        ? $entry->items->map(fn ($item) => [
+            'name' => $item->materialType?->material_type_name ?? '-',
+            'details' => collect([$item->materialVariant?->variant_name, $item->specification?->specification_name, $item->grade?->grade_name, $item->brand?->brand_name])->filter()->unique()->implode(' · '),
+            'used' => formatQuantity($item->quantity_consumed).' '.($item->unit?->unit_code ?: $item->unit?->unit_name),
+            'wasted' => (float) $item->wastage_quantity > 0 ? formatQuantity($item->wastage_quantity) : null,
+        ])
+        : collect([[
+            'name' => $entry->material?->material_name ?? '-', 'details' => '',
+            'used' => trim(formatQuantity($entry->quantity_consumed).' '.$entry->unit),
+            'wasted' => (float) $entry->wastage_quantity > 0 ? formatQuantity($entry->wastage_quantity) : null,
+        ]]);
+    $workOf = fn ($entry) => $entry->items->map(fn ($item) => $item->activity?->activity_name ?? $item->activityDivision?->name)
+        ->push($entry->activity?->activity_name)->filter()->unique()->implode(', ');
+    $placeOf = fn ($entry) => collect([$entry->block, $entry->floor, $entry->getRelation('unit'), $entry->room, $entry->subspace])->filter()->pluck('name')->implode(' / ');
+    $cards = [
+        ['Entries today', $counts['today'], 'text-blue-700', ['consumed_date' => today()->toDateString()]],
+        ['With wastage today', $counts['wastage'], 'text-red-700', ['consumed_date' => today()->toDateString()]],
+        ['Draft', $counts['Draft'] ?? 0, 'text-yellow-700', ['status' => 'Draft']],
+        ['Waiting for approval', $counts['Submitted'] ?? 0, 'text-orange-700', ['status' => 'Submitted']],
+        ['Approved', $counts['Approved'] ?? 0, 'text-green-700', ['status' => 'Approved']],
+    ];
+    $filtered = collect(['consumed_date', 'project_id', 'status', 'search'])->contains(fn ($field) => request()->filled($field));
 @endphp
 
 <div class="mx-auto max-w-full">
-
-    {{-- Page Header --}}
-    <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-
+    <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">
-                Material Consumed
-            </h1>
-
-            <p class="mt-1 text-gray-500">
-                Track material consumption, wastage and approval status by project and activity.
-            </p>
+            <h1 class="text-2xl font-bold text-gray-900">Material Consumed</h1>
+            <p class="mt-1 text-gray-500">What each site used and wasted. Approved entries leave the stock.</p>
         </div>
-
         @if($canCreate)
-            <a href="{{ route('material-consumed.create') }}"
-               class="inline-flex w-full items-center justify-center rounded-lg px-5 py-3 font-semibold shadow-sm sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
-                + Add Material Consumed
-            </a>
+            <a href="{{ route('material-consumed.create') }}" class="btn btn-primary max-sm:min-h-12">+ Add Material Consumed</a>
         @endif
-
     </div>
 
     @if(session('success'))
-        <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
-            {{ session('success') }}
-        </div>
+        <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">{{ session('success') }}</div>
     @endif
-
     @if(session('error'))
-        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
-            {{ session('error') }}
-        </div>
+        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">{{ session('error') }}</div>
     @endif
 
-    {{-- Summary Cards --}}
-    <div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-2 xl:grid-cols-5 md:gap-4">
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-            <p class="text-sm text-gray-500">
-                Qty Consumed Today
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-blue-700">
-                {{ formatQuantity($totalConsumedToday) }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-            <p class="text-sm text-gray-500">
-                Wastage Today
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-red-700">
-                {{ formatQuantity($totalWastageToday) }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-            <p class="text-sm text-gray-500">
-                Draft Entries
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-yellow-700">
-                {{ $draftCount }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-            <p class="text-sm text-gray-500">
-                Submitted Entries
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-orange-700">
-                {{ $submittedCount }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-            <p class="text-sm text-gray-500">
-                Approved Entries
-            </p>
-
-            <p class="mt-2 text-2xl font-bold text-green-700">
-                {{ $approvedCount }}
-            </p>
-        </div>
-
+    <div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        @foreach($cards as [$label, $count, $colour, $filter])
+            <a href="{{ route('material-consumed.index', $filter) }}" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:border-accent">
+                <p class="text-sm text-gray-500">{{ $label }}</p>
+                <p class="mt-1 text-2xl font-bold {{ $colour }}">{{ $count }}</p>
+            </a>
+        @endforeach
     </div>
 
-    {{-- Filters --}}
-    <div class="mb-6" x-data="{ filtersOpen: false }">
-        <button type="button"
-                @click="filtersOpen = !filtersOpen"
-                class="mb-3 flex w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-left shadow-sm lg:hidden">
-            <div>
-                <div class="text-sm font-bold text-gray-800">Filters</div>
-                <div class="text-xs text-gray-500">Date, project, status and search</div>
-            </div>
-            <svg class="h-5 w-5 text-gray-500 transition-transform"
-                 :class="filtersOpen ? 'rotate-180' : ''"
-                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-            </svg>
-        </button>
-
-        <div x-show="filtersOpen" x-cloak class="lg:hidden">
-<form method="GET"
-          action="{{ route('material-consumed.index') }}"
-          class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Date
-                </label>
-
-                <input type="date"
-                       name="consumed_date"
-                       value="{{ request('consumed_date') }}"
-                       class="{{ $inputClass }}">
-            </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Project
-                </label>
-
-                <select name="project_id"
-                        class="{{ $inputClass }}">
-
+    <div class="mb-5" x-data="{ open: {{ $filtered ? 'true' : 'false' }} }">
+        <button type="button" @click="open = !open" :aria-expanded="open" class="btn btn-secondary mb-3 min-h-11 w-full lg:hidden">Filters</button>
+        <form method="GET" action="{{ route('material-consumed.index') }}" :class="open ? '' : 'max-lg:hidden'"
+              class="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
+            <label><span class="mb-1 block text-sm font-semibold text-gray-700">Date</span>
+                <input type="date" name="consumed_date" value="{{ request('consumed_date') }}" class="{{ $inputClass }}">
+            </label>
+            <label><span class="mb-1 block text-sm font-semibold text-gray-700">Project</span>
+                <select name="project_id" class="{{ $inputClass }}">
                     <option value="">All Projects</option>
-
                     @foreach($projects as $project)
-                        <option value="{{ $project->id }}"
-                            {{ (string) request('project_id') === (string) $project->id ? 'selected' : '' }}>
-                            {{ $project->project_name }}
-                        </option>
+                        <option value="{{ $project->id }}" @selected((string) request('project_id') === (string) $project->id)>{{ $project->project_name }}</option>
                     @endforeach
-
                 </select>
-            </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Status
-                </label>
-
-                <select name="status"
-                        class="{{ $inputClass }}">
-
+            </label>
+            <label><span class="mb-1 block text-sm font-semibold text-gray-700">Status</span>
+                <select name="status" class="{{ $inputClass }}">
                     <option value="">All Statuses</option>
-
-                    @foreach(['Draft', 'Submitted', 'Approved', 'Rejected'] as $status)
-                        <option value="{{ $status }}"
-                            {{ request('status') === $status ? 'selected' : '' }}>
-                            {{ $status }}
-                        </option>
+                    @foreach(['Draft', 'Submitted', 'Approved'] as $status)
+                        <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
                     @endforeach
-
                 </select>
+            </label>
+            <label><span class="mb-1 block text-sm font-semibold text-gray-700">Search</span>
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Material, brand, contractor" class="{{ $inputClass }}">
+            </label>
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-primary min-h-10 flex-1">Filter</button>
+                <a href="{{ route('material-consumed.index') }}" class="btn btn-secondary min-h-10 flex-1">Clear</a>
             </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Search
-                </label>
-
-                <input type="text"
-                       name="search"
-                       value="{{ request('search') }}"
-                       class="{{ $inputClass }}"
-                       placeholder="Material, brand, activity, contractor">
-            </div>
-
-            <div class="flex items-end gap-2">
-                <button type="submit"
-                        class="w-full rounded-lg px-5 py-3 text-sm font-semibold sm:w-auto sm:py-2.5 bg-brand text-white hover:bg-brand-hover">
-                    Filter
-                </button>
-
-                <a href="{{ route('material-consumed.index') }}"
-                   class="w-full rounded-lg px-5 py-3 text-center text-sm font-semibold sm:w-auto sm:py-2.5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                    Clear
-                </a>
-            </div>
-
-        </div>
-
-    </form>
-        </div>
-
-        <div class="hidden lg:block">
-<form method="GET"
-          action="{{ route('material-consumed.index') }}"
-          class="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Date
-                </label>
-
-                <input type="date"
-                       name="consumed_date"
-                       value="{{ request('consumed_date') }}"
-                       class="{{ $inputClass }}">
-            </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Project
-                </label>
-
-                <select name="project_id"
-                        class="{{ $inputClass }}">
-
-                    <option value="">All Projects</option>
-
-                    @foreach($projects as $project)
-                        <option value="{{ $project->id }}"
-                            {{ (string) request('project_id') === (string) $project->id ? 'selected' : '' }}>
-                            {{ $project->project_name }}
-                        </option>
-                    @endforeach
-
-                </select>
-            </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Status
-                </label>
-
-                <select name="status"
-                        class="{{ $inputClass }}">
-
-                    <option value="">All Statuses</option>
-
-                    @foreach(['Draft', 'Submitted', 'Approved', 'Rejected'] as $status)
-                        <option value="{{ $status }}"
-                            {{ request('status') === $status ? 'selected' : '' }}>
-                            {{ $status }}
-                        </option>
-                    @endforeach
-
-                </select>
-            </div>
-
-            <div>
-                <label class="mb-1 block text-sm font-semibold text-gray-700">
-                    Search
-                </label>
-
-                <input type="text"
-                       name="search"
-                       value="{{ request('search') }}"
-                       class="{{ $inputClass }}"
-                       placeholder="Material, brand, activity, contractor">
-            </div>
-
-            <div class="flex items-end gap-2">
-                <button type="submit"
-                        class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
-                    Filter
-                </button>
-
-                <a href="{{ route('material-consumed.index') }}"
-                   class="rounded-lg px-5 py-2.5 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                    Clear
-                </a>
-            </div>
-
-        </div>
-
-    </form>
-        </div>
+        </form>
     </div>
 
-    {{-- Mobile Material Consumption Register --}}
-    <div class="space-y-4 lg:hidden">
-        <div class="flex items-end justify-between">
-            <div>
-                <h2 class="text-lg font-bold text-gray-800">Material Consumption</h2>
-                <p class="text-xs text-gray-500">
-                    {{ $materialConsumeds->total() }} matching entr{{ $materialConsumeds->total() === 1 ? 'y' : 'ies' }}
-                </p>
-            </div>
-            <div class="text-xs text-gray-500">
-                {{ $materialConsumeds->firstItem() ?? 0 }}–{{ $materialConsumeds->lastItem() ?? 0 }}
-            </div>
-        </div>
-
-        @forelse($materialConsumeds as $index => $materialConsumed)
-            @php
-                $hasNewItems = $materialConsumed->items->isNotEmpty();
-
-                $statusClasses = match($materialConsumed->status) {
-                    'Approved' => 'bg-green-100 text-green-800',
-                    'Submitted' => 'bg-blue-100 text-blue-800',
-                    'Rejected' => 'bg-red-100 text-red-800',
-                    default => 'bg-yellow-100 text-yellow-800',
-                };
-
-                $itemCount = $hasNewItems ? $materialConsumed->items->count() : 1;
-                $primaryItem = $hasNewItems ? $materialConsumed->items->first() : null;
-
-                $primaryMaterial = $hasNewItems
-                    ? ($primaryItem?->materialType?->material_type_name ?? '-')
-                    : ($materialConsumed->material?->material_name ?? '-');
-
-                $primaryActivity = $hasNewItems
-                    ? ($primaryItem?->activity?->activity_name ?? '-')
-                    : ($materialConsumed->activity?->activity_name ?? '-');
-
-                $primaryConsumed = $hasNewItems
-                    ? formatQuantity($primaryItem?->quantity_consumed)
-                    : formatQuantity($materialConsumed->quantity_consumed);
-
-                $primaryWastage = $hasNewItems
-                    ? formatQuantity($primaryItem?->wastage_quantity)
-                    : formatQuantity($materialConsumed->wastage_quantity);
-
-                $primaryUnit = $hasNewItems
-                    ? ($primaryItem?->unit?->unit_name ?? '')
-                    : ($materialConsumed->unit ?? '');
-            @endphp
-
-            <article class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                <div class="bg-[#0F2A52] px-4 py-4 text-white">
+    {{-- Phone --}}
+    <div class="space-y-3 lg:hidden">
+        @foreach($materialConsumeds as $entry)
+            @php($rows = $materials($entry))
+            <article class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                <a href="{{ route('material-consumed.show', $entry) }}" class="block">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <div class="text-xs font-medium text-blue-100">
-                                {{ $materialConsumed->consumed_date?->format('d M Y') ?? '-' }}
-                            </div>
-                            <h3 class="mt-1 truncate text-base font-bold">
-                                {{ $materialConsumed->project?->project_name ?? '-' }}
-                            </h3>
-                            @if($materialConsumed->block)
-                                <div class="mt-1 truncate text-xs text-blue-100">
-                                    {{ $materialConsumed->block->name }}
-                                </div>
-                            @endif
+                            <h2 class="break-words font-bold text-gray-900">{{ $entry->project?->project_name ?? '-' }}</h2>
+                            <p class="text-sm text-gray-600">#{{ $entry->id }} · {{ $entry->consumed_date?->format('d M Y') }}@if($placeOf($entry)) · {{ $placeOf($entry) }}@endif</p>
                         </div>
-
-                        <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold {{ $statusClasses }}">
-                            {{ $materialConsumed->status }}
-                        </span>
+                        <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClass($entry->status) }}">{{ $entry->status }}</span>
                     </div>
-                </div>
-
-                <div class="p-4">
-                    <div class="grid grid-cols-3 gap-2">
-                        <div class="rounded-xl bg-blue-50 px-2 py-3 text-center">
-                            <div class="text-lg font-bold text-blue-800">{{ $itemCount }}</div>
-                            <div class="text-[10px] font-bold uppercase tracking-wide text-blue-700">Materials</div>
-                        </div>
-
-                        <div class="rounded-xl bg-green-50 px-2 py-3 text-center">
-                            <div class="text-lg font-bold text-green-800">
-                                {{ formatQuantity($materialConsumed->total_quantity_consumed) }}
-                            </div>
-                            <div class="text-[10px] font-bold uppercase tracking-wide text-green-700">Consumed</div>
-                        </div>
-
-                        <div class="rounded-xl bg-red-50 px-2 py-3 text-center">
-                            <div class="text-lg font-bold text-red-800">
-                                {{ formatQuantity($materialConsumed->total_wastage_quantity) }}
-                            </div>
-                            <div class="text-[10px] font-bold uppercase tracking-wide text-red-700">Wastage</div>
-                        </div>
-                    </div>
-
-                    <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50 px-3 py-3">
-                        <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Primary Material</div>
-                        <div class="mt-1 font-semibold text-gray-800">{{ $primaryMaterial }}</div>
-                        <div class="mt-1 text-xs text-gray-500">{{ $primaryActivity }}</div>
-                        <div class="mt-2 flex items-center justify-between gap-3">
-                            <div class="text-sm font-bold text-[#0F2A52]">
-                                {{ $primaryConsumed }} {{ $primaryUnit }}
-                            </div>
-                            <div class="text-xs font-semibold text-red-700">
-                                Wastage {{ $primaryWastage }}
-                            </div>
-                        </div>
-
-                        @if($hasNewItems && $materialConsumed->items->count() > 1)
-                            <div class="mt-1 text-xs text-gray-500">
-                                +{{ $materialConsumed->items->count() - 1 }} more material item{{ $materialConsumed->items->count() - 1 === 1 ? '' : 's' }}
-                            </div>
-                        @endif
-                    </div>
-
-                    <div class="mt-3 grid grid-cols-2 gap-3">
-                        <div class="rounded-xl border border-gray-200 px-3 py-3">
-                            <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Contractor</div>
-                            <div class="mt-1 text-sm font-semibold text-gray-800">
-                                {{ $materialConsumed->contractor?->contractor_name ?? '-' }}
-                            </div>
-                        </div>
-
-                        <div class="rounded-xl border border-gray-200 px-3 py-3">
-                            <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Stock Issue</div>
-                            <div class="mt-1 text-sm font-bold text-purple-700">
-                                {{ formatQuantity($materialConsumed->total_issued_quantity) }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mt-4 grid grid-cols-2 gap-2">
-                        <a href="{{ route('material-consumed.show', $materialConsumed) }}"
-                           class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                            View
-                        </a>
-
-                        @if($materialConsumed->status === 'Draft' && $canEdit)
-                            <a href="{{ route('material-consumed.edit', $materialConsumed) }}"
-                               class="rounded-xl px-4 py-3 text-center text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-                                Edit
-                            </a>
-                        @else
-                            <div class="flex items-center justify-center rounded-xl bg-gray-100 px-4 py-3 text-center text-xs font-semibold text-gray-500">
-                                {{ $materialConsumed->status }}
-                            </div>
-                        @endif
-                    </div>
-
-                    @if($materialConsumed->status === 'Submitted' && $canApprove)
-                        <form method="POST"
-                              action="{{ route('material-consumed.approve', $materialConsumed) }}"
-                              class="mt-3">
-                            @csrf
-                            @method('PATCH')
-
-                            <button type="submit"
-                                    onclick="return confirm('Approve this material consumption entry?')"
-                                    class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-green-700 text-white hover:bg-green-800">
-                                Approve Consumption
-                            </button>
-                        </form>
+                    <ul class="mt-3 space-y-1.5 text-sm">
+                        @foreach($rows->take(2) as $row)
+                            <li class="flex justify-between gap-3">
+                                <span class="min-w-0 break-words text-gray-800">{{ $row['name'] }}@if($row['details']) <span class="text-gray-500">{{ $row['details'] }}</span>@endif</span>
+                                <span class="shrink-0 text-right font-semibold text-gray-900">{{ $row['used'] }}@if($row['wasted'])<span class="block text-xs text-red-700">{{ $row['wasted'] }} wasted</span>@endif</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @if($rows->count() > 2)<p class="mt-1.5 text-sm font-semibold text-accent">+{{ $rows->count() - 2 }} more</p>@endif
+                    @if($workOf($entry))<p class="mt-2 break-words text-sm text-gray-600">{{ $workOf($entry) }}</p>@endif
+                </a>
+                @if($entry->status === 'Draft' && $entry->return_reason)
+                    <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Sent back: {{ $entry->return_reason }}</p>
+                @endif
+                <div class="mt-3 flex gap-2">
+                    <a href="{{ route('material-consumed.show', $entry) }}" class="btn btn-secondary min-h-11 flex-1">{{ $entry->status === 'Submitted' && $canApprove ? 'Review' : 'View' }}</a>
+                    @if($entry->status === 'Draft' && $canEdit)
+                        <a href="{{ route('material-consumed.edit', $entry) }}" class="btn btn-secondary min-h-11 flex-1">Edit</a>
                     @endif
                 </div>
             </article>
-        @empty
-            <div class="rounded-2xl border border-gray-200 bg-white px-5 py-10 text-center shadow-sm">
-                <div class="text-base font-semibold text-gray-700">No material consumption entries found</div>
-                <p class="mt-2 text-sm text-gray-500">Adjust the filters or create the first consumption entry.</p>
-
-                @if($canCreate)
-                    <a href="{{ route('material-consumed.create') }}"
-                       class="mt-4 inline-flex rounded-xl px-5 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
-                        + Add Material Consumed
-                    </a>
-                @endif
-            </div>
-        @endforelse
-
-        @if($materialConsumeds->hasPages())
-            <div class="rounded-xl border border-gray-200 bg-white px-3 py-3 shadow-sm">
-                {{ $materialConsumeds->links() }}
-            </div>
-        @endif
+        @endforeach
     </div>
 
-    {{-- Desktop Material Consumption Register --}}
-    <div class="hidden overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:block">
-
-        <div class="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3">
-            <div>
-                <h2 class="text-sm font-bold text-gray-800">Material Consumption Register</h2>
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Compact consumption register. Open View for complete transaction details.
-                </p>
-            </div>
-
-            <div class="text-xs font-medium text-gray-500">
-                Showing {{ $materialConsumeds->firstItem() ?? 0 }}–{{ $materialConsumeds->lastItem() ?? 0 }}
-                of {{ $materialConsumeds->total() }} entries
-            </div>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="table-sticky-actions w-full min-w-[940px] table-fixed text-[13px] text-gray-700">
-
-                <colgroup>
-                    <col class="w-[48px]">
-                    <col class="w-[100px]">
-                    <col class="w-[175px]">
-                    <col class="w-[195px]">
-                    <col class="w-[90px]">
-                    <col class="w-[78px]">
-                    <col class="w-[90px]">
-                    <col class="w-[105px]">
-                    <col class="w-[130px]">
-                </colgroup>
-
-                <thead class="sticky top-0 z-20 bg-slate-100 text-[11px] font-bold uppercase tracking-wide text-slate-600 shadow-[0_1px_0_rgba(0,0,0,0.08)]">
+    {{-- PC --}}
+    @if($materialConsumeds->isNotEmpty())
+        <div class="hidden overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm lg:block">
+            <table class="table-sticky-actions w-full min-w-[940px] text-[13px] text-gray-700">
+                <thead class="bg-slate-100 text-left text-[11px] font-bold uppercase tracking-wide text-slate-600">
                     <tr>
-                        <th class="px-3 py-3 text-center">#</th>
-                        <th class="px-3 py-3 text-left">Date</th>
-                        <th class="px-3 py-3 text-left">Project</th>
-                        <th class="px-3 py-3 text-left">Material (Spec / Grade)</th>
-                        <th class="px-3 py-3 text-right">Consumed</th>
-                        <th class="px-3 py-3 text-left">Unit</th>
-                        <th class="px-3 py-3 text-right">Wastage</th>
-                        <th class="px-3 py-3 text-center">Status</th>
-                        <th class="px-3 py-3 text-left">Actions</th>
+                        <th class="px-3 py-3">No.</th>
+                        <th class="px-3 py-3">Date</th>
+                        <th class="px-3 py-3">Project</th>
+                        <th class="px-3 py-3">Materials used</th>
+                        <th class="px-3 py-3">Work</th>
+                        <th class="px-3 py-3">Entered by</th>
+                        <th class="px-3 py-3">Status</th>
+                        <th class="px-3 py-3">Actions</th>
                     </tr>
                 </thead>
-
-                <tbody class="divide-y divide-gray-200 bg-white">
-                    @forelse($materialConsumeds as $index => $materialConsumed)
-                        @php
-                            $hasNewItems = $materialConsumed->items->isNotEmpty();
-
-                            $statusClasses = match($materialConsumed->status) {
-                                'Approved' => 'bg-green-100 text-green-800',
-                                'Submitted' => 'bg-blue-100 text-blue-800',
-                                'Rejected' => 'bg-red-100 text-red-800',
-                                default => 'bg-yellow-100 text-yellow-800',
-                            };
-
-                            $registerItems = $hasNewItems
-                                ? $materialConsumed->items
-                                : collect([null]);
-
-                            $entryNumber = ($materialConsumeds->firstItem() ?? 1) + $index;
-
-                        @endphp
-
-                        @foreach($registerItems as $itemIndex => $item)
-                            @php
-                                $isFirstItem = $itemIndex === 0;
-
-                                $materialName = $hasNewItems
-                                    ? ($item?->materialType?->material_type_name ?? '-')
-                                    : ($materialConsumed->material?->material_name ?? '-');
-
-                                $specificationName = $hasNewItems
-                                    ? ($item?->specification?->specification_name ?? null)
-                                    : null;
-
-                                $gradeName = $hasNewItems
-                                    ? ($item?->grade?->grade_name ?? null)
-                                    : null;
-
-                                $consumedQty = $hasNewItems
-                                    ? $item?->quantity_consumed
-                                    : $materialConsumed->quantity_consumed;
-
-                                $wastageQty = $hasNewItems
-                                    ? $item?->wastage_quantity
-                                    : $materialConsumed->wastage_quantity;
-
-                                $unitName = $hasNewItems
-                                    ? ($item?->unit?->unit_name ?? '-')
-                                    : ($materialConsumed->unit ?? '-');
-
-                                $materialDetails = collect([
-                                    $specificationName,
-                                    $gradeName,
-                                ])->filter()->implode(' / ');
-                            @endphp
-
-                            <tr class="hover:bg-slate-50 {{ ! $isFirstItem ? 'bg-gray-50/40' : '' }}">
-                                <td class="px-3 py-2.5 text-center font-semibold text-gray-500">
-                                    {{ $isFirstItem ? $entryNumber : '↳' }}
-                                </td>
-
-                                <td class="whitespace-nowrap px-3 py-2.5">
-                                    @if($isFirstItem)
-                                        <div class="font-medium text-gray-800">
-                                            {{ $materialConsumed->consumed_date?->format('d M Y') ?? '-' }}
-                                        </div>
-                                    @else
-                                        <span class="text-gray-300">—</span>
-                                    @endif
-                                </td>
-
-                                <td class="px-3 py-2.5">
-                                    @if($isFirstItem)
-                                        <div class="truncate font-semibold text-gray-900"
-                                             title="{{ $materialConsumed->project?->project_name ?? '-' }}">
-                                            {{ $materialConsumed->project?->project_name ?? '-' }}
-                                        </div>
-                                    @else
-                                        <span class="text-gray-300">—</span>
-                                    @endif
-                                </td>
-
-                                <td class="px-3 py-2.5">
-                                    <div class="truncate font-semibold text-gray-900"
-                                         title="{{ $materialName }}{{ $materialDetails ? ' — ' . $materialDetails : '' }}">
-                                        {{ $materialName }}
+                <tbody class="divide-y divide-gray-200">
+                    @foreach($materialConsumeds as $entry)
+                        @php($rows = $materials($entry))
+                        <tr class="align-top hover:bg-slate-50">
+                            <td class="px-3 py-2.5 font-semibold text-gray-500">#{{ $entry->id }}</td>
+                            <td class="whitespace-nowrap px-3 py-2.5">{{ $entry->consumed_date?->format('d M Y') ?? '-' }}</td>
+                            <td class="max-w-[190px] px-3 py-2.5">
+                                <div class="font-semibold text-gray-900">{{ $entry->project?->project_name ?? '-' }}</div>
+                                @if($placeOf($entry))<div class="text-xs text-gray-500">{{ $placeOf($entry) }}</div>@endif
+                            </td>
+                            <td class="min-w-[270px] px-3 py-2.5">
+                                @foreach($rows->take(2) as $row)
+                                    <div class="flex justify-between gap-3 {{ $loop->first ? '' : 'mt-1' }}">
+                                        <span class="min-w-0"><span class="font-semibold text-gray-900">{{ $row['name'] }}</span>@if($row['details']) <span class="text-xs text-gray-500">{{ $row['details'] }}</span>@endif</span>
+                                        <span class="shrink-0 text-right font-semibold tabular-nums">{{ $row['used'] }}@if($row['wasted'])<span class="block text-xs text-red-700">{{ $row['wasted'] }} wasted</span>@endif</span>
                                     </div>
-
-                                    @if($materialDetails)
-                                        <div class="mt-0.5 truncate text-[11px] text-gray-500"
-                                             title="{{ $materialDetails }}">
-                                            {{ $materialDetails }}
-                                        </div>
+                                @endforeach
+                                @if($rows->count() > 2)
+                                    <a href="{{ route('material-consumed.show', $entry) }}" class="mt-1 inline-block text-xs font-semibold text-accent hover:underline">+{{ $rows->count() - 2 }} more</a>
+                                @endif
+                            </td>
+                            <td class="max-w-[190px] px-3 py-2.5">
+                                <div class="line-clamp-2" title="{{ $workOf($entry) }}">{{ $workOf($entry) ?: '-' }}</div>
+                                @if($entry->contractor)<div class="text-xs text-gray-500">{{ $entry->contractor->contractor_name }}</div>@endif
+                            </td>
+                            <td class="px-3 py-2.5">{{ $entry->engineer?->name ?? '-' }}</td>
+                            <td class="px-3 py-2.5">
+                                <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold {{ $statusClass($entry->status) }}">{{ $entry->status }}</span>
+                                @if($entry->status === 'Draft' && $entry->return_reason)<div class="mt-1 text-xs font-semibold text-amber-800" title="{{ $entry->return_reason }}">Sent back</div>@endif
+                            </td>
+                            <td class="px-3 py-2">
+                                <div class="flex items-center gap-1.5">
+                                    <a href="{{ route('material-consumed.show', $entry) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
+                                    @if($entry->status === 'Draft' && $canEdit)
+                                        <a href="{{ route('material-consumed.edit', $entry) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
+                                        <form method="POST" action="{{ route('material-consumed.destroy', $entry) }}" onsubmit="return confirm('Delete this draft?')">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="action-icon action-icon-danger" title="Delete" aria-label="Delete"><x-action-icon name="delete" /></button>
+                                        </form>
                                     @endif
-                                </td>
-
-                                <td class="px-2 py-2.5 text-right font-semibold text-blue-700">
-                                    {{ formatQuantity($consumedQty) }}
-                                </td>
-
-                                <td class="whitespace-nowrap px-2 py-2.5">
-                                    {{ $unitName }}
-                                </td>
-
-                                <td class="px-2 py-2.5 text-right font-semibold {{ (float) $wastageQty > 0 ? 'text-red-700' : 'text-gray-600' }}">
-                                    {{ formatQuantity($wastageQty) }}
-                                </td>
-
-                                <td class="px-3 py-2.5 text-center">
-                                    @if($isFirstItem)
-                                        <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold {{ $statusClasses }}">
-                                            {{ $materialConsumed->status }}
-                                        </span>
-                                    @else
-                                        <span class="text-gray-300">—</span>
+                                    @if($entry->status === 'Submitted' && $canApprove)
+                                        <a href="{{ route('material-consumed.show', $entry) }}" class="btn btn-success px-2.5 py-1.5 text-xs">Review</a>
                                     @endif
-                                </td>
-
-                                <td class="px-3 py-2">
-                                    @if($isFirstItem)
-                                        <div class="flex items-center justify-start gap-1.5">
-                                            <a href="{{ route('material-consumed.show', $materialConsumed) }}" class="action-icon" title="View" aria-label="View"><x-action-icon name="view" /></a>
-
-                                            @if($materialConsumed->status === 'Draft' && $canEdit)
-                                                <a href="{{ route('material-consumed.edit', $materialConsumed) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
-                                            @endif
-
-                                            @if($materialConsumed->status === 'Submitted' && $canApprove)
-                                                <form method="POST"
-                                                      action="{{ route('material-consumed.approve', $materialConsumed) }}">
-                                                    @csrf
-                                                    @method('PATCH')
-
-                                                    <button type="submit"
-                                                            onclick="return confirm('Approve this material consumption entry?')"
-                                                            class="inline-flex min-w-[58px] items-center justify-center rounded-md px-2.5 py-1.5 text-[11px] font-semibold bg-green-700 text-white hover:bg-green-800">
-                                                        Approve
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <div class="text-center text-gray-300">—</div>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    @empty
-                        <tr>
-                            <td colspan="9" class="px-6 py-14 text-center">
-                                <div class="font-semibold text-gray-700">No material consumption entries found</div>
-                                <div class="mt-1 text-sm text-gray-500">Adjust the filters or create the first consumption entry.</div>
+                                </div>
                             </td>
                         </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
-
-        <div class="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3">
-            <div class="text-xs text-gray-500">
-                {{ $materialConsumeds->total() }} matching entr{{ $materialConsumeds->total() === 1 ? 'y' : 'ies' }}
-            </div>
-
-            @if($materialConsumeds->hasPages())
-                <div>
-                    {{ $materialConsumeds->links() }}
-                </div>
-            @endif
+        @if($materialConsumeds->hasPages())<div class="mt-4">{{ $materialConsumeds->links() }}</div>@endif
+    @else
+        <div class="rounded-xl border border-gray-200 bg-white px-5 py-12 text-center shadow-sm">
+            <p class="font-semibold text-gray-700">{{ $filtered ? 'No entry matches the filters.' : 'No material consumed has been entered yet.' }}</p>
         </div>
-    </div>
+    @endif
 </div>
-
 @endsection

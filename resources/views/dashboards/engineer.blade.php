@@ -319,7 +319,7 @@
                 </a>
             @endif
 
-            @if(Route::has('material-consumed.create') && auth()->user()?->hasPermission('material_consumed.view'))
+            @if(Route::has('material-consumed.create') && auth()->user()?->hasPermission('material_consumed.create'))
                 <a
                     href="{{ route('material-consumed.create') }}"
                     class="rounded-2xl border border-gray-200 bg-white px-2 py-4 text-center shadow-sm"
@@ -772,9 +772,11 @@
                     </a>
                 @endif
 
+                @if(auth()->user()?->hasPermission('material_consumed.create'))
                 <a href="{{ route('material-consumed.create') }}" class="bg-gray-100 px-4 py-3 rounded text-center">
                     Material Consumed
                 </a>
+                @endif
 
                 <a href="{{ route('material-requirements.create') }}" class="bg-gray-100 px-4 py-3 rounded text-center">
                     Material Requirement

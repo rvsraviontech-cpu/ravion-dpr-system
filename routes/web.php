@@ -2362,14 +2362,20 @@ Route::resource('material-received', MaterialReceivedController::class)
     [MaterialConsumedController::class, 'projectInventory']
 )
     ->name('material-consumed.project-inventory')
-    ->middleware('permission:material_consumed.view');
+    ->middleware('permission:material_consumed.create|material_consumed.edit');
 
     Route::resource('material-consumed', MaterialConsumedController::class)
-        ->middleware('permission:material_consumed.view');
+        ->middlewareFor(['index', 'show'], 'permission:material_consumed.view')
+        ->middlewareFor(['create', 'store'], 'permission:material_consumed.create')
+        ->middlewareFor(['edit', 'update', 'destroy'], 'permission:material_consumed.create|material_consumed.edit');
 
     Route::patch('/material-consumed/{materialConsumed}/submit', [MaterialConsumedController::class, 'submit'])
         ->name('material-consumed.submit')
         ->middleware('permission:material_consumed.create');
+
+    Route::patch('/material-consumed/{materialConsumed}/send-back', [MaterialConsumedController::class, 'sendBack'])
+        ->name('material-consumed.send-back')
+        ->middleware('permission:material_consumed.approve');
 
     Route::patch('/material-consumed/{materialConsumed}/approve', [MaterialConsumedController::class, 'approve'])
         ->name('material-consumed.approve')

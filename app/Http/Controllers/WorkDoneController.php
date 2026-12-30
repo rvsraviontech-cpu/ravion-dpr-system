@@ -761,10 +761,13 @@ class WorkDoneController extends Controller
      */
     public function availableMaterials(Request $request, MaterialInventoryService $inventory): JsonResponse
     {
-        $input = $request->validate(['project_id' => ['required','integer','exists:projects,id']]);
+        $input = $request->validate([
+            'project_id' => ['required','integer','exists:projects,id'],
+            'work_date' => ['nullable','date'],
+        ]);
         $projectId = (int) $input['project_id'];
         $this->ensureProjectAccess($projectId);
-        return response()->json(['data' => $inventory->availableForConsumption($projectId)->values()]);
+        return response()->json(['data' => $inventory->reportableOn($projectId, $input['work_date'] ?? now()->toDateString())]);
     }
 
     /**
@@ -806,17 +809,17 @@ class WorkDoneController extends Controller
     private function saveReportedResources(WorkDoneItem $item, array $work, int $projectId, string $workDate): void
     {
         if (array_key_exists('materials_used', $work)) {
-            $inventory = app(MaterialInventoryService::class)->availableForConsumption($projectId)->keyBy('stock_key');
+            $inventory = app(MaterialInventoryService::class)->reportableOn($projectId, $workDate)->keyBy('stock_key');
             $totals = [];
             foreach ($work['materials_used'] as $i => $row) {
                 $key = $row['stock_key'];
                 $stock = $inventory->get($key);
                 if (!$stock) {
-                    throw ValidationException::withMessages(["works.materials_used.{$i}.stock_key" => 'This material is not currently available in project inventory. Receive it in Material Tracking first.']);
+                    throw ValidationException::withMessages(["works.materials_used.{$i}.stock_key" => 'This material is not in the site stock for this date. Enter it in Material Received first.']);
                 }
                 $totals[$key] = ($totals[$key] ?? 0) + (float)$row['quantity'];
                 if ($totals[$key] > (float)$stock['available_qty'] + 0.000001) {
-                    throw ValidationException::withMessages(["works.materials_used.{$i}.quantity" => 'Reported quantity exceeds currently available project inventory for ' . $stock['material_type_name'] . '.']);
+                    throw ValidationException::withMessages(["works.materials_used.{$i}.quantity" => 'Only ' . $stock['available_qty'] . ' ' . $stock['unit_name'] . ' of ' . $stock['material_type_name'] . ' was at site for this date.']);
                 }
             }
             DB::table('work_done_reported_materials')->where('work_done_item_id', $item->id)->delete();
