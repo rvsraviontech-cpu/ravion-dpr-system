@@ -65,6 +65,17 @@
         </div>
     @endif
 
+    @if (session('error'))
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{{ session('error') }}</div>
+    @endif
+
+    @if ($purchaseOrder->status === \App\Models\PurchaseOrder::STATUS_CANCELLED)
+        <div class="mb-4 rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm text-gray-800">
+            Cancelled by {{ $purchaseOrder->canceller?->name ?? '-' }} on {{ $purchaseOrder->cancelled_at?->format('d M Y, h:i A') ?? '-' }}.
+            {{ $purchaseOrder->cancellation_reason }}
+        </div>
+    @endif
+
     <dl class="sheet-details">
         <dt>Project</dt>
         <dd>{{ $purchaseOrder->project_name }}</dd>

@@ -46,6 +46,12 @@
             <td colspan="5">#{{ $materialRequirement->dpr_id }}</td>
         </tr>
     @endif
+    @if($materialRequirement->is_cancelled)
+        <tr>
+            <td class="label">Cancelled</td>
+            <td colspan="5" class="strong">{{ $materialRequirement->cancelled_at?->format('d M Y') }} by {{ $materialRequirement->canceller?->name ?? '-' }}: {{ $materialRequirement->cancellation_reason }}</td>
+        </tr>
+    @endif
     @if(! $blank($materialRequirement->remarks))
         <tr>
             <td class="label">Remarks</td>
@@ -84,7 +90,7 @@
                 <td class="num strong">{{ formatQuantity($item->required_quantity) }}</td>
                 @if($hasSupply)
                     <td class="num">{{ formatQuantity((float) $item->fulfilled_quantity) }}</td>
-                    <td class="num">{{ formatQuantity($item->pending_quantity) }}</td>
+                    <td class="num">{{ formatQuantity($materialRequirement->is_cancelled ? 0 : $item->pending_quantity) }}</td>
                 @endif
                 @if($hasRemarks)<td>{{ $item->remarks }}</td>@endif
             </tr>

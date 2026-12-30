@@ -45,7 +45,7 @@
             type="text"
             x-model="query"
             @input="queueSearch()"
-            @focus="if (canSearch() && !selectedId) { search(); }"
+            @focus="if (canSearch() && !selectedId && !keepClosed) { search(); }"
             @click="if (canSearch() && !selectedId && !open) { search(); }"
             @keydown.escape="open = false"
             @keydown.enter.prevent="if (open && !loading && results.length) { selectProduct(results[0]); }"

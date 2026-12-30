@@ -1789,6 +1789,7 @@ private function sitePhotoEntryPayload(
                 'items.unit',
                 'material',
             ])
+            ->where('status', '!=', 'Cancelled')
             ->whereNull('dpr_id')
             ->where(
                 'project_id',

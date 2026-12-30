@@ -91,11 +91,31 @@ export function categoryPicker(root, url, onError = () => {}) {
         }
     }
 
+    /** Show a known path at once, e.g. of a chosen product, then load the other choices of each level. */
+    async function show(path) {
+        turn += 1;
+        [[trade, path.trade], [main, path.main], [sub, path.sub]].forEach(([select, row]) => {
+            if (![...select.options].some(option => option.value === String(row.id))) select.add(new Option(row.name, row.id));
+            select.value = String(row.id);
+            select.disabled = false;
+        });
+        try {
+            await Promise.all([
+                load(trade, 'trades', {}, 'Select trade category', path.trade.id),
+                load(main, 'main_categories', { trade_id: path.trade.id }, 'Select main category', path.main.id),
+                load(sub, 'sub_categories', { main_category_id: path.main.id }, 'Select sub category', path.sub.id),
+            ]);
+        } catch (error) {
+            onError(error);
+        }
+    }
+
     trade.addEventListener('change', () => set({ trade: trade.value }));
     main.addEventListener('change', () => set({ trade: trade.value, main: main.value }));
 
     return {
         set,
+        show,
         value: () => ({ trade: trade.value, main: main.value, sub: sub.value }),
         /** A category was started but not finished. */
         incomplete: () => Boolean(trade.value) && !sub.value,

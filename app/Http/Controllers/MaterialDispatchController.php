@@ -11,6 +11,7 @@ use App\Models\MaterialRequirementItem;
 use App\Models\MaterialType;
 use App\Models\Project;
 use App\Models\UnitMaster;
+use App\Services\MaterialRequirementCancellation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -368,6 +369,15 @@ class MaterialDispatchController extends Controller
         if (!$materialDispatch->items()->exists()) {
             return back()->withErrors([
                 'dispatch' => 'At least one material item is required before dispatch.',
+            ]);
+        }
+
+        $requirementItemIds = $materialDispatch->items()->with('allocations')->get()
+            ->flatMap->allocations->pluck('material_requirement_item_id');
+
+        if ($cancelled = MaterialRequirementCancellation::cancelledAmong($requirementItemIds)) {
+            return back()->withErrors([
+                'dispatch' => "{$cancelled} was cancelled. Edit this dispatch and remove its materials, or delete the dispatch.",
             ]);
         }
 

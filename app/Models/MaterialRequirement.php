@@ -25,6 +25,9 @@ class MaterialRequirement extends Model
         'created_by',
         'approved_by',
         'approved_at',
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
 
         /*
          * Legacy single-material fields retained for existing records.
@@ -39,6 +42,7 @@ class MaterialRequirement extends Model
     protected $casts = [
         'required_date' => 'date',
         'approved_at' => 'datetime',
+        'cancelled_at' => 'datetime',
 
         'required_quantity' => 'decimal:3',
         'fulfilled_quantity' => 'decimal:3',
@@ -85,6 +89,11 @@ class MaterialRequirement extends Model
             User::class,
             'approved_by'
         );
+    }
+
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 
     /*
@@ -173,6 +182,11 @@ class MaterialRequirement extends Model
 
     public function getTotalPendingQuantityAttribute(): float
     {
+        // Nothing more is expected for a cancelled requirement.
+        if ($this->is_cancelled) {
+            return 0;
+        }
+
         return max(
             0,
             $this->total_required_quantity
@@ -235,6 +249,16 @@ class MaterialRequirement extends Model
     public function getIsSubmittedAttribute(): bool
     {
         return $this->status === 'Submitted';
+    }
+
+    public function getIsCancelledAttribute(): bool
+    {
+        return $this->status === 'Cancelled';
+    }
+
+    public function getNumberAttribute(): string
+    {
+        return 'MR-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
     }
 
     public function getIsApprovedAttribute(): bool

@@ -5,6 +5,7 @@ export default function registerProductSelector(Alpine) {
         selectedId: config.value ? String(config.value) : '',
         selectedProduct: config.selectedProduct || null,
         query: '',
+        keepClosed: false,
         category: {}, // Search parameters of the category chosen beside the box.
         results: [],
         loading: false,
@@ -30,6 +31,13 @@ export default function registerProductSelector(Alpine) {
         /** Two letters are enough. With a category chosen, its products are listed without typing. */
         canSearch() {
             return this.query.trim().length >= 2 || Object.keys(this.category).length > 0;
+        },
+
+        /** Ready for typing, without opening the list of the chosen category. */
+        focusClosed() {
+            this.keepClosed = true;
+            this.$refs.searchInput.focus();
+            this.keepClosed = false;
         },
 
         setCategory(category, showResults = false) {
@@ -189,7 +197,8 @@ export default function registerProductSelector(Alpine) {
         closeResults(event) {
             // Choosing a category updates the list instead of closing it.
             if (event?.target.closest?.('[data-keeps-results]')) return;
-            window.setTimeout(() => { this.open = false; }, 180);
+            // A search that is still running must not open the list again.
+            window.setTimeout(() => this.resetSearchState(), 180);
         },
 
         unitLabel(product) {

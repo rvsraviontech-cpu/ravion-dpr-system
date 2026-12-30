@@ -23,6 +23,8 @@
     $canCreate = $hasPermission('material_required.create');
     $canEdit = $hasPermission('material_required.edit');
 
+    $cancellation = app(\App\Services\MaterialRequirementCancellation::class);
+
     $canApprove = $hasPermission('material_required.approve')
         || in_array($roleName, ['PMO', 'DGM'], true);
 @endphp
@@ -114,7 +116,7 @@
             <select name="status" class="{{ $inputClass }}">
                 <option value="">All Statuses</option>
 
-                @foreach(['Draft', 'Submitted', 'Approved', 'Rejected'] as $status)
+                @foreach(['Draft', 'Submitted', 'Approved', 'Rejected', 'Cancelled'] as $status)
                     <option value="{{ $status }}"
                         {{ request('status') === $status ? 'selected' : '' }}>
                         {{ $status }}
@@ -150,6 +152,7 @@
                     'Approved' => 'bg-green-100 text-green-800',
                     'Submitted' => 'bg-blue-100 text-blue-800',
                     'Rejected' => 'bg-red-100 text-red-800',
+                    'Cancelled' => 'bg-gray-200 text-gray-700',
                     default => 'bg-yellow-100 text-yellow-800',
                 };
 
@@ -287,6 +290,7 @@
                                     'Approved' => 'bg-green-100 text-green-800',
                                     'Submitted' => 'bg-blue-100 text-blue-800',
                                     'Rejected' => 'bg-red-100 text-red-800',
+                    'Cancelled' => 'bg-gray-200 text-gray-700',
                                     default => 'bg-yellow-100 text-yellow-800',
                                 };
                             @endphp
@@ -341,6 +345,10 @@
 
                                         @if($requirement->status === 'Draft' && $canEdit)
                                             <a href="{{ route('material-requirements.edit', $requirement) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
+                                        @endif
+
+                                        @if($cancellation->allowed($requirement, auth()->user()))
+                                            <a href="{{ route('material-requirements.show', $requirement) }}#cancel" class="action-icon action-icon-danger" title="Cancel requirement" aria-label="Cancel requirement"><x-action-icon name="cancel" /></a>
                                         @endif
 
                                         @if($requirement->status === 'Draft')
