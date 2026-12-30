@@ -70,22 +70,19 @@
     <section class="{{ $cardClass }}" id="material-entry" aria-labelledby="material-entry-title">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="material-entry-title" class="text-lg font-bold text-gray-900">Add material</h2>
-            <div class="flex flex-wrap gap-2">
-                <button type="button" id="toggle-browse" aria-expanded="false" aria-controls="browse-categories" class="btn btn-secondary">Browse by category</button>
-                @if($canAddProducts)
-                    <button type="button" id="new-product" class="btn btn-secondary">+ New product</button>
-                @endif
-            </div>
+            @if($canAddProducts)
+                <button type="button" id="new-product" class="btn btn-secondary">+ New product</button>
+            @endif
         </div>
 
-        <x-rds.product-selector name="entry_product_id" :label="null" placeholder="Type a material or size, e.g. cement or 12mm TMT"
-                                catalogue-only="true" :can-create="$canAddProducts" />
-
-        <div id="browse-categories" hidden class="mt-3 rounded-lg border border-gray-200 bg-slate-50 p-3">
-            <x-category-picker :autofill="false" />
-            <label class="mt-3 block"><span class="{{ $labelClass }}">Product</span>
-                <select id="entry_browse_product" class="{{ $inputClass }}" disabled><option value="">Select sub category first</option></select>
-            </label>
+        {{-- The categories narrow the search beside them; the search also works on its own. --}}
+        <div class="grid gap-3 lg:grid-cols-[minmax(0,9fr)_minmax(0,5fr)]">
+            <div id="entry-categories" data-keeps-results>
+                <x-category-picker :autofill="false" class="max-sm:grid-cols-2 max-sm:[&>label:last-child]:col-span-2" />
+                <button type="button" id="clear-categories" hidden class="mt-1 py-1 text-xs font-semibold text-accent hover:underline">Clear categories</button>
+            </div>
+            <x-rds.product-selector name="entry_product_id" label="Product" placeholder="Search, e.g. cement"
+                                    catalogue-only="true" :can-create="$canAddProducts" results-class="left-0 lg:left-auto lg:right-0" />
         </div>
 
         <div id="recent-materials" hidden class="mt-3 flex flex-wrap items-center gap-2">

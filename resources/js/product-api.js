@@ -73,6 +73,11 @@ export function categoryPicker(root, url, onError = () => {}) {
 
     async function set(path = {}) {
         turn += 1;
+        // Drop what no longer applies at once, so that value() is right while the lists load.
+        if (!path.trade) trade.value = '';
+        if (!path.main) clearBelow(1);
+        else if (!path.sub) clearBelow(2);
+
         try {
             await load(trade, 'trades', {}, 'Select trade category', path.trade);
             clearBelow(1);

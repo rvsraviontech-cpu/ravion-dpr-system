@@ -1,4 +1,4 @@
-import { catalogue, categoryPicker, fillSelect, request } from './product-api';
+import { categoryPicker, fillSelect, request } from './product-api';
 import productQuickAdd from './product-quick-add';
 
 /*
@@ -36,8 +36,8 @@ export default function setupMaterialRequirementForm() {
     const productInput = form.querySelector('input[name="entry_product_id"]');
     const selector = window.Alpine.$data(productInput.closest('[x-data]'));
     const panel = byId('selected-product');
-    const browse = byId('browse-categories');
-    const browseProduct = byId('entry_browse_product');
+    const categories = byId('entry-categories');
+    const picker = categoryPicker(categories, form.dataset.catalogueUrl, error => say(error.message, 'error'));
     const subItem = byId('entry_sub_item');
     const select = {
         variant: byId('entry_variant'),
@@ -111,6 +111,13 @@ export default function setupMaterialRequirementForm() {
             unit: product.unit,
             bible_paths: path ? [{ trade_name: path.trade.name, main_name: path.main_category.name, sub_name: path.sub_category.name }] : [],
         };
+
+        // A recent or edited item can come from another category than the one shown.
+        const shown = picker.value();
+        const inShown = product.bible_mappings.some(row => String(row.trade.id) === shown.trade
+            && (!shown.main || String(row.main_category.id) === shown.main)
+            && (!shown.sub || String(row.sub_category.id) === shown.sub));
+        if (shown.trade && !inShown) clearCategories();
 
         byId('selected-product-name').textContent = product.name;
         byId('selected-product-waiting').hidden = !product.waiting_for_review;
@@ -215,7 +222,6 @@ export default function setupMaterialRequirementForm() {
         byId('add-item').textContent = 'Add to list';
         [quantity, details, remarks].forEach(field => { field.value = ''; });
         unit.value = '';
-        browseProduct.value = '';
 
         clearing = true;
         selector.resetSearchState();
@@ -227,8 +233,7 @@ export default function setupMaterialRequirementForm() {
 
     form.addEventListener('ravion-product-selected', event => {
         if (clearing) return;
-        browsedCategory = null;
-        browseProduct.value = '';
+        browsedCategory = picker.value().sub || null;
         chooseProduct(event.detail.product.id, event.detail.product.name);
     });
     form.addEventListener('ravion-product-cleared', () => {
@@ -244,52 +249,34 @@ export default function setupMaterialRequirementForm() {
     select.variant.addEventListener('change', () => applyVariant());
     unit.addEventListener('change', () => { unitChosen = Boolean(unit.value); });
 
-    /* ------------------------------------------------- Browse by category */
+    /* --------------------------------------------------------- Categories */
 
-    const picker = categoryPicker(browse, form.dataset.catalogueUrl, error => say(error.message, 'error'));
-    const subCategory = browse.querySelector('[data-category="sub"]');
-    let browseTurn = 0;
-
-    async function loadBrowseProducts() {
-        const current = ++browseTurn;
-        fillSelect(browseProduct, [], subCategory.value ? 'Loading...' : 'Select sub category first');
-        browseProduct.disabled = true;
-        if (!subCategory.value) return;
-
-        try {
-            const rows = await catalogue(form.dataset.catalogueUrl, 'products', { sub_category_id: subCategory.value });
-            if (current !== browseTurn) return;
-            fillSelect(browseProduct, rows, rows.length ? 'Select product' : 'No products here yet. Use + New product.');
-            browseProduct.disabled = false;
-        } catch (error) {
-            say(error.message, 'error');
-        }
+    /** Narrow the search to the chosen category. The products show once it is complete. */
+    function applyCategories(showResults = false) {
+        const { trade, main, sub } = picker.value();
+        const chosen = Object.entries({ trade_id: trade, main_category_id: main, sub_category_id: sub }).filter(([, id]) => id);
+        byId('clear-categories').hidden = !trade;
+        selector.setCategory(Object.fromEntries(chosen), showResults);
     }
 
-    function showBrowse(show) {
-        browse.hidden = !show;
-        byId('toggle-browse').setAttribute('aria-expanded', String(show));
-        byId('toggle-browse').textContent = show ? 'Hide categories' : 'Browse by category';
-        if (show && !picker.value().trade) picker.set();
-        try {
-            localStorage.setItem('ravion.browse-materials', show ? '1' : '');
-        } catch {
-            // The choice is just not remembered.
-        }
+    function clearCategories() {
+        picker.set();
+        applyCategories();
     }
 
-    browse.addEventListener('change', event => {
-        if (event.target !== browseProduct) loadBrowseProducts();
+    categories.addEventListener('change', () => {
+        const wasEditing = editing !== null;
+        if (product) closeProduct();
+        say(wasEditing ? 'The item in the list was not changed.' : '');
+        const { sub } = picker.value();
+        applyCategories(Boolean(sub) || selector.query.trim().length >= 2);
     });
-    browseProduct.addEventListener('change', () => {
-        if (!browseProduct.value) {
-            closeProduct();
-            return;
-        }
-        browsedCategory = subCategory.value;
-        chooseProduct(browseProduct.value, browseProduct.selectedOptions[0].text);
+    byId('clear-categories').addEventListener('click', clearCategories);
+    form.addEventListener('ravion-category-clear', () => {
+        clearCategories();
+        selector.search();
     });
-    byId('toggle-browse').addEventListener('click', () => showBrowse(browse.hidden));
+    picker.set();
 
     /* -------------------------------------------------------- Adding new */
 
@@ -315,7 +302,7 @@ export default function setupMaterialRequirementForm() {
         quickAdd.open('product', {
             name,
             projectId: project.value,
-            category: browse.hidden ? {} : picker.value(),
+            category: picker.value(),
             onUseExisting: existing => { browsedCategory = null; chooseProduct(existing.id, existing.name); },
             async onSaved(answer) {
                 browsedCategory = null;
@@ -516,9 +503,4 @@ export default function setupMaterialRequirementForm() {
     showBlocks();
     renderItems();
     byId('recent-materials').hidden = saved.recent.length === 0;
-    try {
-        if (localStorage.getItem('ravion.browse-materials')) showBrowse(true);
-    } catch {
-        // Starts closed.
-    }
 }

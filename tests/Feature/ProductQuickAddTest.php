@@ -71,6 +71,21 @@ class ProductQuickAddTest extends TestCase
         $this->getJson(route('materials.product-dependencies', $product))->assertOk()->assertJsonPath('data.waiting_for_review', true);
     }
 
+    public function test_the_search_can_be_narrowed_to_a_category(): void
+    {
+        $this->add('TMT Bar', $this->pmo, 1);
+        $this->add('Mild Rod', $this->pmo, 2);
+        $this->add('Loose Rod', $this->engineer);
+        $names = fn (array $params): array => $this->actingAs($this->engineer)
+            ->getJson(route('materials.product-search', ['catalogue_only' => 1] + $params))->assertOk()->json('data.*.name');
+
+        $this->assertSame(['TMT Bar'], $names(['sub_category_id' => 1]));
+        $this->assertSame(['Mild Rod', 'TMT Bar'], $names(['trade_id' => 1]));
+        $this->assertSame(['Mild Rod'], $names(['main_category_id' => 1, 'q' => 'rod']));
+        $this->assertSame(['Loose Rod', 'Mild Rod'], $names(['q' => 'rod']));
+        $this->assertSame([], $names(['trade_id' => 99]));
+    }
+
     public function test_the_same_name_is_not_added_twice(): void
     {
         $first = $this->add('TMT Bar', $this->pmo, 1);
@@ -223,8 +238,10 @@ class ProductQuickAddTest extends TestCase
             'projects' => [['project_name'], []],
             'audit_logs' => [['module', 'action', 'record_type', 'description', 'ip_address', 'user_agent', 'old_values', 'new_values'], ['user_id', 'record_id']],
             'unit_masters' => [['unit_name', 'unit_code', 'symbol'], []],
-            'material_types' => [['material_type_name', 'material_type_code', 'catalogue_source_code', 'inventory_type', 'master_status'], ['unit_master_id', 'is_legacy', 'sequence', 'created_by']],
-            'material_variants' => [['variant_code', 'variant_name', 'size_dimension'], ['material_type_id', 'unit_master_id', 'sort_order']],
+            'material_types' => [['material_type_name', 'material_type_code', 'catalogue_source_code', 'inventory_type', 'master_status', 'material_group'], ['unit_master_id', 'material_product_group_id', 'material_product_type_id', 'is_legacy', 'sequence', 'created_by']],
+            'material_product_groups' => [['group_code', 'group_name'], []],
+            'material_product_types' => [['type_code', 'type_name'], ['material_product_group_id']],
+            'material_variants' => [['variant_code', 'variant_name', 'size_dimension', 'finish', 'colour_shade', 'search_aliases'], ['material_type_id', 'unit_master_id', 'sort_order']],
             'material_grades' => [['grade_name', 'grade_code'], ['material_type_id', 'sequence', 'created_by']],
             'material_specifications' => [['specification_name', 'specification_code'], ['material_type_id', 'sequence', 'created_by']],
             'brand_masters' => [['brand_name'], ['brand_segment_id', 'sequence']],
