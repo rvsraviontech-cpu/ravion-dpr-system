@@ -187,6 +187,17 @@ class MaterialConsumptionTest extends TestCase
         $this->get(route('material-consumed.index'))->assertOk()->assertSee('Cement');
     }
 
+    public function test_work_done_can_report_material_that_was_entered_as_consumed_first(): void
+    {
+        $this->consume(['quantity_consumed' => 68, 'wastage_quantity' => 2, 'wastage_reason' => 'Spillage'])->assertSessionHas('success');
+        $offered = fn (string $date) => $this->actingAs($this->engineer)
+            ->getJson(route('work-done.available-materials', ['project_id' => 1, 'work_date' => $date]))->assertOk();
+
+        $offered(today()->toDateString())->assertJsonCount(1, 'data')->assertJsonPath('data.0.available_qty', 70);
+        $offered(today()->subDay()->toDateString())->assertJsonPath('data.0.available_qty', 70);
+        $offered(today()->addDay()->toDateString())->assertJsonCount(0, 'data');
+    }
+
     private function consume(array ...$rows): TestResponse
     {
         return $this->actingAs($this->engineer)->post(route('material-consumed.store'), $this->form($rows));

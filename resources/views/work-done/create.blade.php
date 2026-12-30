@@ -788,7 +788,7 @@ window.RAVION_WORK_LABOUR = {
     contractors: @json($labourContractorOptions),
 };
 </script>
-<script src="{{ asset('js/ravion-work-resources.js') }}?v=20261017-index-fix"></script>
+<script src="{{ asset('js/ravion-work-resources.js') }}?v=20261230-stock-of-the-day"></script>
 
 <script>
 (() => {

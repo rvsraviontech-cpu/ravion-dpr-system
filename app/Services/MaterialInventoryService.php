@@ -137,9 +137,26 @@ class MaterialInventoryService
         ])->values();
     }
 
-    public function availableForConsumption(int $projectId): Collection
+    /**
+     * What the work of a day can have used: the material at site before that day's consumption.
+     * Entering Material Consumed first must not stop the same quantity in Work Done, so whatever
+     * was consumed on that day or later is added back. available_qty holds the result.
+     */
+    public function reportableOn(int $projectId, string $date): Collection
     {
-        return $this->projectInventory($projectId, true);
+        $usedSince = MaterialConsumedItem::query()
+            ->whereHas('materialConsumed', fn ($entry) => $entry
+                ->where('project_id', $projectId)
+                ->whereIn('status', ['Approved', 'approved', 'Submitted', 'submitted'])
+                ->whereDate('consumed_date', '>=', $date))
+            ->get()
+            ->groupBy(fn (MaterialConsumedItem $item): string => $this->itemKey($projectId, $item->getAttributes()))
+            ->map(fn (Collection $items): float => $items->sum(fn (MaterialConsumedItem $item): float => $item->total_issued_quantity));
+
+        return $this->projectInventory($projectId)
+            ->map(fn (array $row): array => ['available_qty' => round($row['usable_qty'] + $usedSince->get($row['stock_key'], 0.0), 3)] + $row)
+            ->filter(fn (array $row): bool => $row['available_qty'] > 0)
+            ->values();
     }
 
     public function availableQuantity(
