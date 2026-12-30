@@ -26,7 +26,7 @@
             'used' => trim(formatQuantity($entry->quantity_consumed).' '.$entry->unit),
             'wasted' => (float) $entry->wastage_quantity > 0 ? formatQuantity($entry->wastage_quantity) : null,
         ]]);
-    $workOf = fn ($entry) => $entry->items->map(fn ($item) => $item->activity?->activity_name ?? $item->activityDivision?->name)
+    $workOf = fn ($entry) => $entry->items->toBase()->map(fn ($item) => $item->activity?->activity_name ?? $item->activityDivision?->name)
         ->push($entry->activity?->activity_name)->filter()->unique()->implode(', ');
     $placeOf = fn ($entry) => collect([$entry->block, $entry->floor, $entry->getRelation('unit'), $entry->room, $entry->subspace])->filter()->pluck('name')->implode(' / ');
     $cards = [
