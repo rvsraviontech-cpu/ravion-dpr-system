@@ -383,7 +383,7 @@ export default function setupMaterialRequirementForm() {
         renderItems();
         closeProduct();
         say(`${item.product_name}: ${item.required_quantity} ${item.unit_name} ${changed ? 'updated' : 'added'}.`, 'done');
-        selector.$refs.searchInput.focus();
+        selector.focusClosed();
     }
 
     function iconButton(icon, label, className, onClick) {
