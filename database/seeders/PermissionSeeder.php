@@ -29,6 +29,7 @@ class PermissionSeeder extends Seeder
 
             ['module' => 'Materials', 'name' => 'materials.view'],
 ['module' => 'Materials', 'name' => 'materials.manage'],
+['module' => 'Material Masters', 'name' => 'material_types.approve'],
 
 ['module' => 'Construction Work Packages', 'name' => 'construction_work_packages.view'],
 ['module' => 'Construction Work Packages', 'name' => 'construction_work_packages.manage'],

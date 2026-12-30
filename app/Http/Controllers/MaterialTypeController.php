@@ -9,7 +9,9 @@ use App\Models\MaterialProductBrand;
 use App\Models\MaterialProductGroup;
 use App\Models\MaterialProductType;
 use App\Models\MaterialType;
+use App\Models\ProductReview;
 use App\Models\UnitMaster;
+use App\Services\ProductCatalogueService;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -243,6 +245,7 @@ class MaterialTypeController extends Controller
                     'filteredBibleProducts',
                     'biblePaths'
                 ),
+                ['pendingReviewCount' => ProductReview::query()->pending()->count()],
                 $this->formData()
             )
         );
@@ -290,8 +293,8 @@ class MaterialTypeController extends Controller
         );
 
         return redirect()
-            ->route('material-types.index')
-            ->with('success', 'Product created successfully.');
+            ->to(route('material-types.edit', $materialType).'#product-options')
+            ->with('success', 'Product created. Add its sizes, grades and brands below if it has any.');
     }
 
     public function show(MaterialType $materialType): View
@@ -483,6 +486,10 @@ class MaterialTypeController extends Controller
             'material-types.edit',
             array_merge(
                 compact('materialType', 'existingBiblePaths'),
+                [
+                    'productOptions' => app(ProductCatalogueService::class)->options($materialType),
+                    'pendingReview' => $materialType->reviews()->pending()->where('entry_type', 'product')->first(),
+                ],
                 $this->formData()
             )
         );
@@ -510,6 +517,8 @@ class MaterialTypeController extends Controller
                 $this->addBibleProductMapping($materialType->id, $bibleSubCategoryId);
             }
         });
+
+        app(ProductCatalogueService::class)->closeIfApproved($materialType, $request->user());
 
         AuditHelper::log(
             'Product Master',

@@ -41,16 +41,10 @@ class ProductDependencyController extends Controller
     ->where('t.is_active', true)
     ->exists();
 
-if (
-    ! $materialType->is_active
-    || $materialType->is_legacy
-    || ! in_array(
-        $materialType->master_status,
-        ['Approved', 'CANONICAL'],
-        true
-    )
-    || ! $isCatalogueProduct
-) {
+// An engineer may have added it without a category; it is usable until reviewed.
+$isWaitingForReview = $materialType->reviews()->pending()->where('entry_type', 'product')->exists();
+
+if (! $materialType->isUsable() || (! $isCatalogueProduct && ! $isWaitingForReview)) {
     abort(404, 'Product is not available for operational use.');
 }
 
@@ -113,6 +107,7 @@ if (
                 'code' => $materialType->material_type_code,
                 'catalogue_code' => $materialType->catalogue_source_code,
                 'inventory_type' => $materialType->inventory_type,
+                'waiting_for_review' => $isWaitingForReview,
                 'unit' => $unitData($materialType->unit),
                 'specifications' => $materialType->specifications->map(fn ($item) => [
                     'id' => $item->id,

@@ -12,7 +12,7 @@
         <div class="bg-white border rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <div class="font-semibold">{{ $notification->data['title'] ?? 'Notification' }}</div>
-                <div class="text-sm text-gray-600">{{ $notification->data['ticket_number'] ?? '' }} · {{ $notification->created_at->format('d M Y H:i') }}</div>
+                <div class="text-sm text-gray-600">@if($about = $notification->data['ticket_number'] ?? $notification->data['detail'] ?? null){{ $about }} · @endif{{ $notification->created_at->format('d M Y H:i') }}</div>
                 @if(!$notification->read_at)
                     <span class="text-xs font-semibold text-blue-700">Unread</span>
                 @endif
@@ -22,6 +22,12 @@
                     <form method="POST" action="{{ route('erp.notifications.open', $notification->id) }}">
                         @csrf
                         <button class="rounded px-3 py-2 text-white" style="background:#0f766e">Open ticket</button>
+                    </form>
+                @endif
+                @if($notification->type === \App\Notifications\ProductReviewNotification::class && isset($notification->data['review_id']) && auth()->user()->hasPermission('material_types.approve'))
+                    <form method="POST" action="{{ route('erp.notifications.open', $notification->id) }}">
+                        @csrf
+                        <button class="btn btn-primary">Check product</button>
                     </form>
                 @endif
                 @if(!$notification->read_at)

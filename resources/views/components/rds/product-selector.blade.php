@@ -9,6 +9,7 @@
     'help' => null,
     'endpoint' => null,
     'catalogueOnly' => false,
+    'canCreate' => false,
 ])
 
 @php
@@ -45,6 +46,7 @@
             @input="queueSearch()"
             @focus="if (query.trim().length >= 2 && !selectedId) { search(); }"
             @keydown.escape="open = false"
+            @keydown.enter.prevent="if (open && !loading && results.length) { selectProduct(results[0]); }"
             placeholder="{{ $placeholder }}"
             @disabled($disabled)
             autocomplete="off"
@@ -73,13 +75,7 @@
     <div x-show="selectedId"
          x-cloak
          class="mt-1 text-[11px] text-gray-500">
-        <span x-text="groupName(selectedProduct)"></span>
-        <span> · </span>
-        <span x-text="typeName(selectedProduct)"></span>
-        <span x-show="selectedProduct?.unit">
-            <span> · Unit: </span>
-            <span x-text="unitLabel(selectedProduct)"></span>
-        </span>
+        <span x-text="selectedSummary(selectedProduct)"></span>
     </div>
 
     <div
@@ -142,6 +138,14 @@
                 </button>
             </div>
         </div>
+
+        @if($canCreate)
+            <button type="button" x-show="!loading"
+                    @mousedown.prevent="open = false; $dispatch('ravion-product-create', { name: query.trim() })"
+                    class="block w-full border-t border-gray-200 bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-accent hover:bg-blue-100">
+                Not in the list? Add "<span x-text="query.trim()"></span>"
+            </button>
+        @endif
     </div>
 
     @if($help)

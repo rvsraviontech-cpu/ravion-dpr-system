@@ -18,8 +18,9 @@
     display: none !important;
 }
 
-/* Filtered-out permissions: the flex utilities would otherwise win over the hidden attribute. */
-:is([data-item], [data-row], [data-area])[hidden] {
+/* Filtered-out permissions and unused entry fields: the flex utilities would otherwise win over the hidden attribute. */
+:is([data-item], [data-row], [data-area])[hidden],
+:is(#material-requirement-form, #quick-add, [data-product-options]) [hidden] {
     display: none;
 }
 

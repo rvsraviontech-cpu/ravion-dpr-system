@@ -180,6 +180,13 @@ export default function registerProductSelector(Alpine) {
             return product?.unit?.code || product?.unit?.symbol || product?.unit?.name || '—';
         },
 
+        selectedSummary(product) {
+            return [
+                ...[this.groupName(product), this.typeName(product)].filter(name => name !== 'Unclassified'),
+                product?.unit ? `Unit: ${this.unitLabel(product)}` : null,
+            ].filter(Boolean).join(' · ');
+        },
+
         groupName(product) {
             const path = product?.bible_paths?.[0];
             return path?.trade_name || product?.product_group?.name || 'Unclassified';

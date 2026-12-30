@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\AuditHelper;
 use App\Models\MaterialRequirement;
+use App\Models\MaterialRequirementItem;
 use App\Models\MaterialSpecification;
 use App\Models\MaterialGrade;
 use App\Models\MaterialType;
@@ -12,6 +13,7 @@ use App\Models\Project;
 use App\Models\ProjectBlock;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -165,9 +167,7 @@ class MaterialRequirementController extends Controller
                 return $requirement;
             });
 
-            return redirect()
-                ->route('material-requirements.show', $requirement)
-                ->with('success', 'Material requirement created successfully as Draft.');
+            return $this->afterSave($request, $requirement, 'Material requirement saved as Draft.');
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -318,9 +318,7 @@ class MaterialRequirementController extends Controller
                 );
             });
 
-            return redirect()
-                ->route('material-requirements.show', $materialRequirement)
-                ->with('success', 'Material requirement updated successfully.');
+            return $this->afterSave($request, $materialRequirement, 'Material requirement updated successfully.');
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -345,6 +343,26 @@ class MaterialRequirementController extends Controller
             return back()->with('error', 'Add at least one Product before submission.');
         }
 
+        $this->markSubmitted($materialRequirement);
+
+        return back()->with('success', 'Material requirement submitted successfully.');
+    }
+
+    /** "Save & Submit" on the form does the Submit step of the next page as well. */
+    private function afterSave(Request $request, MaterialRequirement $requirement, string $message): RedirectResponse
+    {
+        if ($request->boolean('submit_now') && $request->user()->hasPermission('material_required.create')) {
+            $this->markSubmitted($requirement);
+            $message = 'Material requirement submitted for approval.';
+        }
+
+        return redirect()
+            ->route('material-requirements.show', $requirement)
+            ->with('success', $message);
+    }
+
+    private function markSubmitted(MaterialRequirement $materialRequirement): void
+    {
         $oldValues = ['status' => $materialRequirement->status];
 
         $materialRequirement->update(['status' => 'Submitted']);
@@ -359,8 +377,6 @@ class MaterialRequirementController extends Controller
             $oldValues,
             ['status' => $materialRequirement->status]
         );
-
-        return back()->with('success', 'Material requirement submitted successfully.');
     }
 
     public function approve(MaterialRequirement $materialRequirement): RedirectResponse
@@ -503,11 +519,7 @@ class MaterialRequirementController extends Controller
                 continue;
             }
 
-            if (
-                ! $product->is_active
-                || $product->is_legacy
-                || ! in_array($product->master_status, ['Approved', 'CANONICAL'], true)
-            ) {
+            if (! $product->isUsable()) {
                 $errors["items.{$index}.material_type_id"][] =
                     "Row {$rowNumber}: select an active Product available for operational use.";
             }
@@ -599,46 +611,7 @@ class MaterialRequirementController extends Controller
 
     private function formData(?MaterialRequirement $materialRequirement = null): array
     {
-        $ids = collect(old('items', []))
-            ->pluck('material_type_id')
-            ->filter();
-
-        if ($ids->isEmpty() && $materialRequirement) {
-            $ids = $materialRequirement->items
-                ->pluck('material_type_id')
-                ->filter();
-        }
-
-        $selectedProducts = MaterialType::query()
-            ->with(['productGroup', 'productType', 'unit'])
-            ->whereIn('id', $ids->unique()->values())
-            ->get()
-            ->mapWithKeys(fn (MaterialType $product) => [
-                $product->id => [
-                    'id' => $product->id,
-                    'name' => $product->material_type_name,
-                    'code' => $product->material_type_code,
-                    'catalogue_code' => $product->catalogue_source_code,
-                    'inventory_type' => $product->inventory_type,
-                    'product_group' => $product->productGroup ? [
-                        'id' => $product->productGroup->id,
-                        'name' => $product->productGroup->group_name,
-                        'code' => $product->productGroup->group_code,
-                    ] : null,
-                    'product_type' => $product->productType ? [
-                        'id' => $product->productType->id,
-                        'name' => $product->productType->type_name,
-                        'code' => $product->productType->type_code,
-                    ] : null,
-                    'unit' => $product->unit ? [
-                        'id' => $product->unit->id,
-                        'name' => $product->unit->unit_name,
-                        'code' => $product->unit->unit_code,
-                        'symbol' => $product->unit->symbol,
-                    ] : null,
-                ],
-            ])
-            ->all();
+        $oldItems = old('items');
 
         return [
             'projects' => $this->availableProjects(),
@@ -653,8 +626,67 @@ class MaterialRequirementController extends Controller
                 ->orderBy('unit_name')
                 ->get(),
 
-            'selectedProducts' => $selectedProducts,
+            'formItems' => is_array($oldItems)
+                ? $this->describeItems(collect($oldItems)
+                    ->filter(fn ($item): bool => is_array($item) && ! empty($item['material_type_id']))
+                    ->map(fn (array $item) => (new MaterialRequirementItem)->forceFill(
+                        collect($item)->only([
+                            'id', 'material_type_id', 'material_variant_id', 'material_specification_id', 'material_grade_id',
+                            'specification_text', 'brand_master_id', 'required_quantity', 'unit_master_id', 'remarks',
+                        ])->map(fn ($value) => $value === '' ? null : $value)->all()
+                    )))
+                : $this->describeItems($materialRequirement?->items ?? collect()),
+
+            'recentItems' => $this->recentItems(),
+
+            'canAddProducts' => collect(['material_required.create', 'material_required.edit', 'materials.manage', 'material_types.approve'])
+                ->contains(fn (string $permission): bool => auth()->user()->hasPermission($permission)),
         ];
+    }
+
+    /** Requirement items with the names that the entry form shows. */
+    private function describeItems(iterable $items): array
+    {
+        $items = EloquentCollection::make($items)
+            ->loadMissing(['materialType', 'variant', 'specification', 'grade', 'brand', 'unit']);
+
+        return $items->map(fn (MaterialRequirementItem $item): array => [
+            'id' => $item->id,
+            'material_type_id' => $item->material_type_id,
+            'product_name' => $item->materialType?->material_type_name,
+            'material_variant_id' => $item->material_variant_id,
+            'variant_name' => $item->variant?->variant_name,
+            'specification_text' => $item->specification_text,
+            'material_specification_id' => $item->material_specification_id,
+            'specification_name' => $item->specification?->specification_name,
+            'material_grade_id' => $item->material_grade_id,
+            'grade_name' => $item->grade?->grade_name,
+            'brand_master_id' => $item->brand_master_id,
+            'brand_name' => $item->brand?->brand_name,
+            'required_quantity' => $item->required_quantity,
+            'unit_master_id' => $item->unit_master_id,
+            'unit_name' => $item->unit_label,
+            'remarks' => $item->remarks,
+        ])->values()->all();
+    }
+
+    /** What this user asked for lately: one tap fills everything except the quantity. */
+    private function recentItems(): array
+    {
+        $items = MaterialRequirementItem::query()
+            ->whereHas('materialRequirement', fn (Builder $query) => $query->where('created_by', auth()->id()))
+            ->whereHas('materialType', fn (Builder $query) => $query->usable())
+            ->latest('id')
+            ->limit(60)
+            ->get()
+            ->unique(fn (MaterialRequirementItem $item): string => implode('-', [
+                $item->material_type_id, $item->material_variant_id, $item->material_grade_id, $item->brand_master_id,
+            ]))
+            ->take(6);
+
+        return collect($this->describeItems($items))
+            ->map(fn (array $item): array => ['id' => null, 'required_quantity' => null, 'remarks' => null] + $item)
+            ->all();
     }
 
     private function availableProjects()

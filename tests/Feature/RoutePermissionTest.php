@@ -23,6 +23,7 @@ class RoutePermissionTest extends TestCase
         'material-specifications',
         'material-catalog-mapping',
         'material-requirements',
+        'product-reviews',
     ];
 
     public function test_every_route_in_the_protected_areas_requires_a_permission(): void
