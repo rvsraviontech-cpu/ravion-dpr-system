@@ -133,6 +133,11 @@
         background: #fff;
     }
 
+    /* The search hides rows with this class; the display rules above would otherwise win over it. */
+    .compact-attendance-wrap tr.hidden {
+        display: none;
+    }
+
     .compact-attendance-wrap tr.attendance-row > td {
         display: block;
         width: auto;
@@ -2000,6 +2005,13 @@
         });
 
         $('labour-table-search').addEventListener('input', filterRows);
+
+        // Enter, or Go on a phone keyboard, must not save the sheet from the search box.
+        $('labour-table-search').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+            }
+        });
 
         $('open-unassigned-labour')?.addEventListener('click', () => {
             if (unassignedRows.querySelectorAll('.attendance-row').length === 0) return;
