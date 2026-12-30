@@ -46,7 +46,7 @@
                 <div><label for="existing_grade" class="{{ $labelClass }}">Available Grades</label><select id="existing_grade" class="{{ $inputClass }}"></select></div>
                 <div><label for="existing_brand" class="{{ $labelClass }}">Associated Brands</label><select id="existing_brand" class="{{ $inputClass }}"></select></div>
             </div>
-            <p class="mt-3 text-xs text-gray-600">These fields display existing records; they do not create new variants, specifications, grades or brands. Use the existing product's management page for changes.</p>
+            <p class="mt-3 text-xs text-gray-600">To add a size, grade, brand or specification, open this product and click Edit.</p>
             <a id="existing_product_link" href="#" class="mt-3 inline-flex rounded-lg px-4 py-2 text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">Open Existing Product</a>
         </div>
     </section>
@@ -80,7 +80,7 @@
                 <div><label for="sequence" class="{{ $labelClass }}">Display Sequence</label><input id="sequence" name="sequence" type="number" min="0" value="{{ old('sequence', 0) }}" class="{{ $inputClass }}"></div>
                 <div class="md:col-span-2"><label for="remarks" class="{{ $labelClass }}">Remarks</label><textarea id="remarks" name="remarks" rows="3" class="{{ $inputClass }}">{{ old('remarks') }}</textarea></div>
             </div>
-            <p class="mt-4 text-xs text-amber-800">Variant, specification, grade and brand creation will be enabled after the related backend save actions are integrated. This form currently saves the product and its Bible classification only.</p>
+            <p class="mt-4 text-xs text-gray-600">After saving you can add its sizes, grades, brands and specifications.</p>
         </fieldset>
         <div class="mt-5 flex flex-wrap gap-3"><button id="save_new_product" type="submit" class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Save New Product</button><a href="{{ route('material-types.index') }}" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700">Cancel</a></div>
     </form>

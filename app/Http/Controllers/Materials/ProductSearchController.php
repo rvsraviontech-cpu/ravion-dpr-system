@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Materials;
 use App\Http\Controllers\Controller;
 use App\Models\MaterialType;
 use App\Models\MaterialVariant;
+use App\Models\ProductReview;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,10 @@ class ProductSearchController extends Controller
             'q' => ['nullable', 'string', 'max:255'],
             'product_master' => ['nullable', 'boolean'],
             'catalogue_only' => ['nullable', 'boolean'],
+            // Category chosen beside the search box (catalogue_only searches).
+            'trade_id' => ['nullable', 'integer'],
+            'main_category_id' => ['nullable', 'integer'],
+            'sub_category_id' => ['nullable', 'integer'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
             'activity_division_id' => [
@@ -65,7 +70,11 @@ class ProductSearchController extends Controller
         // indexed lookups instead of evaluating correlated OR/EXISTS queries
         // for every material row. Other consumers retain the old search path.
         $fastBibleIds = $catalogueOnly
-            ? $this->fastBibleMatchingIds($concepts)
+            ? $this->fastBibleMatchingIds($concepts, array_filter([
+                'trade.id' => $validated['trade_id'] ?? null,
+                'main.id' => $validated['main_category_id'] ?? null,
+                'sub.id' => $validated['sub_category_id'] ?? null,
+            ]))
             : null;
 
         $query = MaterialType::query()
@@ -114,10 +123,7 @@ class ProductSearchController extends Controller
                         ->where('bible_trade.is_active', 1);
                 });
             })
-            ->whereIn('material_types.master_status', [
-                'Approved',
-                'CANONICAL',
-            ]);
+            ->whereIn('material_types.master_status', MaterialType::USABLE_STATUSES);
 
         if ($catalogueOnly) {
             // Empty sets must not fall back to unrestricted browsing.
@@ -360,7 +366,7 @@ class ProductSearchController extends Controller
      * alias, variant or classification (same semantics as the original query).
      * No cache: mapping activation/approval changes are visible immediately.
      */
-    private function fastBibleMatchingIds(array $concepts): array
+    private function fastBibleMatchingIds(array $concepts, array $category = []): array
     {
         $eligible = DB::table('material_bible_product_mappings as map')
             ->join('material_bible_sub_categories as sub', 'sub.id', '=', 'map.material_bible_sub_category_id')
@@ -369,9 +375,14 @@ class ProductSearchController extends Controller
             ->whereIn('map.source_code', [self::BIBLE_SOURCE, 'RAVION_ERP_MANUAL'])
             ->where('map.is_active', 1)->where('sub.is_active', 1)
             ->where('main.is_active', 1)->where('trade.is_active', 1)
+            ->where($category)
             ->distinct()->pluck('map.material_type_id')->map(fn ($id) => (int) $id)->all();
 
-        $remaining = array_fill_keys($eligible, true);
+        // Added by engineers and possibly not in a category yet.
+        $waiting = $category !== [] ? [] : ProductReview::query()->pending()->where('entry_type', 'product')->pluck('material_type_id')
+            ->map(fn ($id) => (int) $id)->all();
+
+        $remaining = array_fill_keys(array_merge($eligible, $waiting), true);
         foreach ($concepts as $concept) {
             if ($remaining === []) break;
             $like = '%'.$concept.'%';

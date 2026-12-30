@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Materials;
 
 use App\Http\Controllers\Controller;
+use App\Models\MaterialType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -71,7 +72,7 @@ class MaterialBibleCatalogueController extends Controller
                 ->where('t.is_active', true)
                 ->where('mt.is_active', true)
                 ->where('mt.is_legacy', false)
-                ->whereIn('mt.master_status', ['Approved', 'CANONICAL'])
+                ->whereIn('mt.master_status', MaterialType::USABLE_STATUSES)
                 ->select('mt.id', 'mt.material_type_name as name', 'mt.material_type_code as code')
                 ->distinct()->orderBy('name');
         }

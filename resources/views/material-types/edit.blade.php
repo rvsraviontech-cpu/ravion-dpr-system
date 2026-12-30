@@ -14,6 +14,17 @@
         <a href="{{ route('material-types.index') }}" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700">Back to Products</a>
     </div>
 
+    @if(session('success'))
+        <div class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('success') }}</div>
+    @endif
+
+    @if($pendingReview && auth()->user()->hasPermission('material_types.approve'))
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            This product was added by an engineer and is waiting for approval.
+            <a href="{{ route('product-reviews.show', $pendingReview) }}" class="btn btn-secondary">Check and approve</a>
+        </div>
+    @endif
+
     @if($errors->any())
         <div class="mb-4 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
             <ul class="ml-5 list-disc">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
@@ -67,9 +78,10 @@
                 <div class="md:col-span-2"><label class="{{ $labelClass }}">Remarks</label><textarea class="{{ $inputClass }}" name="remarks" rows="3">{{ old('remarks', $materialType->remarks) }}</textarea></div>
             </div>
         </section>
-        <div class="mb-5 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">Variants, specifications, grades and brands will be managed in the next phase. This form currently updates product details and optionally adds a Bible classification only.</div>
         <div class="flex flex-wrap gap-3"><button type="submit" class="rounded-lg px-5 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Update Product</button><a href="{{ route('material-types.index') }}" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700">Cancel</a></div>
     </form>
+
+    <x-product-options :product="$materialType" :options="$productOptions" class="mt-5" />
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', () => {

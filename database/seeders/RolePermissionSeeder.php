@@ -55,6 +55,7 @@ class RolePermissionSeeder extends Seeder
             ],
 
             'PMO' => [
+                'material_types.approve',
                 'dashboard.view',
                 'dashboard.executive',
                 'dashboard.project_health',

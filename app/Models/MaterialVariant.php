@@ -8,12 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class MaterialVariant extends Model
 {
     use HasFactory;
     protected $fillable=['material_type_id','variant_code','variant_name','material_specification_id','material_grade_id','unit_master_id','size_dimension','finish','colour_shade','search_aliases','sort_order','is_active','remarks'];
     protected $casts=['material_type_id'=>'integer','material_specification_id'=>'integer','material_grade_id'=>'integer','unit_master_id'=>'integer','sort_order'=>'integer','is_active'=>'boolean'];
+    /** The code is required and unique in the database, but people rarely type one. */
+    protected static function booted(): void { static::saving(function (self $variant): void { if (blank($variant->variant_code)) { $variant->variant_code=$variant->getOriginal('variant_code') ?: 'RV-VAR-'.Str::upper(Str::random(10)); } }); }
     public function materialType(): BelongsTo { return $this->belongsTo(MaterialType::class,'material_type_id'); }
     public function specification(): BelongsTo { return $this->belongsTo(MaterialSpecification::class,'material_specification_id'); }
     public function grade(): BelongsTo { return $this->belongsTo(MaterialGrade::class,'material_grade_id'); }

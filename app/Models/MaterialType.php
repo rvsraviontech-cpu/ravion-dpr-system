@@ -10,6 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialType extends Model
 {
+    /** Added by an engineer; usable while it waits for Admin or PMO. */
+    public const PENDING_APPROVAL = 'Pending Approval';
+
+    /** Master statuses a product can have and still be chosen in entry forms. */
+    public const USABLE_STATUSES = ['Approved', 'CANONICAL', self::PENDING_APPROVAL];
+
     protected $fillable=['material_group','material_product_group_id','material_product_type_id','material_type_name','material_type_code','catalogue_source_code','inventory_type','master_status','is_legacy','unit_master_id','sequence','is_active','remarks','created_by'];
     protected $casts=['material_product_group_id'=>'integer','material_product_type_id'=>'integer','unit_master_id'=>'integer','sequence'=>'integer','is_active'=>'boolean','is_legacy'=>'boolean'];
     public function productGroup(): BelongsTo { return $this->belongsTo(MaterialProductGroup::class,'material_product_group_id'); }
@@ -29,6 +35,9 @@ class MaterialType extends Model
     public function activeUsageMappings(): HasMany { return $this->usageMappings()->where('is_active',true); }
     public function workPackages(): BelongsToMany { return $this->belongsToMany(ConstructionWorkPackage::class,'construction_work_package_material_type','material_type_id','construction_work_package_id')->withPivot(['is_preferred','sort_order','is_active'])->withTimestamps()->orderByPivot('sort_order'); }
     public function activeWorkPackages(): BelongsToMany { return $this->workPackages()->wherePivot('is_active',true); }
+    public function reviews(): HasMany { return $this->hasMany(ProductReview::class,'material_type_id'); }
+    public function isUsable(): bool { return $this->is_active && ! $this->is_legacy && in_array($this->master_status,self::USABLE_STATUSES,true); }
+    public function scopeUsable(Builder $query): Builder { return $query->where('is_active',true)->where('is_legacy',false)->whereIn('master_status',self::USABLE_STATUSES); }
     public function scopeActive(Builder $query): Builder { return $query->where('is_active',true); }
     public function scopeApproved(Builder $query): Builder { return $query->where('master_status','Approved'); }
     public function scopeCanonical(Builder $query): Builder { return $query->where('is_legacy',false); }

@@ -9,6 +9,8 @@
     'help' => null,
     'endpoint' => null,
     'catalogueOnly' => false,
+    'canCreate' => false,
+    'resultsClass' => 'left-0',
 ])
 
 @php
@@ -23,7 +25,7 @@
         value: @js($value),
         selectedProduct: @js($selectedProduct),
     })"
-    @click.outside="closeResults()"
+    @click.outside="closeResults($event)"
 >
     @if($label)
         <label class="mb-1.5 block text-sm font-semibold text-gray-700">
@@ -43,8 +45,10 @@
             type="text"
             x-model="query"
             @input="queueSearch()"
-            @focus="if (query.trim().length >= 2 && !selectedId) { search(); }"
+            @focus="if (canSearch() && !selectedId) { search(); }"
+            @click="if (canSearch() && !selectedId && !open) { search(); }"
             @keydown.escape="open = false"
+            @keydown.enter.prevent="if (open && !loading && results.length) { selectProduct(results[0]); }"
             placeholder="{{ $placeholder }}"
             @disabled($disabled)
             autocomplete="off"
@@ -73,19 +77,13 @@
     <div x-show="selectedId"
          x-cloak
          class="mt-1 text-[11px] text-gray-500">
-        <span x-text="groupName(selectedProduct)"></span>
-        <span> · </span>
-        <span x-text="typeName(selectedProduct)"></span>
-        <span x-show="selectedProduct?.unit">
-            <span> · Unit: </span>
-            <span x-text="unitLabel(selectedProduct)"></span>
-        </span>
+        <span x-text="selectedSummary(selectedProduct)"></span>
     </div>
 
     <div
         x-show="open && !selectedId"
         x-cloak
-        class="absolute left-0 z-[80] mt-2 w-[min(720px,calc(100vw-3rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl"
+        class="absolute {{ $resultsClass }} z-[80] mt-2 w-[min(720px,calc(100vw-3rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl"
     >
         <div class="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-4 py-2.5">
             <span class="text-xs font-semibold text-gray-600">Product Search Results</span>
@@ -130,9 +128,12 @@
                 </button>
             </template>
 
-            <div x-show="!loading && !error && results.length === 0 && query.trim().length >= 2"
+            <div x-show="!loading && !error && results.length === 0"
                  class="px-4 py-6 text-center text-sm text-gray-500">
-                No matching Product found.
+                <span x-text="Object.keys(category).length ? 'No matching Product in this category.' : 'No matching Product found.'"></span>
+                <button type="button" x-show="Object.keys(category).length && query.trim().length >= 2"
+                        @mousedown.prevent="$dispatch('ravion-category-clear')"
+                        class="mt-2 block w-full py-1 text-sm font-semibold text-accent hover:underline">Search in all categories</button>
             </div>
             <div x-show="hasMore && !loading" x-cloak class="border-t border-gray-100 bg-gray-50 px-4 py-3 text-center">
                 <button type="button" @mousedown.prevent="loadMore()" :disabled="loadingMore"
@@ -142,6 +143,14 @@
                 </button>
             </div>
         </div>
+
+        @if($canCreate)
+            <button type="button" x-show="!loading"
+                    @mousedown.prevent="open = false; $dispatch('ravion-product-create', { name: query.trim() })"
+                    class="block w-full border-t border-gray-200 bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-accent hover:bg-blue-100">
+                <span x-text="query.trim() ? `Not in the list? Add &quot;${query.trim()}&quot;` : 'Not in the list? Add a new product'"></span>
+            </button>
+        @endif
     </div>
 
     @if($help)

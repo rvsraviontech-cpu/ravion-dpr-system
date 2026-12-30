@@ -5,6 +5,7 @@ export default function registerProductSelector(Alpine) {
         selectedId: config.value ? String(config.value) : '',
         selectedProduct: config.selectedProduct || null,
         query: '',
+        category: {}, // Search parameters of the category chosen beside the box.
         results: [],
         loading: false,
         loadingMore: false,
@@ -26,6 +27,18 @@ export default function registerProductSelector(Alpine) {
             }
         },
 
+        /** Two letters are enough. With a category chosen, its products are listed without typing. */
+        canSearch() {
+            return this.query.trim().length >= 2 || Object.keys(this.category).length > 0;
+        },
+
+        setCategory(category, showResults = false) {
+            this.category = category;
+            if (this.selectedId) return;
+            this.resetSearchState();
+            if (showResults) this.search();
+        },
+
         queueSearch() {
             window.clearTimeout(this.debounceTimer);
             this.controller?.abort();
@@ -43,7 +56,7 @@ export default function registerProductSelector(Alpine) {
                 this.selectedProduct = null;
                 this.$dispatch('ravion-product-cleared');
             }
-            if (this.query.trim().length < 2) {
+            if (!this.canSearch()) {
                 this.open = false;
                 return;
             }
@@ -60,7 +73,7 @@ export default function registerProductSelector(Alpine) {
             this.hasMore = false;
             this.lastSearch = '';
             this.error = '';
-            if (this.query.trim().length < 2) {
+            if (!this.canSearch()) {
                 this.open = false;
                 this.loading = false;
                 return;
@@ -76,7 +89,7 @@ export default function registerProductSelector(Alpine) {
 
         async fetchPage(page, append) {
             const term = this.query.trim();
-            if (term.length < 2) return;
+            if (!this.canSearch()) return;
             if (append && this.loadingMore) return;
             const sequence = ++this.requestSequence;
             const controller = new AbortController();
@@ -94,6 +107,7 @@ export default function registerProductSelector(Alpine) {
                     url.searchParams.set('catalogue_only', '1');
                     url.searchParams.set('product_master', '1');
                 }
+                Object.entries(this.category).forEach(([key, value]) => url.searchParams.set(key, value));
                 url.searchParams.set('page', String(page));
                 url.searchParams.set('per_page', String(this.perPage));
                 // Keep the legacy limit for endpoints still accepting it.
@@ -172,12 +186,21 @@ export default function registerProductSelector(Alpine) {
             this.$nextTick(() => this.$refs.searchInput?.focus());
         },
 
-        closeResults() {
+        closeResults(event) {
+            // Choosing a category updates the list instead of closing it.
+            if (event?.target.closest?.('[data-keeps-results]')) return;
             window.setTimeout(() => { this.open = false; }, 180);
         },
 
         unitLabel(product) {
             return product?.unit?.code || product?.unit?.symbol || product?.unit?.name || '—';
+        },
+
+        selectedSummary(product) {
+            return [
+                ...[this.groupName(product), this.typeName(product)].filter(name => name !== 'Unclassified'),
+                product?.unit ? `Unit: ${this.unitLabel(product)}` : null,
+            ].filter(Boolean).join(' · ');
         },
 
         groupName(product) {

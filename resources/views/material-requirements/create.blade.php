@@ -7,7 +7,7 @@
         <div>
             <h1 class="text-2xl font-bold text-gray-800">Create Material Requirement</h1>
             <p class="mt-1 text-sm text-gray-500">
-                Request one or more Products for procurement. New entries are saved as Draft.
+                Add the materials you need, then save a draft or submit it for approval.
             </p>
         </div>
 

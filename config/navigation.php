@@ -418,6 +418,12 @@ return [
                 'permission' => 'material_types.view',
             ],
             [
+                'title' => 'Product Approvals',
+                'route' => 'product-reviews.index',
+                'permission' => 'material_types.approve',
+                'icon' => 'review',
+            ],
+            [
                 'title' => 'Material Brands',
                 'route' => 'brand-masters.index',
                 'permission' => 'brand_masters.view',

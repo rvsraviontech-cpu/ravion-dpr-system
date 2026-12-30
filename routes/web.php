@@ -84,6 +84,9 @@ use App\Http\Controllers\ConstructionWorkPackageController;
 use App\Http\Controllers\ConstructionWorkPackageMaterialController;
 use App\Http\Controllers\MaterialCatalogMappingController;
 use App\Http\Controllers\Materials\ProductSearchController;
+use App\Http\Controllers\Materials\ProductQuickAddController;
+use App\Http\Controllers\ProductReviewController;
+use App\Services\ProductCatalogueService;
 use App\Http\Controllers\Materials\ProductDependencyController;
 use App\Http\Controllers\Materials\MaterialBibleCatalogueController;
 use App\Http\Controllers\PurchaseOrderController;
@@ -566,10 +569,43 @@ Route::patch(
     // Read-only Material Bible category-first browsing for Material Requirements.
     Route::get('/materials/bible-catalogue', MaterialBibleCatalogueController::class)
         ->name('materials.bible-catalogue')
-        ->middleware('permission:material_required.view');
+        ->middleware('permission:material_required.view|materials.manage|material_types.approve');
 
     Route::get('/materials/product-search', ProductSearchController::class)
     ->name('materials.product-search');
+
+    /*
+    | Adding products, sizes, grades, brands and specifications from entry forms.
+    | What engineers add works at once and waits for Admin / PMO under product-reviews.
+    */
+    Route::middleware('permission:material_required.create|material_required.edit|materials.manage|material_types.approve')
+        ->controller(ProductQuickAddController::class)
+        ->group(function () {
+            Route::post('/materials/quick-products', 'storeProduct')->name('materials.quick-products.store');
+            Route::post('/materials/products/{materialType}/options', 'storeOption')->name('materials.product-options.store');
+            Route::get('/materials/brand-names', 'brandNames')->name('materials.brand-names');
+        });
+
+    Route::middleware('permission:materials.manage|material_types.approve')
+        ->controller(ProductQuickAddController::class)
+        ->whereIn('type', ProductCatalogueService::OPTION_TYPES)
+        ->whereNumber('option')
+        ->group(function () {
+            Route::patch('/materials/products/{materialType}/options/{type}/{option}', 'updateOption')->name('materials.product-options.update');
+            Route::delete('/materials/products/{materialType}/options/{type}/{option}', 'destroyOption')->name('materials.product-options.destroy');
+        });
+
+    Route::middleware('permission:material_types.approve')
+        ->controller(ProductReviewController::class)
+        ->prefix('product-reviews')
+        ->name('product-reviews.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{productReview}', 'show')->name('show');
+            Route::post('/{productReview}/approve', 'approve')->name('approve');
+            Route::post('/{productReview}/join', 'join')->name('join');
+            Route::post('/{productReview}/reject', 'reject')->name('reject');
+        });
 
     Route::view('/product-search-test', 'product-search-test')
     ->name('product-search-test')
