@@ -20,6 +20,8 @@
     $absentCount = $countStatus('Absent');
     $halfDayCount = $countStatus('Half Day');
 
+    $workByLabour = $dpr->workByLabour();
+
     $uniqueLabourCount = $attendanceDetails
         ->pluck('labour_id')
         ->filter()
@@ -211,6 +213,7 @@
                             <th>Status</th>
                             <th class="sheet-num">Normal Hrs</th>
                             <th class="sheet-num">OT Hrs</th>
+                            @if($workByLabour->isNotEmpty())<th style="min-width:15rem">Worked on</th>@endif
                         </tr>
                     </thead>
 
@@ -242,6 +245,9 @@
                                     <td class="sheet-num">
                                         {{ $detail->ot_hours ?? 0 }}
                                     </td>
+                                    @if($workByLabour->isNotEmpty())
+                                        <td>@include('dprs._worked-on')</td>
+                                    @endif
                                 </tr>
                             @endforeach
                         @endforeach
@@ -303,6 +309,9 @@
 
                     <dt>Progress</dt>
                     <dd>{{ $item->progress_percentage ?? 0 }}%</dd>
+
+                    <dt>Labour ({{ $item->labour_count }})</dt>
+                    <dd>{{ $item->labours->pluck('label')->implode(', ') ?: 'Not entered' }}</dd>
 
                 </dl>
 

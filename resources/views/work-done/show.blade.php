@@ -48,6 +48,9 @@
             <p class="mt-1 text-sm text-slate-500">Saved work activities and informational resource usage</p>
         </div>
         <div class="flex gap-2">
+            @if(in_array($workDoneStatus, ['Draft', 'Returned'], true) && (int) $workDone->user_id === (int) auth()->id() && $workDone->items->contains(fn ($item) => $item->dpr_id === null))
+                <a href="{{ route('work-done.edit', $workDone) }}" class="btn btn-secondary">Edit</a>
+            @endif
             @if($isWorkDoneReviewer)
                 <a href="{{ route('work-done.review.index') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Back to PMO Review Queue</a>
             @else
@@ -86,7 +89,10 @@
       <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Review each activity below. The daily entry is finalized automatically after every activity is verified.</div>
     @endif
     @if($workDone->status === 'Draft' && (int)$workDone->user_id === (int)auth()->id())
-  <form method="POST" action="{{ route('work-done.review.submit',$workDone) }}" onsubmit="return confirm('Submit this Work Done entry for PMO review?')">
+  @if($workDone->items->contains(fn ($item) => $item->labours->isEmpty()))
+    <p class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Some activities have no labour yet. Tap Edit to choose who did them before you submit.</p>
+  @endif
+  <form method="POST" class="my-3" action="{{ route('work-done.review.submit',$workDone) }}" onsubmit="return confirm('Submit this Work Done entry for PMO review?')">
     @csrf
     <button class="rounded-lg px-4 py-2 bg-brand text-white hover:bg-brand-hover">Submit for PMO Review</button>
   </form>
@@ -96,7 +102,6 @@
     @forelse($workDone->items as $item)
         @php
             $materials = $reportedMaterials->get($item->id, collect());
-            $labours = $reportedLabours->get($item->id, collect());
             $machinery = $reportedMachinery->get($item->id, collect());
         @endphp
 
@@ -169,11 +174,21 @@
                     </tbody></table></div>
                 </div>
                 <div class="wd-panel wd-panel--labour">
-                    <div class="wd-panel-head"><h3>Labour Used</h3><span class="text-xs text-emerald-700">Activity deployment</span></div>
-                    <div class="wd-table-wrap overflow-x-auto"><table class="sheet"><thead><tr><th class="sheet-mid">S.No</th><th>Labour Type</th><th class="sheet-num" style="width:165px">Deployed</th></tr></thead><tbody>
-                        @forelse($labours as $l)
-                            <tr><td class="sheet-mid">{{ $loop->iteration }}</td><td>{{ $l->labour_group_name ?? $l->designation_name ?? 'Historical labour record' }}</td><td class="sheet-num">{{ $l->quantity }}</td></tr>
-                        @empty<tr><td colspan="3" class="text-slate-500">No labour reported.</td></tr>@endforelse
+                    <div class="wd-panel-head"><h3>Labour who did this work</h3><span class="text-xs text-emerald-700">{{ $item->labour_count }} labour</span></div>
+                    <div class="wd-table-wrap overflow-x-auto"><table class="sheet"><thead><tr><th class="sheet-mid">S.No</th><th>Labour</th><th>Work type</th><th>Contractor</th></tr></thead><tbody>
+                        @forelse($item->labours as $row)
+                            <tr>
+                                <td class="sheet-mid">{{ $loop->iteration }}</td>
+                                <td>
+                                    {{ $row->labour ? $row->labour->full_name.' ('.$row->labour->labour_code.')' : $row->quantity.' labour, entered without names' }}
+                                    @if($row->labour && $presentIds !== null && ! in_array($row->labour_id, $presentIds))
+                                        <span class="font-semibold text-red-700">Not marked present on this date</span>
+                                    @endif
+                                </td>
+                                <td>{{ $row->work_type ?? '—' }}</td>
+                                <td>{{ $row->contractor?->contractor_name ?? '—' }}</td>
+                            </tr>
+                        @empty<tr><td colspan="4" class="text-slate-500">No labour chosen.</td></tr>@endforelse
                     </tbody></table></div>
                 </div>
                 <div class="wd-panel wd-panel--machinery">

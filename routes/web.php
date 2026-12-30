@@ -777,6 +777,9 @@ Route::get(
             [WorkDoneController::class, 'availableMaterials']
         )->name('available-materials');
 
+        // Above /{workDone}, which would otherwise answer this address with "not found".
+        Route::get('/available-labour', [WorkDoneController::class, 'availableLabour'])->name('available-labour');
+
         Route::get(
             '/',
             [WorkDoneController::class, 'index']
@@ -811,8 +814,6 @@ Route::get(
             '/{workDone}',
             [WorkDoneController::class, 'destroy']
         )->name('destroy');
-
-        Route::get('/available-labour', [WorkDoneController::class, 'availableLabour'])->name('available-labour');
     });
 
     Route::prefix('client-control/payments')

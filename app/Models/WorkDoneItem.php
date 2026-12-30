@@ -90,6 +90,14 @@ class WorkDoneItem extends Model
         );
     }
 
+    public function bibleOperation(): BelongsTo
+    {
+        return $this->belongsTo(
+            WorkDoneBibleOperation::class,
+            'bible_operation_id'
+        );
+    }
+
     public function contractor(): BelongsTo
     {
         return $this->belongsTo(
@@ -183,7 +191,8 @@ class WorkDoneItem extends Model
 
     public function getActivityNameAttribute(): ?string
     {
-        return $this->workActivity?->name
+        return $this->bibleOperation?->micro_operation
+            ?? $this->workActivity?->name
             ?? $this->activityMapping?->activity_name
             ?? $this->activity?->activity_name;
     }

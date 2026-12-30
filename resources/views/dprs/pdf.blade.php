@@ -34,6 +34,8 @@
     $attendanceDetails = $dpr->labourAttendances
         ->flatMap(fn ($attendance) => $attendance->details ?? collect());
 
+    $workByLabour = $dpr->workByLabour();
+
     $uniqueLabourCount = $attendanceDetails
         ->pluck('labour_id')
         ->filter()
@@ -246,6 +248,7 @@ $halfDayCount = $attendanceDetails
                         <th>Status</th>
                         <th class="right">Normal Hrs</th>
                         <th class="right">OT Hrs</th>
+                        @if($workByLabour->isNotEmpty())<th style="width:34%">Worked on</th>@endif
                     </tr>
                 </thead>
 
@@ -276,6 +279,9 @@ $halfDayCount = $attendanceDetails
                                 <td class="right">
                                     {{ $detail->ot_hours ?? 0 }}
                                 </td>
+                                @if($workByLabour->isNotEmpty())
+                                    <td>@include('dprs._worked-on')</td>
+                                @endif
                             </tr>
                         @endforeach
                     @endforeach
@@ -345,6 +351,11 @@ $halfDayCount = $attendanceDetails
                         </td>
                     </tr>
                 </table>
+
+                <div class="note-box">
+                    <span class="label">Labour ({{ $item->labour_count }}):</span>
+                    {{ $item->labours->pluck('label')->implode(', ') ?: 'Not entered' }}
+                </div>
 
                 @if($item->remarks)
                     <div class="note-box">
