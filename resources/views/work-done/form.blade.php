@@ -19,7 +19,7 @@
 
 
 @php
-    $inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-base text-gray-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 sm:py-2 sm:text-sm';
+    $inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-base text-gray-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 sm:py-2 sm:text-sm';
     $labelClass = 'mb-1 block text-sm font-semibold text-gray-700';
 
     $summaryItems = [
@@ -28,8 +28,6 @@
         ['key' => 'materials', 'label' => 'Materials', 'value' => 0],
         ['key' => 'photos', 'label' => 'Photos', 'value' => 0],
     ];
-
-    $bibleStages = \Illuminate\Support\Facades\DB::table('work_done_bible_stages')->orderBy('id')->get(['id', 'stage_name']);
 @endphp
 
 <div class="mx-auto max-w-full">
@@ -303,6 +301,8 @@ window.RAVION_WORK_RESOURCES = @json($works->map(fn ($work) => ['materials' => $
  const all=()=>[...form.querySelectorAll('[data-bible-picker]')];
  const norm=x=>String(x??'');
  const unique=(ops,key,label)=>[...new Map(ops.filter(o=>norm(o[key])!=='').map(o=>[norm(o[key]),{id:norm(o[key]),label:norm(o[label]??o[key])}])).values()].sort((a,b)=>a.label.localeCompare(b.label));
+ // Work stages keep the order of the work on site, as in the stage master. The other lists are alphabetical.
+ const stages=ops=>unique(ops,'stage_id','stage_name').sort((a,b)=>Number(a.id)-Number(b.id));
  function fill(el,values,placeholder,keep) {
    el.replaceChildren(new Option(placeholder,''));
    values.forEach(x=>el.add(new Option(x.label,x.id)));
@@ -320,7 +320,9 @@ window.RAVION_WORK_RESOURCES = @json($works->map(fn ($work) => ['materials' => $
    const saved=changed===-2?selects.map(()=>''):selects.map(s=>s.value), hidden=p.querySelector('[data-bible-id]'), previous=changed===-2?'':hidden.value;
    const message=p.querySelector('[data-bible-message]');
    if(changed>=0){for(let i=changed+1;i<selects.length;i++)saved[i]='';hidden.value='';}
-   if(!project.value){message.textContent='Select a project first.';fill(selects[5],[],'Select project first','');return;}
+   // The work available depends on the project, so nothing can be chosen before it.
+   [...selects,p.querySelector('[data-bible-search]')].forEach(el=>{el.disabled=!project.value;});
+   if(!project.value){message.textContent='Select a project first.';selects.forEach(s=>fill(s,[],'Select project first',''));return;}
    message.textContent='Loading available operations...';
    const params=new URLSearchParams({project_id:project.value});
    const search=p.querySelector('[data-bible-search]').value.trim();if(search)params.set('search',search);
@@ -332,13 +334,13 @@ window.RAVION_WORK_RESOURCES = @json($works->map(fn ($work) => ['materials' => $
      const specs=[['stage_id','stage_name','All stages'],['trade','trade','All trades'],['assembly_id','assembly_name','All assemblies'],['element','element','All elements'],['work_item_id','work_item_name','All work items']];
      let filtered=ops;
      specs.forEach(([key,label,placeholder],i)=>{
-       fill(selects[i],unique(filtered,key,label),placeholder,saved[i]);
+       fill(selects[i],i===0?stages(filtered):unique(filtered,key,label),placeholder,saved[i]);
        if(selects[i].value)filtered=filtered.filter(o=>norm(o[key])===selects[i].value);
      });
      const options=filtered.map(o=>({id:norm(o.id),label:[o.name].filter(Boolean).join(' — ')}));
      fill(selects[5],options,'Select micro operation',saved[5]||(changed===-1?previous:''));
      const op=filtered.find(o=>norm(o.id)===selects[5].value);assign(p,op);
-     message.textContent=ops.length+' matching available operations. '+(ops.length>=5000?'Refine your search.':'');
+     message.textContent=filtered.length+' matching available operations. '+(ops.length>=5000?'Refine your search.':'');
      p._workOperations=ops;
    } catch(e){message.textContent=e.message;fill(selects[5],[],'Unable to load','');hidden.value='';}
  }
