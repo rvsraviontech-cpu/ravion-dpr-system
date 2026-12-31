@@ -11,9 +11,18 @@
     $billPhotos = $materialReceived->photos->where('photo_type', 'Bill / Invoice');
     $billPdfs = $billPhotos->where('mime_type', 'application/pdf');
     $billImages = $billPhotos->diff($billPdfs);
-    $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'other_charges', 'transport_amount', 'transport_paid_to', 'transport_paid_by', 'same_bill', 'bill_photos', 'bill_photos.*'])
+    $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'charges', 'charges.*', 'separate', 'separate.*', 'same_bill', 'bill_photos', 'bill_photos.*'])
         ->flatMap(fn ($key) => \Illuminate\Support\Arr::flatten($errors->get($key)))->unique();
-    $transport = (float) $materialReceived->transport_amount;
+    $charges = $materialReceived->charges;
+    $separate = $charges->where('paid_separately', true);
+    $keyed = fn ($rows) => collect($rows)->values()->map(fn ($row, $key) => ['key' => $key] + $row)->all();
+    // What was typed comes back after an error; an empty field comes back as null.
+    $chargeRows = $keyed(old('charges')
+        ? array_map(fn ($row) => ['name' => $row['name'] ?? '', 'fixed' => in_array($row['name'] ?? '', [...\App\Models\MaterialReceivedCharge::USUAL, \App\Models\MaterialReceivedCharge::ROUND_OFF], true), 'amount' => $row['amount'] ?? '', 'tax' => $row['tax'] ?? ''], old('charges'))
+        : $billCharges);
+    $separateRows = $keyed(old('bill_total') !== null
+        ? array_map(fn ($row) => array_map(fn ($value) => $value ?? '', $row), old('separate', []))
+        : $separate->map(fn ($charge) => ['name' => $charge->name, 'amount' => (float) $charge->amount, 'paid_to' => $charge->paid_to ?? '', 'paid_by' => $charge->paid_by ?? '']));
     $input = 'w-full rounded-md border border-blue-300 bg-white px-1.5 py-1 text-sm font-normal text-gray-900';
 @endphp
 
@@ -36,16 +45,24 @@
                             <td class="sheet-num">{{ $money($item->line_amount) }}</td>
                         </tr>
                     @endforeach
-                    @if((float) $materialReceived->other_charges != 0)
-                        <tr><td colspan="6">Other charges</td><td class="sheet-num">{{ $money($materialReceived->other_charges) }}</td></tr>
-                    @endif
-                    <tr><td colspan="6" class="font-semibold">Bill {{ $materialReceived->bill_number }}, total</td><td class="sheet-num font-semibold">{{ $money($materialReceived->grand_total) }}</td></tr>
-                    @if($transport > 0)
+                    @foreach($charges->where('paid_separately', false) as $charge)
                         <tr>
-                            <td colspan="6">Transport paid separately{{ $materialReceived->transport_paid_to ? ' to '.$materialReceived->transport_paid_to : '' }} (not on the vendor's bill){{ $materialReceived->transport_paid_by ? '. '.($materialReceived->transport_paid_by === 'Not paid yet' ? 'Not paid yet' : 'Paid by: '.$materialReceived->transport_paid_by) : '' }}</td>
-                            <td class="sheet-num">{{ $money($transport) }}</td>
+                            <td colspan="4">{{ $charge->name }}</td>
+                            <td class="sheet-num">{{ (float) $charge->tax_percent }}</td>
+                            <td class="sheet-num">{{ $money($charge->tax_amount) }}</td>
+                            <td class="sheet-num">{{ $money($charge->amount + $charge->tax_amount) }}</td>
                         </tr>
-                        <tr><td colspan="6" class="font-semibold">Total cost of this delivery</td><td class="sheet-num font-semibold">{{ $money($materialReceived->grand_total + $transport) }}</td></tr>
+                    @endforeach
+                    <tr><td colspan="6" class="font-semibold">Bill {{ $materialReceived->bill_number }}, total</td><td class="sheet-num font-semibold">{{ $money($materialReceived->grand_total) }}</td></tr>
+                    @if($separate->isNotEmpty())
+                        @foreach($separate as $charge)
+                            <tr>
+                                <td colspan="6">{{ $charge->name }}
+                                    <span class="text-xs text-gray-600">{{ collect(["Not on the vendor's bill", $charge->paid_to ? 'Paid to: '.$charge->paid_to : null, $charge->paid_by === 'Not paid yet' ? $charge->paid_by : ($charge->paid_by ? 'Paid by: '.$charge->paid_by : null)])->filter()->implode('. ') }}</span></td>
+                                <td class="sheet-num">{{ $money($charge->amount) }}</td>
+                            </tr>
+                        @endforeach
+                        <tr><td colspan="6" class="font-semibold">Total cost of this delivery</td><td class="sheet-num font-semibold">{{ $money($materialReceived->grand_total + $separate->sum('amount')) }}</td></tr>
                     @endif
                 </tbody>
             </table>
@@ -81,15 +98,18 @@
                       action="{{ route('material-received.accountant-verify', $materialReceived) }}"
                       x-data="{
                           rows: @js($rows),
-                          other: @js(old('other_charges', $materialReceived->other_charges === null ? '' : (float) $materialReceived->other_charges)),
+                          charges: @js($chargeRows),
+                          separate: @js($separateRows),
+                          next: 1000,
+                          blank(name = '') { return { key: this.next++, name: name, fixed: false, amount: '', tax: '', paid_to: '', paid_by: '' } },
                           total: @js(old('bill_total', $billed ? (float) $materialReceived->grand_total : '')),
-                          transport: @js(old('transport_amount', $transport ?: '')),
                           files: [],
                           round(value, places = 2) { return Number(Math.round(Number(value + 'e' + places)) + 'e-' + places) || 0 },
                           fromRate(row) { row.amount = row.rate === '' ? '' : this.round(row.quantity * row.rate - Number(row.discount || 0)) },
                           fromAmount(row) { row.rate = row.amount === '' || ! row.quantity ? '' : this.round((Number(row.amount) + Number(row.discount || 0)) / row.quantity, 4) },
                           line(row) { return this.round(Number(row.amount || 0) + this.round(Number(row.amount || 0) * Number(row.tax || 0) / 100)) },
-                          get sum() { return this.round(this.rows.reduce((sum, row) => sum + this.line(row), 0) + Number(this.other || 0)) },
+                          get sum() { return this.round([...this.rows, ...this.charges].reduce((sum, row) => sum + this.line(row), 0)) },
+                          get separateSum() { return this.round(this.separate.reduce((sum, row) => sum + Number(row.amount || 0), 0)) },
                           get difference() { return this.round(Number(this.total || 0) - this.sum) },
                           money(value) { return '₹ ' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
                       }">
@@ -116,9 +136,26 @@
                                         <td class="sheet-num" x-text="money(line(row))"></td>
                                     </tr>
                                 </template>
+                                <template x-for="(charge, index) in charges" :key="charge.key">
+                                    <tr>
+                                        <td colspan="4">
+                                            <template x-if="charge.fixed">
+                                                <span><input type="hidden" :name="`charges[${index}][name]`" :value="charge.name"><span x-text="charge.name"></span><span class="text-xs text-gray-600" x-show="charge.name === 'Round-off'"> (use minus to reduce)</span></span>
+                                            </template>
+                                            <template x-if="! charge.fixed">
+                                                <span class="flex items-center gap-2">
+                                                    <input type="text" maxlength="100" placeholder="Name of the charge" list="charge-names" class="max-w-xs {{ $input }}" aria-label="Name of the charge" :name="`charges[${index}][name]`" x-model="charge.name">
+                                                    <button type="button" class="text-xs font-semibold text-red-700 hover:underline" @click="charges.splice(index, 1)">Remove</button>
+                                                </span>
+                                            </template>
+                                        </td>
+                                        <td><input type="number" step="0.01" style="min-width:5.5rem" class="{{ $input }}" :aria-label="charge.name + ' before GST'" :name="`charges[${index}][amount]`" x-model="charge.amount"></td>
+                                        <td><input type="number" step="any" min="0" max="100" style="min-width:3.5rem" class="{{ $input }}" :aria-label="charge.name + ' GST percent'" :name="`charges[${index}][tax]`" x-model="charge.tax"></td>
+                                        <td class="sheet-num" x-text="money(line(charge))"></td>
+                                    </tr>
+                                </template>
                                 <tr>
-                                    <td colspan="6">Other charges on this bill: loading, round-off (use minus to reduce)</td>
-                                    <td><input type="number" step="0.01" style="min-width:5.5rem" class="{{ $input }}" aria-label="Other charges" name="other_charges" x-model="other"></td>
+                                    <td colspan="7"><button type="button" class="text-sm font-semibold text-accent hover:underline" @click="charges.splice(charges.length - 1, 0, blank())">+ Add another charge on this bill</button></td>
                                 </tr>
                                 <tr><td colspan="6" class="font-semibold">Vendor bill, total entered</td><td class="sheet-num font-semibold" x-text="money(sum)"></td></tr>
                             </tbody>
@@ -137,24 +174,32 @@
                             </div>
 
                             <fieldset class="rounded-lg border border-gold bg-gold-soft px-3 pb-3 pt-1">
-                                <legend class="px-1 text-sm font-semibold text-brand">Transport paid separately</legend>
-                                <p class="mb-2 text-xs text-gray-700">Auto or lorry that we paid, not on the vendor's bill. It counts in the project's cost, not in what the vendor is owed.</p>
-                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                    <label class="text-sm font-semibold text-brand">Amount ₹
-                                        <input type="number" step="0.01" min="0" name="transport_amount" class="mt-1 {{ $input }}" x-model="transport">
-                                    </label>
-                                    <label class="text-sm font-semibold text-brand">Paid to
-                                        <input type="text" name="transport_paid_to" maxlength="255" placeholder="Auto driver" class="mt-1 {{ $input }}" value="{{ old('transport_paid_to', $materialReceived->transport_paid_to) }}">
-                                    </label>
-                                    <label class="text-sm font-semibold text-brand">Paid by
-                                        <select name="transport_paid_by" class="mt-1 {{ $input }}">
-                                            <option value="">Choose</option>
-                                            @foreach(\App\Models\MaterialReceived::TRANSPORT_PAYERS as $payer)
-                                                <option @selected(old('transport_paid_by', $materialReceived->transport_paid_by) === $payer)>{{ $payer }}</option>
-                                            @endforeach
-                                        </select>
-                                    </label>
+                                <legend class="px-1 text-sm font-semibold text-brand">Paid separately, not on the vendor's bill</legend>
+                                <p class="mb-2 text-xs text-gray-700">Auto, hamali or loading that we paid ourselves. It counts in the project's cost, not in what the vendor is owed.</p>
+                                <div class="space-y-2">
+                                    <template x-for="(charge, index) in separate" :key="charge.key">
+                                        <div class="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1.6fr)_2rem]">
+                                            <label class="text-xs font-semibold text-brand">Charge
+                                                <input type="text" maxlength="100" list="charge-names" class="mt-0.5 {{ $input }}" :name="`separate[${index}][name]`" x-model="charge.name">
+                                            </label>
+                                            <label class="text-xs font-semibold text-brand">Amount ₹
+                                                <input type="number" step="0.01" min="0" class="mt-0.5 {{ $input }}" :name="`separate[${index}][amount]`" x-model="charge.amount">
+                                            </label>
+                                            <label class="text-xs font-semibold text-brand">Paid to
+                                                <input type="text" maxlength="255" class="mt-0.5 {{ $input }}" :name="`separate[${index}][paid_to]`" x-model="charge.paid_to">
+                                            </label>
+                                            <label class="text-xs font-semibold text-brand">Paid by
+                                                <select class="mt-0.5 {{ $input }} pr-8" :name="`separate[${index}][paid_by]`" x-model="charge.paid_by">
+                                                    <option value="">Choose</option>
+                                                    @foreach(\App\Models\MaterialReceivedCharge::PAYERS as $payer)<option>{{ $payer }}</option>@endforeach
+                                                </select>
+                                            </label>
+                                            <button type="button" class="action-icon action-icon-danger" title="Remove this charge" aria-label="Remove this charge" @click="separate.splice(index, 1)">&times;</button>
+                                        </div>
+                                    </template>
                                 </div>
+                                <datalist id="charge-names">@foreach(\App\Models\MaterialReceivedCharge::SUGGESTED as $name)<option value="{{ $name }}">@endforeach</datalist>
+                                <button type="button" class="mt-2 text-sm font-semibold text-accent hover:underline" @click="separate.push(blank())">+ Add a charge paid separately</button>
                             </fieldset>
 
                             <label class="flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-blue-300 bg-brand-soft/50 px-4 py-3 text-sm hover:border-accent hover:bg-brand-soft focus-within:border-accent">
@@ -170,8 +215,10 @@
                         <div class="flex flex-col rounded-lg border border-blue-200 bg-brand-soft p-4 text-sm text-brand">
                             <dl class="space-y-2">
                                 <div class="flex justify-between gap-2"><dt>Vendor bill</dt><dd class="whitespace-nowrap font-semibold" x-text="money(sum)"></dd></div>
-                                <div class="flex justify-between gap-2"><dt>Transport paid separately</dt><dd class="whitespace-nowrap font-semibold" x-text="money(transport || 0)"></dd></div>
-                                <div class="flex items-baseline justify-between gap-2 border-t border-blue-200 pt-2 font-bold"><dt>Total cost of this delivery</dt><dd class="whitespace-nowrap text-lg" x-text="money(round(sum + Number(transport || 0)))"></dd></div>
+                                <template x-for="charge in separate.filter(row => Number(row.amount))" :key="charge.key">
+                                    <div class="flex justify-between gap-2"><dt class="min-w-0 break-words" x-text="charge.name || 'Charge without a name'"></dt><dd class="whitespace-nowrap font-semibold" x-text="money(charge.amount)"></dd></div>
+                                </template>
+                                <div class="flex items-baseline justify-between gap-2 border-t border-blue-200 pt-2 font-bold"><dt>Total cost of this delivery</dt><dd class="whitespace-nowrap text-lg" x-text="money(round(sum + separateSum))"></dd></div>
                             </dl>
                             <p class="mt-3 rounded-md bg-red-50 px-2 py-1.5 font-semibold text-red-700" x-show="total !== '' && difference !== 0" x-text="'Difference from the bill: ' + money(difference)"></p>
                             <p class="mt-3 rounded-md bg-green-100 px-2 py-1.5 font-semibold text-green-800" x-show="total !== '' && difference === 0">&#10003; Matches the bill total</p>
