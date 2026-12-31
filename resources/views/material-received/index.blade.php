@@ -269,6 +269,11 @@
                         Bill Verified
                     </option>
 
+                    <option value="Amount missing"
+                        {{ $effectiveAccountantStatusFilter === 'Amount missing' ? 'selected' : '' }}>
+                        Verified, amount missing
+                    </option>
+
                 </select>
             </div>
 
@@ -657,17 +662,8 @@
                                 && $accountsStatus !== 'Bill Verified'
                                 && $canVerifyBill
                             )
-                                <form method="POST"
-                                      action="{{ route('material-received.accountant-verify', $materialReceived) }}">
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <button type="submit"
-                                            onclick="return confirm('Confirm that Accounts has verified this supplier bill?')"
-                                            class="w-full rounded-xl px-4 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">
-                                        Verify Supplier Bill
-                                    </button>
-                                </form>
+                                <a href="{{ route('material-received.show', $materialReceived) }}#bill"
+                                   class="block text-center w-full rounded-xl px-4 py-3 text-sm font-semibold bg-brand text-white hover:bg-brand-hover">Verify Supplier Bill</a>
                             @endif
 
                         </div>
@@ -941,17 +937,8 @@
                                         && $accountsStatus !== 'Bill Verified'
                                         && $canVerifyBill
                                     )
-                                        <form method="POST"
-                                              action="{{ route('material-received.accountant-verify', $materialReceived) }}">
-                                            @csrf
-                                            @method('PATCH')
-
-                                            <button type="submit"
-                                                    onclick="return confirm('Confirm that Accounts has verified this supplier bill?')"
-                                                    class="w-full rounded px-3 py-1.5 text-center text-xs font-semibold bg-brand text-white hover:bg-brand-hover">
-                                                Verify Bill
-                                            </button>
-                                        </form>
+                                        <a href="{{ route('material-received.show', $materialReceived) }}#bill"
+                                   class="block text-center w-full rounded px-3 py-1.5 text-xs font-semibold bg-brand text-white hover:bg-brand-hover">Verify Bill</a>
                                     @endif
 
                                 </div>

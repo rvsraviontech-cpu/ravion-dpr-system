@@ -16,6 +16,7 @@ use App\Models\PurchaseOrder;
 use App\Models\UnitMaster;
 use App\Models\Vendor;
 use App\Services\MaterialReceiptService;
+use App\Services\ReceiptBillService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -132,7 +133,13 @@ class MaterialReceivedController extends Controller
                 $request->filled('accountant_status')
                 && $accountantStatusFilter !== 'all'
             ) {
-                if ($accountantStatusFilter === 'Pending') {
+                if ($accountantStatusFilter === 'Amount missing') {
+                    $query->where('accountant_verification_status', 'Bill Verified')
+                        ->whereNull('grand_total')
+                        ->has('items')
+                        ->where(fn (Builder $builder) => $builder->whereNull('receipt_source')
+                            ->orWhere('receipt_source', '!=', MaterialReceived::SOURCE_DISPATCH));
+                } elseif ($accountantStatusFilter === 'Pending') {
                     $query->where(function (Builder $builder) {
                         $builder
                             ->whereNull('accountant_verification_status')
@@ -363,6 +370,7 @@ class MaterialReceivedController extends Controller
      * Display a receipt.
      */
     public function show(
+        Request $request,
         MaterialReceived $materialReceived
     ): View {
         $materialReceived->load(
@@ -383,7 +391,15 @@ class MaterialReceivedController extends Controller
                 ->first()
             : null;
 
-        return view('material-received.show', compact('materialReceived', 'sameChallan'));
+        $bills = app(ReceiptBillService::class);
+        $user = $request->user();
+        $showBill = $materialReceived->status === 'Approved' && $bills->hasBill($materialReceived)
+            && (in_array($user->role?->name, ['Admin', 'CEO'], true)
+                || $user->hasPermission('material_received.accountant_verify')
+                || $user->hasPermission('material_received.approve'));
+        $billRows = $showBill ? $bills->rows($materialReceived) : [];
+
+        return view('material-received.show', compact('materialReceived', 'sameChallan', 'showBill', 'billRows'));
     }
 
     /**
@@ -743,75 +759,99 @@ class MaterialReceivedController extends Controller
     }
 
     /**
-     * Verify the supplier bill by Accounts.
+     * Verify the supplier bill by Accounts: the amount of every item, and the bill's photo.
+     * Saving it again corrects the amounts. Material without a vendor bill is only marked.
      */
     public function accountantVerify(
+        Request $request,
+        ReceiptBillService $bills,
         MaterialReceived $materialReceived
     ): RedirectResponse {
         if ($materialReceived->status !== 'Approved') {
-            return back()->with(
-                'error',
-                'The material receipt must be approved by PMO before accountant verification.'
-            );
+            return back()->with('error', 'The material receipt must be approved by PMO before accountant verification.');
         }
 
-        if (
-            $materialReceived->accountant_verification_status
-            === 'Bill Verified'
-        ) {
-            return back()->with(
-                'error',
-                'This supplier bill has already been verified by Accounts.'
-            );
+        $hasBill = $bills->hasBill($materialReceived);
+        $verified = $materialReceived->accountant_verification_status === 'Bill Verified';
+
+        if ($verified && ! $hasBill) {
+            return back()->with('error', 'This supplier bill has already been verified by Accounts.');
         }
 
-        $oldValues = [
-            'accountant_verification_status' =>
-                $materialReceived->accountant_verification_status,
+        $data = $hasBill ? $this->validateBill($request, $bills, $materialReceived) : [];
+        $values = fn (): array => $materialReceived->only([
+            'accountant_verification_status', 'accountant_verified_by', 'accountant_verified_at',
+            'bill_number', 'subtotal', 'tax_amount', 'other_charges', 'grand_total',
+        ]) + ['items' => $materialReceived->items->map->only(['id', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount'])->all()];
+        $oldValues = $values();
+        $storedPaths = [];
 
-            'accountant_verified_by' =>
-                $materialReceived->accountant_verified_by,
+        try {
+            DB::transaction(function () use ($request, $bills, $materialReceived, $data, $hasBill, $verified, $values, $oldValues, &$storedPaths): void {
+                if ($hasBill) {
+                    $bills->save($materialReceived, $data);
 
-            'accountant_verified_at' =>
-                $materialReceived->accountant_verified_at,
-        ];
+                    if ($files = $request->file('bill_photos')) {
+                        $photos = Request::create('/', 'POST',
+                            ['photos' => array_fill(0, count($files), ['photo_type' => 'Bill / Invoice'])], [],
+                            ['photos' => array_map(fn ($file): array => ['file' => $file], array_values($files))]);
+                        $this->storeUploadedPhotos($photos, $materialReceived, [], $storedPaths);
+                    }
+                }
 
-        $materialReceived->update([
-            'accountant_verification_status' =>
-                'Bill Verified',
+                $materialReceived->update([
+                    'accountant_verification_status' => 'Bill Verified',
+                    'accountant_verified_by' => auth()->id(),
+                    'accountant_verified_at' => now(),
+                ]);
 
-            'accountant_verified_by' =>
-                auth()->id(),
+                AuditHelper::log(
+                    'Material Received',
+                    $verified ? 'Bill Amounts Changed' : 'Accountant Verified',
+                    'MaterialReceived',
+                    $materialReceived->id,
+                    $verified ? 'Supplier bill amounts changed by Accounts.' : 'Supplier bill verified by Accounts.',
+                    $oldValues,
+                    $values()
+                );
+            });
+        } catch (Throwable $exception) {
+            $this->deleteStoredPaths($storedPaths);
 
-            'accountant_verified_at' =>
-                now(),
+            throw $exception;
+        }
+
+        return redirect()->route('material-received.show', $materialReceived)
+            ->with('success', $verified ? 'Bill amounts saved.' : 'Supplier bill verified successfully by Accounts.');
+    }
+
+    private function validateBill(Request $request, ReceiptBillService $bills, MaterialReceived $receipt): array
+    {
+        $data = $request->validate([
+            'bill_number' => ['required', 'string', 'max:255'],
+            'bill_total' => ['required', 'numeric', 'min:0', 'max:9999999999'],
+            'other_charges' => ['nullable', 'numeric', 'between:-9999999999,9999999999'],
+            'items' => ['required', 'array'],
+            'items.*.id' => ['required', 'integer', 'distinct'],
+            'items.*.amount' => ['required', 'numeric', 'min:0', 'max:9999999999'],
+            'items.*.discount' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'items.*.tax' => ['nullable', 'numeric', 'between:0,100'],
+            'bill_photos' => ['nullable', 'array', 'max:10'],
+            'bill_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+        ], [
+            'items.*.amount.required' => 'Enter the amount of every item.',
+            'bill_photos.*.mimes' => 'The bill must be a photo or a PDF.',
+            'bill_photos.*.max' => 'Each bill photo or PDF may be up to 10 MB.',
         ]);
 
-        $materialReceived->refresh();
+        $other = $request->boolean('same_bill') ? null : $bills->sameBill($receipt, trim($data['bill_number']));
 
-        AuditHelper::log(
-            'Material Received',
-            'Accountant Verified',
-            'MaterialReceived',
-            $materialReceived->id,
-            'Supplier bill verified by Accounts.',
-            $oldValues,
-            [
-                'accountant_verification_status' =>
-                    $materialReceived->accountant_verification_status,
+        if ($other) {
+            throw ValidationException::withMessages(['same_bill' => "Bill {$data['bill_number']} from this vendor is already entered on "
+                .($other->receipt_number ?: '#'.$other->id).'. Check that it is not entered twice.']);
+        }
 
-                'accountant_verified_by' =>
-                    $materialReceived->accountant_verified_by,
-
-                'accountant_verified_at' =>
-                    $materialReceived->accountant_verified_at,
-            ]
-        );
-
-        return back()->with(
-            'success',
-            'Supplier bill verified successfully by Accounts.'
-        );
+        return $data;
     }
 
     /**
