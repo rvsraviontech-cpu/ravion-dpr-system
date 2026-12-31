@@ -134,6 +134,21 @@ class WorkDoneLabourTest extends TestCase
         $this->assertSame(0, DB::table('work_done_item_labours')->count(), 'Everyone was unticked.');
     }
 
+    public function test_testing_and_handover_work_is_saved_with_its_own_unit(): void
+    {
+        DB::table('work_done_bible_operations')->insert([
+            ['id' => 3, 'micro_operation' => 'Plumbing flushing', 'record_type' => 'TEST', 'uom' => 'Nos'],
+            ['id' => 4, 'micro_operation' => 'Site office/store dismantling', 'record_type' => 'CONTROL', 'uom' => 'Milestone'],
+        ]);
+
+        $this->send([$this->work([], 3), ['unit' => 'Milestone'] + $this->work([], 4)])->assertOk();
+        $this->assertSame([['Plumbing flushing', 'Nos'], ['Site office/store dismantling', 'Milestone']],
+            WorkDoneItem::query()->orderBy('id')->get()->map(fn ($item) => [$item->activity_name, $item->unit])->all());
+
+        DB::table('work_done_bible_project_applicabilities')->insert(['project_id' => 1, 'operation_id' => 3, 'applicability' => 'Not Applicable', 'is_enabled' => 0]);
+        $this->send([$this->work([], 3)])->assertStatus(422)->assertJsonValidationErrors('works.0.bible_operation_id');
+    }
+
     public function test_an_older_entry_keeps_its_counts_until_names_replace_them(): void
     {
         $this->send([$this->work([])])->assertOk();

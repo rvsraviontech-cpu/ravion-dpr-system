@@ -1130,7 +1130,7 @@ class WorkDoneController extends Controller
             // Bible V5 eligibility is enforced on the server, not trusted from the dropdown.
             $bibleId = (int) ($work['bible_operation_id'] ?? 0);
             if (!$bibleId || !$this->isBibleOperationEligible($projectId, $bibleId)) {
-                $errors["{$prefix}.bible_operation_id"][] = 'Select an available physical work operation for this project.';
+                $errors["{$prefix}.bible_operation_id"][] = 'Select an available work operation for this project.';
             }
 
             if (! empty($work['work_activity_id'])) {
@@ -1379,7 +1379,7 @@ class WorkDoneController extends Controller
     {
         $assignment = DB::table('work_done_bible_project_type_assignments')
             ->where('project_id', $projectId)->first();
-        // Unassigned projects use the active PHYSICAL catalogue by default.
+        // Unassigned projects use the whole active catalogue by default.
 
         return DB::table('work_done_bible_operations as o')
             ->leftJoin('work_done_bible_template_operations as t', function ($join) use ($assignment) {
@@ -1391,7 +1391,6 @@ class WorkDoneController extends Controller
             })
             ->where('o.id', $operationId)
             ->where('o.is_active', 1)
-            ->where('o.record_type', 'PHYSICAL')
             ->where(function ($q) {
                 $q->where(function ($p) {
                     $p->whereNotNull('a.id')->where('a.is_enabled', 1)
