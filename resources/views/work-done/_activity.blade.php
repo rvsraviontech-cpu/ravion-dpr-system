@@ -23,7 +23,7 @@
     <input type="search" data-bible-search class="{{ $inputClass }}" placeholder="Search operation, stage, trade, assembly, element or work item">
   </label>
   <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-    <label class="text-sm font-semibold">Work Stage<select data-bible-stage class="{{ $inputClass }}"><option value="">All stages</option>@foreach($bibleStages as $stage)<option value="{{ $stage->id }}">{{ $stage->stage_name }}</option>@endforeach</select></label>
+    <label class="text-sm font-semibold">Work Stage<select data-bible-stage class="{{ $inputClass }}"><option value="">All stages</option></select></label>
     <label class="text-sm font-semibold">Trade<select data-bible-trade class="{{ $inputClass }}"><option value="">All trades</option></select></label>
     <label class="text-sm font-semibold">Assembly<select data-bible-assembly class="{{ $inputClass }}"><option value="">All assemblies</option></select></label>
     <label class="text-sm font-semibold">Element<select data-bible-element class="{{ $inputClass }}"><option value="">All elements</option></select></label>
