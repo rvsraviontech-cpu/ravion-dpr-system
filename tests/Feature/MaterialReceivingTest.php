@@ -78,6 +78,7 @@ class MaterialReceivingTest extends TestCase
             ],
             'material_received_items' => [['material_condition', 'remarks'], ['material_received_id', 'purchase_order_item_id', 'purchase_order_item_allocation_id', 'material_requirement_item_id', 'material_dispatch_item_id', 'pending_material_classification_id', ...self::MATERIAL, ...$receiptQuantities, 'excess_quantity', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount', 'sort_order']],
             'material_received_photos' => [['photo_type', 'file_path', 'original_name', 'mime_type', 'caption'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'file_size', 'sort_order']],
+            'notifications' => [['notifiable_type', 'type', 'data', 'read_at'], ['notifiable_id']],
             'pending_material_classifications' => [['status'], []],
             'material_consumeds' => [['status', 'consumed_date'], ['project_id']],
             'material_consumed_items' => [[], ['material_consumed_id', ...self::MATERIAL, 'quantity_consumed', 'wastage_quantity', 'sort_order']],
@@ -270,6 +271,7 @@ class MaterialReceivingTest extends TestCase
 
     public function test_the_accountant_enters_the_bill_amounts_with_its_photo(): void
     {
+        $this->withoutVite();
         Storage::fake('public');
         $accountant = $this->user('Accountant', ['material_received.view', 'material_received.accountant_verify']);
         DB::table('vendors')->insert(['id' => 1, 'vendor_name' => 'Siddipet Cement']);

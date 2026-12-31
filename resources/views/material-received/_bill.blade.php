@@ -11,7 +11,7 @@
     $billPhotos = $materialReceived->photos->where('photo_type', 'Bill / Invoice');
     $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'other_charges', 'same_bill', 'bill_photos', 'bill_photos.*'])
         ->flatMap(fn ($key) => \Illuminate\Support\Arr::flatten($errors->get($key)))->unique();
-    $input = 'w-full rounded-md border border-gray-300 px-2 py-1 text-sm';
+    $input = 'w-full rounded-md border border-gray-300 px-1.5 py-1 text-sm';
 @endphp
 
 <div id="bill" class="mb-6">
@@ -86,27 +86,27 @@
 
                     <div class="overflow-x-auto">
                         <table class="sheet">
-                            <thead><tr><th>Material</th><th class="sheet-num">Accepted</th><th class="sheet-num">Rate</th><th class="sheet-num">Discount ₹</th><th class="sheet-num">Amount before GST</th><th class="sheet-num">GST %</th><th class="sheet-num">Total</th></tr></thead>
+                            <thead><tr><th>Material</th><th class="sheet-num">Accepted</th><th class="sheet-num">Rate</th><th class="sheet-num">Discount</th><th class="sheet-num">Before GST</th><th class="sheet-num">GST %</th><th class="sheet-num">Total</th></tr></thead>
                             <tbody>
                                 <template x-for="(row, index) in rows" :key="row.id">
                                     <tr>
-                                        <td>
+                                        <td style="min-width:8rem">
                                             <input type="hidden" :name="`items[${index}][id]`" :value="row.id">
                                             <span x-text="row.name"></span>
                                             <div class="text-xs text-gray-500" x-show="row.hint" x-text="row.hint"></div>
                                             <div class="text-xs font-semibold text-amber-800" x-show="row.last_rate && Number(row.rate) > row.last_rate" x-text="'Higher than the last bill, ' + money(row.last_rate)"></div>
                                         </td>
                                         <td class="sheet-num"><span x-text="row.quantity"></span> <span x-text="row.unit"></span></td>
-                                        <td><input type="number" step="any" min="0" style="min-width:6rem" class="{{ $input }}" aria-label="Rate" :name="`items[${index}][rate]`" x-model="row.rate" @input="fromRate(row)"></td>
-                                        <td><input type="number" step="0.01" min="0" style="min-width:5rem" class="{{ $input }}" aria-label="Discount" :name="`items[${index}][discount]`" x-model="row.discount" @input="fromRate(row)"></td>
-                                        <td><input type="number" step="0.01" min="0" required style="min-width:7rem" class="{{ $input }}" aria-label="Amount before GST" :name="`items[${index}][amount]`" x-model="row.amount" @input="fromAmount(row)"></td>
-                                        <td><input type="number" step="any" min="0" max="100" style="min-width:4rem" class="{{ $input }}" aria-label="GST percent" :name="`items[${index}][tax]`" x-model="row.tax"></td>
+                                        <td><input type="number" step="any" min="0" style="min-width:5rem" class="{{ $input }}" aria-label="Rate" :name="`items[${index}][rate]`" x-model="row.rate" @input="fromRate(row)"></td>
+                                        <td><input type="number" step="0.01" min="0" style="min-width:4rem" class="{{ $input }}" aria-label="Discount" :name="`items[${index}][discount]`" x-model="row.discount" @input="fromRate(row)"></td>
+                                        <td><input type="number" step="0.01" min="0" required style="min-width:5.5rem" class="{{ $input }}" aria-label="Amount before GST" :name="`items[${index}][amount]`" x-model="row.amount" @input="fromAmount(row)"></td>
+                                        <td><input type="number" step="any" min="0" max="100" style="min-width:3.5rem" class="{{ $input }}" aria-label="GST percent" :name="`items[${index}][tax]`" x-model="row.tax"></td>
                                         <td class="sheet-num" x-text="money(line(row))"></td>
                                     </tr>
                                 </template>
                                 <tr>
                                     <td colspan="6">Other charges: transport, loading, round-off (use minus to reduce)</td>
-                                    <td><input type="number" step="0.01" style="min-width:7rem" class="{{ $input }}" aria-label="Other charges" name="other_charges" x-model="other"></td>
+                                    <td><input type="number" step="0.01" style="min-width:5.5rem" class="{{ $input }}" aria-label="Other charges" name="other_charges" x-model="other"></td>
                                 </tr>
                                 <tr><td colspan="6" class="font-semibold">Total entered</td><td class="sheet-num font-semibold" x-text="money(sum)"></td></tr>
                             </tbody>
