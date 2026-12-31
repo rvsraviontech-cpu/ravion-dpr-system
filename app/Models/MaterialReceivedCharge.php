@@ -10,6 +10,9 @@ class MaterialReceivedCharge extends Model
     /** Always offered on the bill form. Others are added by name. */
     public const USUAL = ['Auto charges', 'Hamali charges', 'Loading and unloading charges'];
 
+    /** Names suggested while typing any other charge. */
+    public const SUGGESTED = ['Auto charges', 'Hamali charges', 'Loading charges', 'Unloading charges', 'Loading and unloading charges', 'Tip charges'];
+
     public const ROUND_OFF = 'Round-off';
 
     /** Who paid a charge that is not on the vendor's bill. */

@@ -57,7 +57,8 @@
                     @if($separate->isNotEmpty())
                         @foreach($separate as $charge)
                             <tr>
-                                <td colspan="6">{{ $charge->name }}, paid separately{{ $charge->paid_to ? ' to '.$charge->paid_to : '' }}{{ $charge->paid_by ? '. '.($charge->paid_by === 'Not paid yet' ? 'Not paid yet' : 'Paid by: '.$charge->paid_by) : '' }}</td>
+                                <td colspan="6">{{ $charge->name }}
+                                    <span class="text-xs text-gray-600">{{ collect(["Not on the vendor's bill", $charge->paid_to ? 'Paid to: '.$charge->paid_to : null, $charge->paid_by === 'Not paid yet' ? $charge->paid_by : ($charge->paid_by ? 'Paid by: '.$charge->paid_by : null)])->filter()->implode('. ') }}</span></td>
                                 <td class="sheet-num">{{ $money($charge->amount) }}</td>
                             </tr>
                         @endforeach
@@ -143,7 +144,7 @@
                                             </template>
                                             <template x-if="! charge.fixed">
                                                 <span class="flex items-center gap-2">
-                                                    <input type="text" maxlength="100" placeholder="Name of the charge" class="max-w-xs {{ $input }}" aria-label="Name of the charge" :name="`charges[${index}][name]`" x-model="charge.name">
+                                                    <input type="text" maxlength="100" placeholder="Name of the charge" list="charge-names" class="max-w-xs {{ $input }}" aria-label="Name of the charge" :name="`charges[${index}][name]`" x-model="charge.name">
                                                     <button type="button" class="text-xs font-semibold text-red-700 hover:underline" @click="charges.splice(index, 1)">Remove</button>
                                                 </span>
                                             </template>
@@ -197,7 +198,7 @@
                                         </div>
                                     </template>
                                 </div>
-                                <datalist id="charge-names">@foreach(\App\Models\MaterialReceivedCharge::USUAL as $name)<option value="{{ $name }}">@endforeach</datalist>
+                                <datalist id="charge-names">@foreach(\App\Models\MaterialReceivedCharge::SUGGESTED as $name)<option value="{{ $name }}">@endforeach</datalist>
                                 <button type="button" class="mt-2 text-sm font-semibold text-accent hover:underline" @click="separate.push(blank())">+ Add a charge paid separately</button>
                             </fieldset>
 
@@ -214,7 +215,9 @@
                         <div class="flex flex-col rounded-lg border border-blue-200 bg-brand-soft p-4 text-sm text-brand">
                             <dl class="space-y-2">
                                 <div class="flex justify-between gap-2"><dt>Vendor bill</dt><dd class="whitespace-nowrap font-semibold" x-text="money(sum)"></dd></div>
-                                <div class="flex justify-between gap-2"><dt>Paid separately</dt><dd class="whitespace-nowrap font-semibold" x-text="money(separateSum)"></dd></div>
+                                <template x-for="charge in separate.filter(row => Number(row.amount))" :key="charge.key">
+                                    <div class="flex justify-between gap-2"><dt class="min-w-0 break-words" x-text="charge.name || 'Charge without a name'"></dt><dd class="whitespace-nowrap font-semibold" x-text="money(charge.amount)"></dd></div>
+                                </template>
                                 <div class="flex items-baseline justify-between gap-2 border-t border-blue-200 pt-2 font-bold"><dt>Total cost of this delivery</dt><dd class="whitespace-nowrap text-lg" x-text="money(round(sum + separateSum))"></dd></div>
                             </dl>
                             <p class="mt-3 rounded-md bg-red-50 px-2 py-1.5 font-semibold text-red-700" x-show="total !== '' && difference !== 0" x-text="'Difference from the bill: ' + money(difference)"></p>
