@@ -33,7 +33,8 @@ class WorkDoneBibleOperationLookupController extends Controller
             ->leftJoin('work_done_bible_work_items as wi','wi.id','=','o.work_item_id')
             ->leftJoin('work_done_bible_stages as s','s.id','=','o.stage_id')
             ->leftJoin('work_done_bible_project_applicabilities as a',fn($join) => $join->on('a.operation_id','=','o.id')->where('a.project_id',$projectId))
-            ->where('o.is_active',1)->where('o.record_type','PHYSICAL')
+            // Every record type is offered: site clearance, testing and handover are CONTROL or TEST, not PHYSICAL.
+            ->where('o.is_active',1)
             ->where(function($q) { $q->whereNull('a.id')->orWhere(function($p) { $p->where('a.is_enabled',1)->whereIn('a.applicability',['Applicable','Optional']); }); });
         if ($assignment) {
             $query->leftJoin('work_done_bible_template_operations as t',fn($join) => $join->on('t.operation_id','=','o.id')->where('t.project_type_id',$assignment->bible_project_type_id));

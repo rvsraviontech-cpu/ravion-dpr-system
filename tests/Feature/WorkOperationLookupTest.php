@@ -70,6 +70,20 @@ class WorkOperationLookupTest extends TestCase
         return [['Engineer'], ['Site Engineer']];
     }
 
+    public function test_site_clearance_and_testing_are_offered_unless_switched_off_for_the_project(): void
+    {
+        DB::table('work_done_bible_stages')->insert([['id' => 4, 'stage_name' => 'Site Clearance'], ['id' => 46, 'stage_name' => 'Testing']]);
+        DB::table('work_done_bible_operations')->insert([
+            ['id' => 2, 'micro_operation' => 'Debris loading/disposal', 'record_type' => 'CONTROL', 'uom' => 'm2', 'stage_id' => 4],
+            ['id' => 3, 'micro_operation' => 'Plumbing flushing', 'record_type' => 'TEST', 'uom' => 'Nos', 'stage_id' => 46],
+        ]);
+        DB::table('work_done_bible_project_applicabilities')->insert(['project_id' => 2, 'operation_id' => 3, 'applicability' => 'Not Applicable', 'is_enabled' => 0]);
+        $this->signInAs('PMO');
+
+        $this->assertSame([null, 'Site Clearance', 'Testing'], $this->operations(1)->json('operations.*.stage_name'));
+        $this->assertSame([null, 'Site Clearance'], $this->operations(2)->json('operations.*.stage_name'));
+    }
+
     private function signInAs(string $roleName): User
     {
         $role = Role::query()->forceCreate(['name' => $roleName]);
