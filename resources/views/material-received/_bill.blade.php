@@ -9,13 +9,14 @@
         }
     }
     $billPhotos = $materialReceived->photos->where('photo_type', 'Bill / Invoice');
-    $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'other_charges', 'same_bill', 'bill_photos', 'bill_photos.*'])
+    $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'other_charges', 'transport_amount', 'transport_paid_to', 'transport_paid_by', 'same_bill', 'bill_photos', 'bill_photos.*'])
         ->flatMap(fn ($key) => \Illuminate\Support\Arr::flatten($errors->get($key)))->unique();
-    $input = 'w-full rounded-md border border-gray-300 px-1.5 py-1 text-sm';
+    $transport = (float) $materialReceived->transport_amount;
+    $input = 'w-full rounded-md border border-blue-300 bg-white px-1.5 py-1 text-sm font-normal text-gray-900';
 @endphp
 
-<div id="bill" class="mb-6">
-    <h2 class="sheet-title">Vendor Bill</h2>
+<section id="bill" class="panel scroll-mt-20">
+    <h2 class="panel-title">Vendor Bill</h2>
 
     @if($billed)
         <div class="overflow-x-auto">
@@ -37,6 +38,13 @@
                         <tr><td colspan="6">Other charges</td><td class="sheet-num">{{ $money($materialReceived->other_charges) }}</td></tr>
                     @endif
                     <tr><td colspan="6" class="font-semibold">Bill {{ $materialReceived->bill_number }}, total</td><td class="sheet-num font-semibold">{{ $money($materialReceived->grand_total) }}</td></tr>
+                    @if($transport > 0)
+                        <tr>
+                            <td colspan="6">Transport paid separately{{ $materialReceived->transport_paid_to ? ' to '.$materialReceived->transport_paid_to : '' }} (not on the vendor's bill){{ $materialReceived->transport_paid_by ? '. '.($materialReceived->transport_paid_by === 'Not paid yet' ? 'Not paid yet' : 'Paid by: '.$materialReceived->transport_paid_by) : '' }}</td>
+                            <td class="sheet-num">{{ $money($transport) }}</td>
+                        </tr>
+                        <tr><td colspan="6" class="font-semibold">Total cost of this delivery</td><td class="sheet-num font-semibold">{{ $money($materialReceived->grand_total + $transport) }}</td></tr>
+                    @endif
                 </tbody>
             </table>
         </div>
@@ -52,9 +60,10 @@
                 </div>
             @endif
 
-            <div class="mt-3 grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 gap-5 {{ $billPhotos->isNotEmpty() ? 'xl:grid-cols-3' : '' }}">
+                @if($billPhotos->isNotEmpty())
                 <div>
-                    @forelse($billPhotos as $photo)
+                    @foreach($billPhotos as $photo)
                         <a href="{{ $photo->file_url }}" target="_blank" rel="noopener noreferrer" class="mb-3 block">
                             @if($photo->mime_type === 'application/pdf')
                                 <span class="font-semibold text-accent hover:underline">Open bill PDF: {{ $photo->original_name }}</span>
@@ -62,17 +71,18 @@
                                 <img src="{{ $photo->file_url }}" alt="Bill" class="w-full rounded-lg border border-gray-200">
                             @endif
                         </a>
-                    @empty
-                        <p class="text-sm text-gray-500">No bill photo yet. Add the one the vendor sent.</p>
-                    @endforelse
+                    @endforeach
                 </div>
+                @endif
 
-                <form method="POST" enctype="multipart/form-data" class="xl:col-span-2"
+                <form method="POST" enctype="multipart/form-data" class="min-w-0 {{ $billPhotos->isNotEmpty() ? 'xl:col-span-2' : '' }}"
                       action="{{ route('material-received.accountant-verify', $materialReceived) }}"
                       x-data="{
                           rows: @js($rows),
                           other: @js(old('other_charges', $materialReceived->other_charges === null ? '' : (float) $materialReceived->other_charges)),
                           total: @js(old('bill_total', $billed ? (float) $materialReceived->grand_total : '')),
+                          transport: @js(old('transport_amount', $transport ?: '')),
+                          files: [],
                           round(value, places = 2) { return Number(Math.round(Number(value + 'e' + places)) + 'e-' + places) || 0 },
                           fromRate(row) { row.amount = row.rate === '' ? '' : this.round(row.quantity * row.rate - Number(row.discount || 0)) },
                           fromAmount(row) { row.rate = row.amount === '' || ! row.quantity ? '' : this.round((Number(row.amount) + Number(row.discount || 0)) / row.quantity, 4) },
@@ -105,36 +115,76 @@
                                     </tr>
                                 </template>
                                 <tr>
-                                    <td colspan="6">Other charges: transport, loading, round-off (use minus to reduce)</td>
+                                    <td colspan="6">Other charges on this bill: loading, round-off (use minus to reduce)</td>
                                     <td><input type="number" step="0.01" style="min-width:5.5rem" class="{{ $input }}" aria-label="Other charges" name="other_charges" x-model="other"></td>
                                 </tr>
-                                <tr><td colspan="6" class="font-semibold">Total entered</td><td class="sheet-num font-semibold" x-text="money(sum)"></td></tr>
+                                <tr><td colspan="6" class="font-semibold">Vendor bill, total entered</td><td class="sheet-num font-semibold" x-text="money(sum)"></td></tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <label class="text-sm font-semibold text-gray-700">Bill number
-                            <input type="text" name="bill_number" maxlength="255" required class="{{ $input }}" value="{{ old('bill_number', $materialReceived->bill_number) }}">
-                        </label>
-                        <label class="text-sm font-semibold text-gray-700">Total on the bill ₹
-                            <input type="number" step="0.01" min="0" name="bill_total" required class="{{ $input }}" x-model="total">
-                        </label>
-                        <label class="text-sm font-semibold text-gray-700">Add bill photo or PDF
-                            <input type="file" name="bill_photos[]" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="{{ $input }}">
-                        </label>
+                    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        <div class="space-y-4 lg:col-span-2">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <label class="text-sm font-semibold text-brand">Bill number
+                                    <input type="text" name="bill_number" maxlength="255" required class="mt-1 {{ $input }}" value="{{ old('bill_number', $materialReceived->bill_number) }}">
+                                </label>
+                                <label class="text-sm font-semibold text-brand">Total on the bill ₹
+                                    <input type="number" step="0.01" min="0" name="bill_total" required class="mt-1 {{ $input }}" x-model="total">
+                                </label>
+                            </div>
+
+                            <fieldset class="rounded-lg border border-gold bg-gold-soft px-3 pb-3 pt-1">
+                                <legend class="px-1 text-sm font-semibold text-brand">Transport paid separately</legend>
+                                <p class="mb-2 text-xs text-gray-700">Auto or lorry that we paid, not on the vendor's bill. It counts in the project's cost, not in what the vendor is owed.</p>
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                    <label class="text-sm font-semibold text-brand">Amount ₹
+                                        <input type="number" step="0.01" min="0" name="transport_amount" class="mt-1 {{ $input }}" x-model="transport">
+                                    </label>
+                                    <label class="text-sm font-semibold text-brand">Paid to
+                                        <input type="text" name="transport_paid_to" maxlength="255" placeholder="Auto driver" class="mt-1 {{ $input }}" value="{{ old('transport_paid_to', $materialReceived->transport_paid_to) }}">
+                                    </label>
+                                    <label class="text-sm font-semibold text-brand">Paid by
+                                        <select name="transport_paid_by" class="mt-1 {{ $input }}">
+                                            <option value="">Choose</option>
+                                            @foreach(\App\Models\MaterialReceived::TRANSPORT_PAYERS as $payer)
+                                                <option @selected(old('transport_paid_by', $materialReceived->transport_paid_by) === $payer)>{{ $payer }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <label class="flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-blue-300 bg-brand-soft/50 px-4 py-3 text-sm hover:border-accent hover:bg-brand-soft focus-within:border-accent">
+                                <svg class="h-7 w-7 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+                                <span class="min-w-0">
+                                    <span class="block font-semibold text-brand">{{ $billPhotos->isEmpty() ? 'Add the bill photo or PDF' : 'Add another bill photo or PDF' }}</span>
+                                    <span class="block break-words text-xs text-gray-600" x-text="files.length ? files.join(', ') : 'Click to choose. Photo or PDF, up to 10 MB each'"></span>
+                                </span>
+                                <input type="file" name="bill_photos[]" multiple accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only" @change="files = Array.from($event.target.files, file => file.name)">
+                            </label>
+                        </div>
+
+                        <div class="flex flex-col rounded-lg border border-blue-200 bg-brand-soft p-4 text-sm text-brand">
+                            <dl class="space-y-2">
+                                <div class="flex justify-between gap-2"><dt>Vendor bill</dt><dd class="whitespace-nowrap font-semibold" x-text="money(sum)"></dd></div>
+                                <div class="flex justify-between gap-2"><dt>Transport paid separately</dt><dd class="whitespace-nowrap font-semibold" x-text="money(transport || 0)"></dd></div>
+                                <div class="flex items-baseline justify-between gap-2 border-t border-blue-200 pt-2 font-bold"><dt>Total cost of this delivery</dt><dd class="whitespace-nowrap text-lg" x-text="money(round(sum + Number(transport || 0)))"></dd></div>
+                            </dl>
+                            <p class="mt-3 rounded-md bg-red-50 px-2 py-1.5 font-semibold text-red-700" x-show="total !== '' && difference !== 0" x-text="'Difference from the bill: ' + money(difference)"></p>
+                            <p class="mt-3 rounded-md bg-green-100 px-2 py-1.5 font-semibold text-green-800" x-show="total !== '' && difference === 0">&#10003; Matches the bill total</p>
+                            @if($errors->has('same_bill'))
+                                <label class="mt-3 flex items-start gap-2 font-semibold text-amber-800">
+                                    <input type="checkbox" name="same_bill" value="1" class="mt-0.5"> Yes, this bill covers both deliveries. I entered only this delivery's part.
+                                </label>
+                            @endif
+                            <div class="mt-auto pt-4">
+                                <button type="submit" class="btn btn-primary w-full max-sm:min-h-11">{{ $billed ? 'Save amounts' : 'Save and verify bill' }}</button>
+                            </div>
+                        </div>
                     </div>
-
-                    @if($errors->has('same_bill'))
-                        <label class="mt-3 flex items-center gap-2 text-sm font-semibold text-amber-800">
-                            <input type="checkbox" name="same_bill" value="1"> Yes, this bill covers both deliveries. I entered only this delivery's part.
-                        </label>
-                    @endif
-
-                    <p class="mt-3 text-sm font-semibold text-red-700" x-show="total !== '' && difference !== 0" x-text="'Difference from the bill: ' + money(difference)"></p>
-                    <button type="submit" class="btn btn-primary mt-3 max-sm:min-h-11">{{ $billed ? 'Save amounts' : 'Save and verify bill' }}</button>
                 </form>
             </div>
         </details>
     @endif
-</div>
+</section>

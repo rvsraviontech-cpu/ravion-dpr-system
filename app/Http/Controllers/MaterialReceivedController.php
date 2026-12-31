@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -782,6 +783,7 @@ class MaterialReceivedController extends Controller
         $values = fn (): array => $materialReceived->only([
             'accountant_verification_status', 'accountant_verified_by', 'accountant_verified_at',
             'bill_number', 'subtotal', 'tax_amount', 'other_charges', 'grand_total',
+            'transport_amount', 'transport_paid_to', 'transport_paid_by',
         ]) + ['items' => $materialReceived->items->map->only(['id', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount'])->all()];
         $oldValues = $values();
         $storedPaths = [];
@@ -831,6 +833,9 @@ class MaterialReceivedController extends Controller
             'bill_number' => ['required', 'string', 'max:255'],
             'bill_total' => ['required', 'numeric', 'min:0', 'max:9999999999'],
             'other_charges' => ['nullable', 'numeric', 'between:-9999999999,9999999999'],
+            'transport_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'transport_paid_to' => ['nullable', 'string', 'max:255'],
+            'transport_paid_by' => ['nullable', Rule::in(MaterialReceived::TRANSPORT_PAYERS)],
             'items' => ['required', 'array'],
             'items.*.id' => ['required', 'integer', 'distinct'],
             'items.*.amount' => ['required', 'numeric', 'min:0', 'max:9999999999'],

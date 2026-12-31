@@ -73,8 +73,8 @@ class MaterialReceivingTest extends TestCase
             'material_dispatch_receipts' => [['receipt_number', 'dispatch_number', 'project_name', 'status', 'challan_number', 'vehicle_number', 'driver_name', 'receipt_remarks', 'receipt_date', 'received_at'], ['material_dispatch_id', 'project_id', 'created_by', 'received_by']],
             'material_dispatch_receipt_items' => [['remarks'], ['material_dispatch_receipt_id', 'material_dispatch_item_id', ...self::QUANTITIES, 'sort_order']],
             'material_receiveds' => [
-                ['receipt_number', 'receipt_source', 'source_reference', 'storage_location', 'vendor_name', 'vehicle_number', 'driver_name', 'challan_number', 'bill_number', 'received_date', 'received_time', 'material_condition', 'site_engineer_verification_status', 'pmo_verification_status', 'accountant_verification_status', 'status', 'submitted_at', 'approved_at', 'return_reason', 'returned_at', 'accountant_verified_at', 'remarks'],
-                ['purchase_order_id', 'material_dispatch_id', 'material_dispatch_receipt_id', 'material_requirement_id', 'project_id', 'user_id', 'project_block_id', 'project_floor_id', 'project_unit_id', 'vendor_id', 'contractor_id', 'material_category_id', 'material_id', 'approved_by', 'returned_by', 'accountant_verified_by', 'subtotal', 'tax_amount', 'other_charges', 'grand_total', ...$receiptQuantities],
+                ['receipt_number', 'receipt_source', 'transport_paid_to', 'transport_paid_by', 'source_reference', 'storage_location', 'vendor_name', 'vehicle_number', 'driver_name', 'challan_number', 'bill_number', 'received_date', 'received_time', 'material_condition', 'site_engineer_verification_status', 'pmo_verification_status', 'accountant_verification_status', 'status', 'submitted_at', 'approved_at', 'return_reason', 'returned_at', 'accountant_verified_at', 'remarks'],
+                ['purchase_order_id', 'material_dispatch_id', 'material_dispatch_receipt_id', 'material_requirement_id', 'project_id', 'user_id', 'project_block_id', 'project_floor_id', 'project_unit_id', 'vendor_id', 'contractor_id', 'material_category_id', 'material_id', 'approved_by', 'returned_by', 'accountant_verified_by', 'subtotal', 'tax_amount', 'other_charges', 'grand_total', 'transport_amount', ...$receiptQuantities],
             ],
             'material_received_items' => [['material_condition', 'remarks'], ['material_received_id', 'purchase_order_item_id', 'purchase_order_item_allocation_id', 'material_requirement_item_id', 'material_dispatch_item_id', 'pending_material_classification_id', ...self::MATERIAL, ...$receiptQuantities, 'excess_quantity', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount', 'sort_order']],
             'material_received_photos' => [['photo_type', 'file_path', 'original_name', 'mime_type', 'caption'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'file_size', 'sort_order']],
@@ -296,7 +296,12 @@ class MaterialReceivingTest extends TestCase
         $save(2, $bill(2))->assertSessionHasErrors('same_bill');
         $save(2, $bill(2, ['same_bill' => 1]))->assertSessionHasNoErrors();
 
-        $this->get(route('material-received.show', 1))->assertOk()->assertSee('4,900.00')->assertSee('Open bill PDF');
+        // The auto is paid by us: it adds to the cost of the delivery, never to the vendor's bill.
+        $save(1, $bill(1, ['same_bill' => 1, 'transport_amount' => 200, 'transport_paid_to' => 'Auto driver', 'transport_paid_by' => 'Engineer, to be paid back']))->assertSessionHasNoErrors();
+        $receipt->refresh();
+        $this->assertEquals([4900, 200], [$receipt->grand_total, $receipt->transport_amount]);
+
+        $this->get(route('material-received.show', 1))->assertOk()->assertSee('4,900.00')->assertSee('Open bill PDF')->assertSee('5,100.00');
         $this->actingAs($this->engineer)->get(route('material-received.show', 1))->assertOk()->assertDontSee('4,900.00');
         $this->patch(route('material-received.accountant-verify', 1), $bill(1))->assertForbidden();
     }

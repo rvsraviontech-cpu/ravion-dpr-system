@@ -87,10 +87,11 @@ class ReceiptBillService
         $other = round((float) ($data['other_charges'] ?? 0), 2);
         $total = round($subtotal + $tax + $other, 2);
         $billTotal = round((float) $data['bill_total'], 2);
+        $transport = round((float) ($data['transport_amount'] ?? 0), 2);
 
         if (abs($total - $billTotal) >= 0.005) {
             throw ValidationException::withMessages(['bill_total' => 'The items and other charges come to ₹'.number_format($total, 2)
-                .', but the bill total is ₹'.number_format($billTotal, 2).'. Correct the amounts, or put a small round-off in Other charges.']);
+                .', but the bill total is ₹'.number_format($billTotal, 2).'. Correct the amounts. If the auto or transport was paid separately, enter it under Transport paid separately, not in Other charges.']);
         }
 
         foreach ($receipt->items as $index => $item) {
@@ -103,6 +104,10 @@ class ReceiptBillService
             'tax_amount' => $tax,
             'other_charges' => $other,
             'grand_total' => $total,
+            // Not part of the vendor's bill, so it stays out of the totals above.
+            'transport_amount' => $transport ?: null,
+            'transport_paid_to' => $transport ? ($data['transport_paid_to'] ?? null) : null,
+            'transport_paid_by' => $transport ? ($data['transport_paid_by'] ?? null) : null,
         ]);
     }
 
