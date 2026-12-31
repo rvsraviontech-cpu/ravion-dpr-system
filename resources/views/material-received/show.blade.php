@@ -48,14 +48,14 @@
         );
 @endphp
 
-<div class="mx-auto max-w-full">
+<div class="bright mx-auto max-w-full space-y-5">
 
     {{-- Page Header --}}
-    <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="page-hero flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
         <div>
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-bold text-gray-900">
+                <h1>
                     Material Receipt {{ $materialReceived->receipt_number ?: '#' . $materialReceived->id }}
                 </h1>
 
@@ -64,8 +64,12 @@
                 </span>
             </div>
 
-            <p class="mt-1 text-gray-500">
-                Review delivery information, material items and verification status.
+            <p class="mt-1 text-sm text-blue-100">
+                {{ collect([
+                    $materialReceived->project?->project_name,
+                    $materialReceived->vendor?->vendor_name ?? $materialReceived->vendor_name,
+                    $materialReceived->received_date?->format('d M Y'),
+                ])->filter()->implode('  ·  ') }}
             </p>
         </div>
 
@@ -132,30 +136,30 @@
     </div>
 
     @if(session('success'))
-        <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
+        <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
             {{ session('success') }}
         </div>
     @endif
 
     @if(session('error'))
-        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">
             {{ session('error') }}
         </div>
     @endif
 
     @if($errors->has('return_reason'))
-        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">{{ $errors->first('return_reason') }}</div>
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-800">{{ $errors->first('return_reason') }}</div>
     @endif
 
     @if($materialReceived->status === 'Draft' && $materialReceived->return_reason)
-        <div class="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+        <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
             <span class="font-semibold">Sent back by {{ $materialReceived->returner?->name ?? 'PMO' }}{{ $materialReceived->returned_at ? ' on '.$materialReceived->returned_at->format('d M Y, h:i A') : '' }}:</span>
             {{ $materialReceived->return_reason }}
         </div>
     @endif
 
     @if($sameChallan)
-        <div class="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span class="font-semibold">Possible double entry:</span> challan {{ $materialReceived->challan_number }} is also on
             <a href="{{ route('material-received.show', $sameChallan) }}" class="font-semibold underline">{{ $sameChallan->receipt_number ?: '#'.$sameChallan->id }}</a>
             ({{ $sameChallan->status }}, {{ $sameChallan->received_date?->format('d M Y') }}).
@@ -163,209 +167,87 @@
     @endif
 
     @if($extraItems->isNotEmpty())
-        <div class="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span class="font-semibold">More than ordered:</span>
             {{ $extraItems->map(fn ($item) => $item->display_name.' '.formatQuantity($item->excess_quantity).' '.($item->unit?->unit_code ?: $item->unit?->unit_name).' extra')->implode(', ') }}.
             @if($materialReceived->status === 'Submitted' && $user->hasPermission('material_received.approve')) Approving accepts the extra as well. Send it back if it should not be kept. @endif
         </div>
     @endif
 
-    {{-- Receipt Information --}}
-    <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+    {{-- Who has checked it so far --}}
+    @php
+        $steps = [
+            ['Site Engineer', $materialReceived->site_engineer_verification_status, $materialReceived->engineer?->name, $materialReceived->submitted_at],
+            ['PMO', $materialReceived->pmo_verification_status, $materialReceived->approver?->name, $materialReceived->approved_at],
+            ['Accountant', $materialReceived->accountant_verification_status, $materialReceived->accountantVerifier?->name, $materialReceived->accountant_verified_at],
+        ];
+    @endphp
+    <ol class="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Verification status">
+        @foreach($steps as [$who, $stepStatus, $name, $at])
+            @php $done = in_array($stepStatus, ['Verified', 'Approved', 'Bill Verified'], true); @endphp
+            <li class="flex items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm {{ $done ? 'border-green-300' : ($stepStatus === 'Rejected' ? 'border-red-300' : 'border-gold') }}">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold {{ $done ? 'bg-green-600 text-white' : ($stepStatus === 'Rejected' ? 'bg-red-600 text-white' : 'bg-gold text-brand') }}" aria-hidden="true">{!! $done ? '&#10003;' : $loop->iteration !!}</span>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-brand">
+                        {{ $who }}
+                        <span class="rounded-full px-2 py-0.5 text-xs {{ $verificationClasses($stepStatus ?? 'Pending') }}">{{ $stepStatus ?? 'Pending' }}</span>
+                    </div>
+                    <div class="text-xs text-gray-600">{{ $done ? collect([$name, $at?->format('d M Y, h:i A')])->filter()->implode(', ') : 'Not done yet' }}</div>
+                </div>
+            </li>
+        @endforeach
+    </ol>
 
-        <div class="xl:col-span-2">
-
-            <h2 class="sheet-title">
-                Receipt Information
-            </h2>
-
-            <dl class="sheet-details">
-
-                <dt>Received Through</dt>
-                <dd>{{ $materialReceived->source_label }}</dd>
-
-                @if($materialReceived->source_number)
-                    <dt>Against</dt>
-                    <dd>
-                        @if($sourceUrl)<a href="{{ $sourceUrl }}" class="font-semibold text-accent hover:underline">{{ $materialReceived->source_number }}</a>@else{{ $materialReceived->source_number }}@endif
-                    </dd>
-                @endif
-
-                @if($materialReceived->materialDispatch)
-                    <dt>Sent From</dt>
-                    <dd>{{ $materialReceived->materialDispatch->dispatch_from }}</dd>
-                @endif
-
-                <dt>Project</dt>
-                <dd>{{ $materialReceived->project?->project_name ?? '-' }}</dd>
-
-                <dt>Received Date</dt>
-                <dd>{{ $materialReceived->received_date?->format('d M Y') ?? '-' }}</dd>
-
-                <dt>Received Time</dt>
-                <dd>{{ $materialReceived->received_time ?? '-' }}</dd>
-
-                <dt>Block</dt>
-                <dd>{{ $materialReceived->block?->name ?? '-' }}</dd>
-
-                <dt>Floor</dt>
-                <dd>{{ $materialReceived->floor?->name ?? '-' }}</dd>
-
-                <dt>Unit</dt>
-                <dd>{{ $materialReceived->unit?->name ?? '-' }}</dd>
-
-                <dt>Storage Location</dt>
-                <dd>{{ $materialReceived->storage_location ?? '-' }}</dd>
-
-                <dt>Vendor</dt>
-                <dd>
-                    {{ $materialReceived->vendor?->vendor_name
-                    ?? $materialReceived->vendor_name
-                    ?? '-' }}
-                </dd>
-
-                <dt>Contractor Supply</dt>
-                <dd>
-                    @if($materialReceived->supplied_by_contractor)
-                        Yes
-                        @if($materialReceived->contractor)
-                            — {{ $materialReceived->contractor->contractor_name }}
-                        @endif
-                    @else
-                        No
-                    @endif
-                </dd>
-
-                <dt>Vehicle Number</dt>
-                <dd>{{ $materialReceived->vehicle_number ?? '-' }}</dd>
-
-                <dt>Driver Name</dt>
-                <dd>{{ $materialReceived->driver_name ?? '-' }}</dd>
-
-                <dt>Challan Number</dt>
-                <dd>{{ $materialReceived->challan_number ?? '-' }}</dd>
-
-                <dt>Bill Number</dt>
-                <dd>{{ $materialReceived->bill_number ?? '-' }}</dd>
-
-                <dt>Material Condition</dt>
-                <dd>{{ $materialReceived->material_condition ?? 'Pending Verification' }}</dd>
-
-                <dt>Created By</dt>
-                <dd>{{ $materialReceived->engineer?->name ?? '-' }}</dd>
-
+    {{-- Receipt Information: what is filled in, then the names of what is not --}}
+    @php
+        $details = collect([
+            'Received Through' => $materialReceived->source_label,
+            'Against' => $materialReceived->source_number,
+            'Sent From' => $materialReceived->materialDispatch?->dispatch_from,
+            'Project' => $materialReceived->project?->project_name,
+            'Vendor' => $materialReceived->vendor?->vendor_name ?? $materialReceived->vendor_name,
+            'Received Date' => $materialReceived->received_date?->format('d M Y'),
+            'Received Time' => $materialReceived->received_time ? \Illuminate\Support\Carbon::parse($materialReceived->received_time)->format('h:i A') : null,
+            'Block' => $materialReceived->block?->name,
+            'Floor' => $materialReceived->floor?->name,
+            'Unit' => $materialReceived->unit?->name,
+            'Storage Location' => $materialReceived->storage_location,
+            'Contractor Supply' => $materialReceived->supplied_by_contractor
+                ? collect(['Yes', $materialReceived->contractor?->contractor_name])->filter()->implode(', ') : 'No',
+            'Vehicle Number' => $materialReceived->vehicle_number,
+            'Driver Name' => $materialReceived->driver_name,
+            'Challan Number' => $materialReceived->challan_number,
+            'Bill Number' => $materialReceived->bill_number,
+            'Material Condition' => $materialReceived->material_condition ?? 'Pending Verification',
+            'Created By' => $materialReceived->engineer?->name,
+        ]);
+        $missing = $details->except(['Against', 'Sent From'])->filter(fn ($value) => blank($value))->keys();
+    @endphp
+    <section class="panel">
+        <h2 class="panel-title">Receipt Information</h2>
+        <dl class="sheet-details">
+            @foreach($details->reject(fn ($value) => blank($value)) as $label => $value)
+                <dt>{{ $label }}</dt>
+                <dd>@if($label === 'Against' && $sourceUrl)<a href="{{ $sourceUrl }}" class="font-semibold text-accent hover:underline">{{ $value }}</a>@else{{ $value }}@endif</dd>
+            @endforeach
+            @if($materialReceived->remarks)
                 <dt>Remarks</dt>
-                <dd class="sheet-wide whitespace-pre-line">{{ $materialReceived->remarks ?? '-' }}</dd>
-
-            </dl>
-        </div>
-
-        {{-- Verification Status --}}
-        <div>
-
-            <h2 class="sheet-title">
-                Verification Status
-            </h2>
-
-            <div class="space-y-4">
-
-                <div class="rounded-lg border border-gray-200 px-4 py-3">
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="text-sm font-semibold text-gray-700">
-                            Site Engineer
-                        </span>
-
-                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $verificationClasses($materialReceived->site_engineer_verification_status) }}">
-                            {{ $materialReceived->site_engineer_verification_status ?? 'Pending' }}
-                        </span>
-                    </div>
-
-                    @if($materialReceived->site_engineer_verification_status === 'Verified')
-                        <div class="mt-2 text-right text-xs text-gray-500">
-                            {{ $materialReceived->engineer?->name ?? '-' }}
-
-                            @if($materialReceived->submitted_at)
-                                <br>
-                                {{ $materialReceived->submitted_at->format('d M Y, h:i A') }}
-                            @endif
-                        </div>
-                    @endif
-                </div>
-
-                <div class="rounded-lg border border-gray-200 px-4 py-3">
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="text-sm font-semibold text-gray-700">
-                            PMO
-                        </span>
-
-                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $verificationClasses($materialReceived->pmo_verification_status) }}">
-                            {{ $materialReceived->pmo_verification_status ?? 'Pending' }}
-                        </span>
-                    </div>
-
-                    @if($materialReceived->pmo_verification_status === 'Approved')
-                        <div class="mt-2 text-right text-xs text-gray-500">
-                            {{ $materialReceived->approver?->name ?? '-' }}
-
-                            @if($materialReceived->approved_at)
-                                <br>
-                                {{ $materialReceived->approved_at->format('d M Y, h:i A') }}
-                            @endif
-                        </div>
-                    @endif
-                </div>
-
-                <div class="rounded-lg border border-gray-200 px-4 py-3">
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="text-sm font-semibold text-gray-700">
-                            Accountant
-                        </span>
-
-                        <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $verificationClasses($materialReceived->accountant_verification_status) }}">
-                            {{ $materialReceived->accountant_verification_status ?? 'Pending' }}
-                        </span>
-                    </div>
-
-                    @if($materialReceived->accountant_verification_status === 'Bill Verified')
-                        <div class="mt-2 text-right text-xs text-gray-500">
-                            {{ $materialReceived->accountantVerifier?->name ?? '-' }}
-
-                            @if($materialReceived->accountant_verified_at)
-                                <br>
-                                {{ $materialReceived->accountant_verified_at->format('d M Y, h:i A') }}
-                            @endif
-                        </div>
-                    @endif
-                </div>
-
-                <div>
-                    <dl class="sheet-details">
-
-                        <dt>Submitted At</dt>
-                        <dd>{{ $materialReceived->submitted_at?->format('d M Y, h:i A') ?? '-' }}</dd>
-
-                        <dt>PMO Approved At</dt>
-                        <dd>{{ $materialReceived->approved_at?->format('d M Y, h:i A') ?? '-' }}</dd>
-
-                        <dt>Accounts Verified At</dt>
-                        <dd>{{ $materialReceived->accountant_verified_at?->format('d M Y, h:i A') ?? '-' }}</dd>
-
-                    </dl>
-                </div>
-
-            </div>
-        </div>
-
-    </div>
+                <dd class="sheet-wide whitespace-pre-line">{{ $materialReceived->remarks }}</dd>
+            @endif
+        </dl>
+        @if($missing->isNotEmpty())
+            <p class="mt-2 text-xs text-gray-600">Not filled in: {{ $missing->implode(', ') }}</p>
+        @endif
+    </section>
 
     @if($showBill && ($canVerifyAccounts || $materialReceived->grand_total !== null))
         @include('material-received._bill')
     @endif
 
     {{-- Material Items --}}
-    <div>
+    <section class="panel">
 
-        <div class="sheet-title flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="panel-title flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
                 <h2>
                     Material Items
@@ -614,14 +496,12 @@
 
             </table>
         </div>
-    </div>
-
-
+    </section>
 
     {{-- Material Receipt Photos --}}
-    <div class="mt-6">
+    <section class="panel">
 
-        <div class="sheet-title flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="panel-title flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
                 <h2>
                     Material Receipt Photos
@@ -662,10 +542,10 @@
 
                         @if($photo->mime_type === 'application/pdf')
                             <a href="{{ $photo->file_url }}" target="_blank" rel="noopener noreferrer"
-                               class="block bg-gray-100 px-4 py-10 text-center font-semibold text-accent">Open PDF</a>
+                               class="block rounded-lg bg-brand-soft px-4 py-10 text-center font-semibold text-accent">Open PDF</a>
                         @else
                         <button type="button"
-                                class="group block w-full bg-gray-100 text-left print:pointer-events-none"
+                                class="group block w-full rounded-lg bg-brand-soft text-left print:pointer-events-none"
                                 onclick="openMaterialPhotoModal(
                                     @js($photo->file_url),
                                     @js($photo->display_caption)
@@ -680,7 +560,7 @@
 
                         <div>
 
-                            <div class="mb-3 flex flex-wrap items-center gap-2">
+                            <div class="my-3 flex flex-wrap items-center gap-2">
                                 <span class="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
                                     {{ $photo->photo_type }}
                                 </span>
@@ -754,19 +634,18 @@
 
         @else
 
-            <div class="p-8 text-center text-sm text-gray-500">
+            <div class="rounded-lg border border-dashed border-blue-200 bg-brand-soft/40 p-4 text-center text-sm text-gray-600">
                 No photos have been uploaded for this material receipt.
             </div>
 
         @endif
 
-    </div>
-
+    </section>
 
     {{-- Record Information --}}
-    <div class="mt-6">
+    <section class="panel">
 
-        <h2 class="sheet-title">
+        <h2 class="panel-title">
             Record Information
         </h2>
 
@@ -782,7 +661,7 @@
             <dd>#{{ $materialReceived->id }}</dd>
 
         </dl>
-    </div>
+    </section>
 
 </div>
 

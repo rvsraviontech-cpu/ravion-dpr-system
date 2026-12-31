@@ -22,6 +22,10 @@ export default {
                     soft: '#E8F1FF',
                 },
                 accent: '#2563EB',
+                gold: {
+                    DEFAULT: '#E1A00E',
+                    soft: '#FFF7E0',
+                },
             },
             fontFamily: {
                 sans: ['"Inter Variable"', 'Inter', ...defaultTheme.fontFamily.sans],

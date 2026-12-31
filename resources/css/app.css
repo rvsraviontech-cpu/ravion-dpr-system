@@ -173,6 +173,61 @@
     .sheet-note {
         @apply -mt-1 mb-1.5;
     }
+
+    /*
+     * Bright look: white cards with navy headings and a gold mark, blue rules instead of grey.
+     * Put .bright on the page wrapper, and .panel / .panel-title on each section.
+     */
+    .panel {
+        @apply rounded-xl border border-blue-200 bg-white p-4 shadow-sm;
+    }
+
+    .panel-title {
+        @apply mb-3 border-l-4 border-gold pl-2.5 text-base font-bold leading-6 text-brand;
+    }
+
+    .panel-title p {
+        @apply text-xs font-normal leading-4 text-gray-600;
+    }
+
+    .page-hero {
+        @apply rounded-xl border-b-4 border-gold bg-gradient-to-r from-brand to-blue-700 px-5 py-4 text-white shadow-md;
+    }
+
+    .page-hero h1 {
+        @apply text-white;
+    }
+
+    .page-hero .btn-primary {
+        @apply bg-gold text-brand hover:bg-amber-400;
+    }
+
+    .bright .sheet :where(th, td),
+    .bright .sheet-details > :is(dt, dd) {
+        @apply border-blue-200;
+    }
+
+    .bright .sheet thead th {
+        @apply border-brand;
+        border-right-color: theme('colors.white / 25%');
+    }
+
+    .bright .sheet tbody tr:nth-child(even) {
+        @apply bg-blue-50/50;
+    }
+
+    .bright .sheet-details {
+        box-shadow: inset 0 0 0 1px theme('colors.blue.200');
+    }
+
+    .bright .sheet-details > dt {
+        @apply bg-brand-soft font-medium text-brand;
+    }
+}
+
+/* The bright look sits on a clear light blue page. */
+body:has(.bright) {
+    background: #EEF5FF !important; /* the layout sets it inline */
 }
 
 /* Pages laid out as sheets use a quieter page title than lists do. */

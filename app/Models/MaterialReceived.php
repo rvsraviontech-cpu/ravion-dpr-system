@@ -84,7 +84,13 @@ class MaterialReceived extends Model
         'tax_amount',
         'other_charges',
         'grand_total',
+        'transport_amount',
+        'transport_paid_to',
+        'transport_paid_by',
     ];
+
+    /** Who paid the auto or lorry, when it is not on the vendor's bill. */
+    public const TRANSPORT_PAYERS = ['Accounts by UPI', 'Engineer, to be paid back', 'Not paid yet'];
 
     use Concerns\LimitedToOwnProjects;
 
@@ -106,6 +112,7 @@ class MaterialReceived extends Model
         'tax_amount' => 'decimal:2',
         'other_charges' => 'decimal:2',
         'grand_total' => 'decimal:2',
+        'transport_amount' => 'decimal:2',
     ];
 
     /*
