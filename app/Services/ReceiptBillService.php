@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use App\Models\MaterialReceived;
+use App\Models\MaterialReceivedCharge;
 use App\Models\MaterialReceivedItem;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
  * What the vendor billed for a receipt, item by item. The accountant copies it from the bill.
- * A line amount includes GST; the subtotal does not.
+ * A line amount includes GST; the subtotal and other charges do not.
  */
 class ReceiptBillService
 {
@@ -56,6 +57,28 @@ class ReceiptBillService
         })->values()->all();
     }
 
+    /** The usual charges, always there to fill in, then any others saved on this bill, then the round-off. */
+    public function chargeRows(MaterialReceived $receipt): array
+    {
+        $saved = $receipt->charges->where('paid_separately', false)->values();
+        $row = fn (string $name, bool $fixed, ?MaterialReceivedCharge $charge = null): array => [
+            'name' => $name,
+            'fixed' => $fixed,
+            'amount' => $charge ? (float) $charge->amount : '',
+            'tax' => (float) $charge?->tax_percent ?: '',
+        ];
+        $take = function (string $name) use ($row, &$saved): array {
+            $key = $saved->search(fn (MaterialReceivedCharge $charge): bool => $charge->name === $name);
+
+            return $row($name, true, $key === false ? null : $saved->pull($key));
+        };
+
+        $usual = array_map($take, MaterialReceivedCharge::USUAL);
+        $roundOff = $take(MaterialReceivedCharge::ROUND_OFF);
+
+        return [...$usual, ...$saved->map(fn (MaterialReceivedCharge $charge): array => $row($charge->name, false, $charge))->values(), $roundOff];
+    }
+
     /** The same vendor's bill number on another receipt: one bill for two deliveries, or one entered twice. */
     public function sameBill(MaterialReceived $receipt, string $billNumber): ?MaterialReceived
     {
@@ -82,16 +105,17 @@ class ReceiptBillService
         $typed = collect($data['items'])->keyBy('id');
         $lines = $receipt->items->map(fn (MaterialReceivedItem $item): array => $this->line($item, $typed));
 
+        $charges = $this->charges($data['charges'] ?? [], false);
+
         $subtotal = round($lines->sum('amount'), 2);
-        $tax = round($lines->sum('tax_amount'), 2);
-        $other = round((float) ($data['other_charges'] ?? 0), 2);
+        $tax = round($lines->sum('tax_amount') + $charges->sum('tax_amount'), 2);
+        $other = round($charges->sum('amount'), 2);
         $total = round($subtotal + $tax + $other, 2);
         $billTotal = round((float) $data['bill_total'], 2);
-        $transport = round((float) ($data['transport_amount'] ?? 0), 2);
 
         if (abs($total - $billTotal) >= 0.005) {
-            throw ValidationException::withMessages(['bill_total' => 'The items and other charges come to ₹'.number_format($total, 2)
-                .', but the bill total is ₹'.number_format($billTotal, 2).'. Correct the amounts. If the auto or transport was paid separately, enter it under Transport paid separately, not in Other charges.']);
+            throw ValidationException::withMessages(['bill_total' => 'The items and charges come to ₹'.number_format($total, 2)
+                .', but the bill total is ₹'.number_format($billTotal, 2).'. Correct the amounts, or use Round-off for a small difference. A charge that is not printed on the bill goes under Paid separately.']);
         }
 
         foreach ($receipt->items as $index => $item) {
@@ -104,11 +128,33 @@ class ReceiptBillService
             'tax_amount' => $tax,
             'other_charges' => $other,
             'grand_total' => $total,
-            // Not part of the vendor's bill, so it stays out of the totals above.
-            'transport_amount' => $transport ?: null,
-            'transport_paid_to' => $transport ? ($data['transport_paid_to'] ?? null) : null,
-            'transport_paid_by' => $transport ? ($data['transport_paid_by'] ?? null) : null,
         ]);
+
+        // Charges paid separately are not on the vendor's bill, so they stay out of the totals above.
+        $receipt->charges()->delete();
+        $receipt->charges()->createMany($charges->concat($this->charges($data['separate'] ?? [], true)));
+        $receipt->unsetRelation('charges');
+    }
+
+    /** Rows left without an amount are not charges. */
+    private function charges(array $typed, bool $separately): Collection
+    {
+        return collect($typed)
+            ->filter(fn (array $row): bool => round((float) ($row['amount'] ?? 0), 2) != 0)
+            ->map(function (array $row) use ($separately): array {
+                $amount = round((float) $row['amount'], 2);
+                $percent = $separately ? 0.0 : round((float) ($row['tax'] ?? 0), 4);
+
+                return [
+                    'name' => trim($row['name']),
+                    'paid_separately' => $separately,
+                    'amount' => $amount,
+                    'tax_percent' => $percent,
+                    'tax_amount' => round($amount * $percent / 100, 2),
+                    'paid_to' => $separately ? ($row['paid_to'] ?? null) : null,
+                    'paid_by' => $separately ? ($row['paid_by'] ?? null) : null,
+                ];
+            })->values();
     }
 
     private function line(MaterialReceivedItem $item, Collection $typed): array

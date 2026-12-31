@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\AuditHelper;
 use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
+use App\Models\MaterialReceivedCharge;
 use App\Models\MaterialReceivedItem;
 use App\Models\MaterialRequirement;
 use App\Models\MaterialReceivedPhoto;
@@ -399,8 +400,9 @@ class MaterialReceivedController extends Controller
                 || $user->hasPermission('material_received.accountant_verify')
                 || $user->hasPermission('material_received.approve'));
         $billRows = $showBill ? $bills->rows($materialReceived) : [];
+        $billCharges = $showBill ? $bills->chargeRows($materialReceived) : [];
 
-        return view('material-received.show', compact('materialReceived', 'sameChallan', 'showBill', 'billRows'));
+        return view('material-received.show', compact('materialReceived', 'sameChallan', 'showBill', 'billRows', 'billCharges'));
     }
 
     /**
@@ -783,8 +785,8 @@ class MaterialReceivedController extends Controller
         $values = fn (): array => $materialReceived->only([
             'accountant_verification_status', 'accountant_verified_by', 'accountant_verified_at',
             'bill_number', 'subtotal', 'tax_amount', 'other_charges', 'grand_total',
-            'transport_amount', 'transport_paid_to', 'transport_paid_by',
-        ]) + ['items' => $materialReceived->items->map->only(['id', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount'])->all()];
+        ]) + ['items' => $materialReceived->items->map->only(['id', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount'])->all(),
+            'charges' => $materialReceived->charges()->get()->map->only(['name', 'paid_separately', 'amount', 'tax_percent', 'tax_amount', 'paid_to', 'paid_by'])->all()];
         $oldValues = $values();
         $storedPaths = [];
 
@@ -832,10 +834,15 @@ class MaterialReceivedController extends Controller
         $data = $request->validate([
             'bill_number' => ['required', 'string', 'max:255'],
             'bill_total' => ['required', 'numeric', 'min:0', 'max:9999999999'],
-            'other_charges' => ['nullable', 'numeric', 'between:-9999999999,9999999999'],
-            'transport_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'transport_paid_to' => ['nullable', 'string', 'max:255'],
-            'transport_paid_by' => ['nullable', Rule::in(MaterialReceived::TRANSPORT_PAYERS)],
+            'charges' => ['nullable', 'array', 'max:30'],
+            'charges.*.name' => ['nullable', 'required_with:charges.*.amount', 'string', 'max:100'],
+            'charges.*.amount' => ['nullable', 'numeric', 'between:-9999999999,9999999999'],
+            'charges.*.tax' => ['nullable', 'numeric', 'between:0,100'],
+            'separate' => ['nullable', 'array', 'max:30'],
+            'separate.*.name' => ['nullable', 'required_with:separate.*.amount', 'string', 'max:100'],
+            'separate.*.amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'separate.*.paid_to' => ['nullable', 'string', 'max:255'],
+            'separate.*.paid_by' => ['nullable', Rule::in(MaterialReceivedCharge::PAYERS)],
             'items' => ['required', 'array'],
             'items.*.id' => ['required', 'integer', 'distinct'],
             'items.*.amount' => ['required', 'numeric', 'min:0', 'max:9999999999'],
@@ -844,6 +851,8 @@ class MaterialReceivedController extends Controller
             'bill_photos' => ['nullable', 'array', 'max:10'],
             'bill_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
         ], [
+            'charges.*.name.required_with' => 'Enter the name of every charge that has an amount.',
+            'separate.*.name.required_with' => 'Enter the name of every charge that has an amount.',
             'items.*.amount.required' => 'Enter the amount of every item.',
             'bill_photos.*.mimes' => 'The bill must be a photo or a PDF.',
             'bill_photos.*.max' => 'Each bill photo or PDF may be up to 10 MB.',

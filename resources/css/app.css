@@ -191,7 +191,7 @@
     }
 
     .page-hero {
-        @apply rounded-xl border-b-4 border-gold bg-gradient-to-r from-brand to-blue-700 px-5 py-4 text-white shadow-md;
+        @apply rounded-xl border-b-4 border-gold bg-brand px-5 py-4 text-white shadow-md;
     }
 
     .page-hero h1 {
