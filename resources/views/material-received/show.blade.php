@@ -96,6 +96,13 @@
                 $materialReceived->status === 'Approved'
                 && $materialReceived->accountant_verification_status !== 'Bill Verified'
                 && $canVerifyAccounts
+                && $showBill
+            )
+                <a href="#bill" class="btn btn-primary max-sm:min-h-11">Verify Bill</a>
+            @elseif(
+                $materialReceived->status === 'Approved'
+                && $materialReceived->accountant_verification_status !== 'Bill Verified'
+                && $canVerifyAccounts
             )
                 <form method="POST"
                       action="{{ route('material-received.accountant-verify', $materialReceived) }}">
@@ -350,6 +357,10 @@
         </div>
 
     </div>
+
+    @if($showBill && ($canVerifyAccounts || $materialReceived->grand_total !== null))
+        @include('material-received._bill')
+    @endif
 
     {{-- Material Items --}}
     <div>
@@ -649,6 +660,10 @@
 
                     <article class="overflow-hidden">
 
+                        @if($photo->mime_type === 'application/pdf')
+                            <a href="{{ $photo->file_url }}" target="_blank" rel="noopener noreferrer"
+                               class="block bg-gray-100 px-4 py-10 text-center font-semibold text-accent">Open PDF</a>
+                        @else
                         <button type="button"
                                 class="group block w-full bg-gray-100 text-left print:pointer-events-none"
                                 onclick="openMaterialPhotoModal(
@@ -661,6 +676,7 @@
                                  loading="lazy"
                                  class="h-56 w-full object-cover transition duration-200 group-hover:scale-[1.02]">
                         </button>
+                        @endif
 
                         <div>
 

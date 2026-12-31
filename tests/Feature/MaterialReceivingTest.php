@@ -12,7 +12,9 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\MaterialInventoryService;
 use App\Services\RequirementSupplyService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesSimpleTables;
 use Tests\TestCase;
@@ -71,11 +73,11 @@ class MaterialReceivingTest extends TestCase
             'material_dispatch_receipts' => [['receipt_number', 'dispatch_number', 'project_name', 'status', 'challan_number', 'vehicle_number', 'driver_name', 'receipt_remarks', 'receipt_date', 'received_at'], ['material_dispatch_id', 'project_id', 'created_by', 'received_by']],
             'material_dispatch_receipt_items' => [['remarks'], ['material_dispatch_receipt_id', 'material_dispatch_item_id', ...self::QUANTITIES, 'sort_order']],
             'material_receiveds' => [
-                ['receipt_number', 'receipt_source', 'source_reference', 'storage_location', 'vendor_name', 'vehicle_number', 'driver_name', 'challan_number', 'bill_number', 'received_date', 'received_time', 'material_condition', 'site_engineer_verification_status', 'pmo_verification_status', 'accountant_verification_status', 'status', 'submitted_at', 'approved_at', 'return_reason', 'returned_at', 'remarks'],
-                ['purchase_order_id', 'material_dispatch_id', 'material_dispatch_receipt_id', 'material_requirement_id', 'project_id', 'user_id', 'project_block_id', 'project_floor_id', 'project_unit_id', 'vendor_id', 'contractor_id', 'material_category_id', 'material_id', 'approved_by', 'returned_by', ...$receiptQuantities],
+                ['receipt_number', 'receipt_source', 'source_reference', 'storage_location', 'vendor_name', 'vehicle_number', 'driver_name', 'challan_number', 'bill_number', 'received_date', 'received_time', 'material_condition', 'site_engineer_verification_status', 'pmo_verification_status', 'accountant_verification_status', 'status', 'submitted_at', 'approved_at', 'return_reason', 'returned_at', 'accountant_verified_at', 'remarks'],
+                ['purchase_order_id', 'material_dispatch_id', 'material_dispatch_receipt_id', 'material_requirement_id', 'project_id', 'user_id', 'project_block_id', 'project_floor_id', 'project_unit_id', 'vendor_id', 'contractor_id', 'material_category_id', 'material_id', 'approved_by', 'returned_by', 'accountant_verified_by', 'subtotal', 'tax_amount', 'other_charges', 'grand_total', ...$receiptQuantities],
             ],
-            'material_received_items' => [['material_condition', 'remarks'], ['material_received_id', 'purchase_order_item_id', 'purchase_order_item_allocation_id', 'material_requirement_item_id', 'material_dispatch_item_id', 'pending_material_classification_id', ...self::MATERIAL, ...$receiptQuantities, 'excess_quantity', 'rate', 'tax_percent', 'sort_order']],
-            'material_received_photos' => [['photo_type', 'file_path'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'sort_order']],
+            'material_received_items' => [['material_condition', 'remarks'], ['material_received_id', 'purchase_order_item_id', 'purchase_order_item_allocation_id', 'material_requirement_item_id', 'material_dispatch_item_id', 'pending_material_classification_id', ...self::MATERIAL, ...$receiptQuantities, 'excess_quantity', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount', 'sort_order']],
+            'material_received_photos' => [['photo_type', 'file_path', 'original_name', 'mime_type', 'caption'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'file_size', 'sort_order']],
             'pending_material_classifications' => [['status'], []],
             'material_consumeds' => [['status', 'consumed_date'], ['project_id']],
             'material_consumed_items' => [[], ['material_consumed_id', ...self::MATERIAL, 'quantity_consumed', 'wastage_quantity', 'sort_order']],
@@ -264,6 +266,47 @@ class MaterialReceivingTest extends TestCase
         $this->assertSame('Submitted', MaterialReceived::query()->sole()->status);
         $this->assertEquals(30, $this->fulfilled());
         $this->assertEquals(30, DB::table('material_dispatch_items')->value('received_quantity'), 'It was already counted on the dispatch.');
+    }
+
+    public function test_the_accountant_enters_the_bill_amounts_with_its_photo(): void
+    {
+        Storage::fake('public');
+        $accountant = $this->user('Accountant', ['material_received.view', 'material_received.accountant_verify']);
+        DB::table('vendors')->insert(['id' => 1, 'vendor_name' => 'Siddipet Cement']);
+        $this->approvedStock(1, 10);
+        $this->approvedStock(1, 10);
+        DB::table('material_receiveds')->update(['vendor_id' => 1]);
+        $bill = fn (int $id, array $extra = []): array => $extra + ['bill_number' => 'B-7', 'bill_total' => 4900, 'other_charges' => 420,
+            'items' => [['id' => $id, 'amount' => 3500, 'discount' => 300, 'tax' => 28]]];
+        $save = fn (int $id, array $data) => $this->actingAs($accountant)->patch(route('material-received.accountant-verify', $id), $data);
+
+        $save(1, $bill(1, ['bill_total' => 5000]))->assertSessionHasErrors('bill_total');
+        $this->assertNull(MaterialReceived::find(1)->grand_total);
+
+        $save(1, $bill(1, ['bill_photos' => [UploadedFile::fake()->create('bill.pdf', 20, 'application/pdf')]]))->assertSessionHasNoErrors();
+        $receipt = MaterialReceived::find(1);
+        $this->assertSame('Bill Verified', $receipt->accountant_verification_status);
+        $this->assertEquals([3500, 980, 420, 4900], [$receipt->subtotal, $receipt->tax_amount, $receipt->other_charges, $receipt->grand_total]);
+        $this->assertEquals([380, 4480], [$receipt->items[0]->rate, $receipt->items[0]->line_amount]);
+        $this->assertSame('Bill / Invoice', $receipt->photos[0]->photo_type);
+
+        $this->get(route('material-received.show', 2))->assertOk()->assertSee('Rate from the last bill');
+        $save(2, $bill(2))->assertSessionHasErrors('same_bill');
+        $save(2, $bill(2, ['same_bill' => 1]))->assertSessionHasNoErrors();
+
+        $this->get(route('material-received.show', 1))->assertOk()->assertSee('4,900.00')->assertSee('Open bill PDF');
+        $this->actingAs($this->engineer)->get(route('material-received.show', 1))->assertOk()->assertDontSee('4,900.00');
+        $this->patch(route('material-received.accountant-verify', 1), $bill(1))->assertForbidden();
+    }
+
+    public function test_material_from_our_own_store_is_verified_without_amounts(): void
+    {
+        $accountant = $this->user('Accountant', ['material_received.view', 'material_received.accountant_verify']);
+        $this->approvedStock(1, 10);
+        DB::table('material_receiveds')->update(['receipt_source' => 'DISPATCH']);
+
+        $this->actingAs($accountant)->patch(route('material-received.accountant-verify', 1))->assertSessionHas('success');
+        $this->assertSame('Bill Verified', MaterialReceived::find(1)->accountant_verification_status);
     }
 
     /* ------------------------------------------------------------ Helpers */
