@@ -227,7 +227,7 @@
 
 /* The bright look sits on a clear light blue page. */
 body:has(.bright) {
-    background: #F3F8FF;
+    background: #EEF5FF !important; /* the layout sets it inline */
 }
 
 /* Pages laid out as sheets use a quieter page title than lists do. */

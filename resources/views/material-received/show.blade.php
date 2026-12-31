@@ -542,10 +542,10 @@
 
                         @if($photo->mime_type === 'application/pdf')
                             <a href="{{ $photo->file_url }}" target="_blank" rel="noopener noreferrer"
-                               class="block bg-gray-100 px-4 py-10 text-center font-semibold text-accent">Open PDF</a>
+                               class="block rounded-lg bg-brand-soft px-4 py-10 text-center font-semibold text-accent">Open PDF</a>
                         @else
                         <button type="button"
-                                class="group block w-full bg-gray-100 text-left print:pointer-events-none"
+                                class="group block w-full rounded-lg bg-brand-soft text-left print:pointer-events-none"
                                 onclick="openMaterialPhotoModal(
                                     @js($photo->file_url),
                                     @js($photo->display_caption)
@@ -560,7 +560,7 @@
 
                         <div>
 
-                            <div class="mb-3 flex flex-wrap items-center gap-2">
+                            <div class="my-3 flex flex-wrap items-center gap-2">
                                 <span class="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
                                     {{ $photo->photo_type }}
                                 </span>

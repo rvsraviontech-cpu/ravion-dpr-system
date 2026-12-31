@@ -9,6 +9,8 @@
         }
     }
     $billPhotos = $materialReceived->photos->where('photo_type', 'Bill / Invoice');
+    $billPdfs = $billPhotos->where('mime_type', 'application/pdf');
+    $billImages = $billPhotos->diff($billPdfs);
     $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'other_charges', 'transport_amount', 'transport_paid_to', 'transport_paid_by', 'same_bill', 'bill_photos', 'bill_photos.*'])
         ->flatMap(fn ($key) => \Illuminate\Support\Arr::flatten($errors->get($key)))->unique();
     $transport = (float) $materialReceived->transport_amount;
@@ -54,28 +56,28 @@
         <details class="mt-3 print:hidden" @if(! $billed || $billErrors->isNotEmpty()) open @endif>
             <summary class="cursor-pointer text-sm font-semibold text-accent">{{ $billed ? 'Correct the amounts' : 'Enter the amounts from the bill' }}</summary>
 
+            @foreach($billPdfs as $pdf)
+                <a href="{{ $pdf->file_url }}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-sm font-semibold text-accent hover:underline">Open bill PDF: {{ $pdf->original_name }}</a>
+            @endforeach
+
             @if($billErrors->isNotEmpty())
                 <div class="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
                     @foreach($billErrors as $message)<div>{{ $message }}</div>@endforeach
                 </div>
             @endif
 
-            <div class="mt-3 grid grid-cols-1 gap-5 {{ $billPhotos->isNotEmpty() ? 'xl:grid-cols-3' : '' }}">
-                @if($billPhotos->isNotEmpty())
-                <div>
-                    @foreach($billPhotos as $photo)
-                        <a href="{{ $photo->file_url }}" target="_blank" rel="noopener noreferrer" class="mb-3 block">
-                            @if($photo->mime_type === 'application/pdf')
-                                <span class="font-semibold text-accent hover:underline">Open bill PDF: {{ $photo->original_name }}</span>
-                            @else
-                                <img src="{{ $photo->file_url }}" alt="Bill" class="w-full rounded-lg border border-gray-200">
-                            @endif
-                        </a>
-                    @endforeach
-                </div>
+            <div class="mt-3 grid grid-cols-1 gap-5 {{ $billImages->isNotEmpty() ? 'xl:grid-cols-[17rem_minmax(0,1fr)]' : '' }}">
+                @if($billImages->isNotEmpty())
+                    <div>
+                        @foreach($billImages as $photo)
+                            <a href="{{ $photo->file_url }}" target="_blank" rel="noopener noreferrer" class="mb-3 block">
+                                <img src="{{ $photo->file_url }}" alt="Bill" class="w-full rounded-lg border border-blue-200">
+                            </a>
+                        @endforeach
+                    </div>
                 @endif
 
-                <form method="POST" enctype="multipart/form-data" class="min-w-0 {{ $billPhotos->isNotEmpty() ? 'xl:col-span-2' : '' }}"
+                <form method="POST" enctype="multipart/form-data" class="min-w-0"
                       action="{{ route('material-received.accountant-verify', $materialReceived) }}"
                       x-data="{
                           rows: @js($rows),
@@ -123,8 +125,8 @@
                         </table>
                     </div>
 
-                    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                        <div class="space-y-4 lg:col-span-2">
+                    <div class="mt-4 grid grid-cols-1 gap-4 {{ $billImages->isEmpty() ? 'lg:grid-cols-3' : '' }}">
+                        <div class="min-w-0 space-y-4 {{ $billImages->isEmpty() ? 'lg:col-span-2' : '' }}">
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <label class="text-sm font-semibold text-brand">Bill number
                                     <input type="text" name="bill_number" maxlength="255" required class="mt-1 {{ $input }}" value="{{ old('bill_number', $materialReceived->bill_number) }}">
