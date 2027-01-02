@@ -423,7 +423,7 @@ class WeeklyWageCalculationService
         string $wageBasis,
         float $standardHours
     ): float {
-        if ($this->rateDate && $rate = LabourRate::on($labour->id, $this->rateDate)) {
+        if ($this->rateDate && $rate = LabourRate::dayRate($labour->id, $this->rateDate)) {
             return $rate;
         }
 

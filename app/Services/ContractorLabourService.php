@@ -41,7 +41,7 @@ class ContractorLabourService
         $labours = Labour::withTrashed()->whereKey($here)->orderBy('full_name')->get()->keyBy('id');
         $rates = LabourRate::query()->whereIn('labour_id', $here)->orderByDesc('starts_on')->get()->groupBy('labour_id');
         $taken = ContractorLabourDay::query()->whereNotNull('active_key')->where('project_id', $projectId)
-            ->whereIn('labour_id', $here)->whereBetween('work_date', [$from, $to])->get()->keyBy('active_key');
+            ->whereIn('labour_id', $here)->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->get()->keyBy('active_key');
         $paidKeys = $this->paidDirectlyKeys($here, $from, $to);
 
         $open = collect();
@@ -55,19 +55,26 @@ class ContractorLabourService
             $regular = $same->filter(fn (LabourAttendanceDetail $detail): bool => $detail->attendance->attendance_type !== 'additional_work'
                     && (float) $detail->attendanceStatus?->payable_factor > 0)
                 ->sortBy(fn (LabourAttendanceDetail $detail): array => [(float) $detail->normal_hours > 0 ? 0 : 1, $detail->labour_attendance_id])->values();
-            $day = $regular->first();
             $mine = $same->filter(fn (LabourAttendanceDetail $detail): bool => $detail->attendance->project_id === $projectId && $detail->contractor_id === $contractorId);
 
             if ($mine->isEmpty()) {
                 continue;
             }
 
-            if ($regular->where('normal_hours', '>', 0)->count() > 1) {
-                $twice->push($labour->full_name.', '.$same->first()->attendance->attendance_date->format('d M Y'));
+            // Half a day at two sites is one day. A full day at two sites is a mistake, and pays one day.
+            $left = 1.0;
+            $share = [];
+            foreach (($regular->where('normal_hours', '>', 0)->isNotEmpty() ? $regular->where('normal_hours', '>', 0) : $regular)->unique('attendance.project_id') as $detail) {
+                $factor = (float) $detail->attendanceStatus->payable_factor;
+                if ($factor > $left) {
+                    $twice->push($labour->full_name.', '.$same->first()->attendance->attendance_date->format('d M Y'));
+                }
+                $share[$detail->id] = min($factor, $left);
+                $left -= $share[$detail->id];
             }
 
             $rate = (float) ($rates->get($labour->id)?->first(fn (LabourRate $rate): bool => $rate->starts_on->format('Y-m-d') <= $date)?->day_rate);
-            $days = $day && $mine->contains($day) ? round((float) $day->attendanceStatus->payable_factor, 2) : 0.0;
+            $days = round($mine->sum(fn (LabourAttendanceDetail $detail): float => $share[$detail->id] ?? 0.0), 2);
             $overtime = $mine->filter(fn (LabourAttendanceDetail $detail): bool => (bool) $detail->attendanceStatus?->allows_ot_hours);
             $hours = round((float) $overtime->sum('ot_hours'), 2);
             // The amount entered with the attendance counts. It is empty when the rate was not known that day.
@@ -229,7 +236,7 @@ class ContractorLabourService
                 ->mapWithKeys(fn (string $date): array => [ContractorLabourDay::key($detail->labour_id, $date, $allocation->project_id) => $detail->labour?->full_name])));
 
         return ContractorLabourDay::query()->whereNotNull('active_key')
-            ->whereBetween('work_date', [$register->week_start_date->format('Y-m-d'), $register->week_end_date->format('Y-m-d')])
+            ->whereDate('work_date', '>=', $register->week_start_date)->whereDate('work_date', '<=', $register->week_end_date)
             ->pluck('active_key')->map(fn (string $key) => $keys->get($key))->filter()->unique()->values();
     }
 

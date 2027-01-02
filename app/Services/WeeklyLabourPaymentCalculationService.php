@@ -45,7 +45,7 @@ class WeeklyLabourPaymentCalculationService
                 if ($attendanceDetails->isEmpty()) {
                     throw ValidationException::withMessages([
                         'attendance' => [
-                            'No active approved labour attendance was found for the selected week.',
+                            'No approved attendance of company labour was found for the selected week. Contractor labour is billed under Contractor Bills.',
                         ],
                     ]);
                 }
@@ -683,7 +683,7 @@ class WeeklyLabourPaymentCalculationService
         string $wageBasis,
         float $standardHours
     ): float {
-        if ($this->rateDate && $rate = LabourRate::on($labour->id, $this->rateDate)) {
+        if ($this->rateDate && $rate = LabourRate::dayRate($labour->id, $this->rateDate)) {
             return $rate;
         }
 

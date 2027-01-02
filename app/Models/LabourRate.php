@@ -27,7 +27,7 @@ class LabourRate extends Model
         }, 2);
     }
 
-    public static function on(int $labourId, string $date): float
+    public static function dayRate(int $labourId, string $date): float
     {
         return (float) self::query()->where('labour_id', $labourId)->whereDate('starts_on', '<=', $date)->latest('starts_on')->value('day_rate');
     }
