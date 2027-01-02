@@ -88,6 +88,7 @@ class MaterialReceivingTest extends TestCase
         ]);
         (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
         (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
+        (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
 
         $this->engineer = $this->user('Engineer', ['material_received.view', 'material_received.create']);
         $this->pmo = $this->user('PMO', ['material_received.view', 'material_received.approve', 'material_dispatches.create', 'material_dispatches.dispatch', 'material_dispatches.view']);
@@ -338,6 +339,13 @@ class MaterialReceivingTest extends TestCase
         $save(2, ['vendor_id' => $vendorId])->assertSessionHasErrors('same_bill');
         $save(2, ['vendor_id' => $vendorId, 'same_bill' => 1])->assertSessionHasNoErrors();
         $this->assertEquals(2000, \App\Models\AccountBill::sole()->amount);
+
+        // Marked as paid, the payment is entered next. Marked as unpaid, it is owed.
+        $save(1, ['same_bill' => 1, 'payment' => 'unpaid'])->assertRedirect(route('material-received.show', 1));
+        $user = $this->user('Accounts', ['material_received.view', 'material_received.accountant_verify', 'accounts.manage']);
+        $this->actingAs($user)->get(route('material-received.show', 1))->assertOk()->assertSee('Is this bill paid?');
+        $this->patch(route('material-received.accountant-verify', 1), ['bill_number' => 'B-1', 'bill_total' => 1000, 'items' => [['id' => 1, 'amount' => 1000]], 'same_bill' => 1, 'payment' => 'paid'])
+            ->assertRedirect(route('accounts.payments.create', ['bill' => 1, 'paid' => 1]));
     }
 
     public function test_material_from_our_own_store_is_verified_without_amounts(): void

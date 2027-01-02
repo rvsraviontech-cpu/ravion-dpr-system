@@ -4,6 +4,7 @@ use App\Http\Controllers\Accounts\ContractorAttendanceController;
 use App\Http\Controllers\Accounts\ContractorController as AccountContractorController;
 use App\Http\Controllers\Accounts\ContractorJobController;
 use App\Http\Controllers\Accounts\ContractTypeController;
+use App\Http\Controllers\Accounts\VendorReleaseController;
 use App\Http\Controllers\Accounts\ProjectCostController;
 use App\Http\Controllers\Accounts\ApprovalController as AccountApprovalController;
 use App\Http\Controllers\Accounts\BillController as AccountBillController;
@@ -593,6 +594,7 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::patch('bills/{bill}/cancel', [AccountBillController::class, 'cancel'])->name('bills.cancel');
         Route::patch('bills/{bill}/check', [AccountBillController::class, 'check'])->name('bills.check');
         Route::patch('bills/{bill}/send-back', [AccountBillController::class, 'sendBack'])->name('bills.send-back');
+        Route::patch('bills/{bill}/urgent', [AccountApprovalController::class, 'urgent'])->name('bills.urgent');
         Route::patch('bills/{bill}/approved-by-call', [AccountApprovalController::class, 'byCall'])->name('bills.by-call');
         Route::patch('bills/{bill}/ask-again', [AccountApprovalController::class, 'askAgain'])->name('bills.ask-again');
         Route::get('payments/create', [AccountPaymentController::class, 'create'])->name('payments.create');
@@ -605,6 +607,10 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
     });
 
     Route::middleware('permission:accounts.approve')->group(function (): void {
+        Route::get('releases', [VendorReleaseController::class, 'index'])->name('releases.index');
+        Route::post('releases', [VendorReleaseController::class, 'store'])->name('releases.store');
+        Route::patch('releases/take-back', [VendorReleaseController::class, 'takeBack'])->name('releases.take-back');
+        Route::patch('releases/day', [VendorReleaseController::class, 'day'])->name('releases.day');
         Route::get('approvals', [AccountApprovalController::class, 'index'])->name('approvals.index');
         Route::patch('approvals/{bill}/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
         Route::patch('approvals/{bill}/reject', [AccountApprovalController::class, 'reject'])->name('approvals.reject');

@@ -266,6 +266,12 @@ return [
         'icon' => 'currency',
         'items' => [
             [
+                'title' => 'Release to Vendors',
+                'route' => 'accounts.releases.index',
+                'permission' => 'accounts.approve',
+                'icon' => 'truck',
+            ],
+            [
                 'title' => 'Payments to Approve',
                 'route' => 'accounts.approvals.index',
                 'permission' => 'accounts.approve',

@@ -9,6 +9,8 @@
 
     @include('accounts._messages')
 
+    @if($vendors > 0)<a href="{{ route('accounts.releases.index') }}" class="block rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-semibold text-yellow-900 hover:underline">{{ rupees($vendors) }} of vendor bills waits for you under Release to Vendors</a>@endif
+
     @if($waiting->isEmpty() && $calls->isEmpty())
         <p class="panel py-10 text-center text-sm text-brand">Nothing is waiting for you.</p>
     @endif
@@ -24,8 +26,9 @@
                                 <h3 class="font-bold text-brand">{{ $bill->payee_name }}</h3>
                                 <p class="text-xs text-gray-600">{{ $bill->kind }} · <a href="{{ route('accounts.bills.show', $bill) }}" class="font-semibold text-accent hover:underline">{{ $bill->number }}</a></p>
                             </div>
-                            <div class="whitespace-nowrap text-right text-xl font-bold text-brand">{{ rupees($bill->amount) }}</div>
+                            <div class="whitespace-nowrap text-right text-xl font-bold text-brand">{{ rupees($group['id'] === 'calls' && $bill->kind === 'Vendor bill' ? $bill->approved_amount : $bill->amount) }}</div>
                         </div>
+                        @if($bill->urgent_at && $group['id'] !== 'calls')<p class="mt-2 rounded-md bg-red-50 px-2 py-1.5 text-sm font-semibold text-red-800">Urgent: {{ $bill->urgent_reason }}</p>@endif
                         <dl class="mt-3 space-y-1 text-sm text-gray-800">
                             <div><dt class="inline font-semibold text-brand">Project:</dt> <dd class="inline">{{ $bill->place }}</dd></div>
                             <div><dt class="inline font-semibold text-brand">For:</dt> <dd class="inline">{{ collect([$bill->bill_number ? 'Bill '.$bill->bill_number : null, $bill->category, $bill->description])->filter()->implode(' · ') ?: '-' }}</dd></div>

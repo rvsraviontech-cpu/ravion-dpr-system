@@ -7,6 +7,9 @@
         <label class="block font-semibold text-brand">{{ $label }}
             <textarea name="{{ $field ?? 'reason' }}" rows="2" maxlength="500" required class="mt-1 w-full rounded-lg border-blue-300 text-sm font-normal text-gray-900"></textarea>
         </label>
+        @if($amount ?? 0)
+            <label class="block font-semibold text-brand">Amount ₹<input type="number" name="amount" required step="0.01" min="0.01" max="{{ $amount }}" value="{{ $amount }}" class="mt-1 w-full rounded-lg border-blue-300 text-sm font-normal text-gray-900"></label>
+        @endif
         <button class="btn btn-primary w-full max-sm:min-h-11">Save</button>
     </form>
 </details>

@@ -5,14 +5,19 @@ namespace Tests\Feature;
 use App\Models\AccountBill;
 use App\Models\AccountFile;
 use App\Models\AccountPayment;
+use App\Models\AccountSetting;
 use App\Models\MaterialReceived;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\Vendor;
+use App\Models\VendorRelease;
 use App\Services\ReceiptBillService;
 use App\Support\WaitingForYou;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use LogicException;
@@ -44,10 +49,10 @@ class AccountsTest extends TestCase
             'permissions' => [['name', 'module', 'description'], []],
             'permission_role' => [[], ['permission_id', 'role_id']],
             'audit_logs' => [['module', 'action', 'record_type', 'description', 'ip_address', 'user_agent', 'old_values', 'new_values'], ['user_id', 'record_id']],
-            'notifications' => [['notifiable_type', 'type', 'data', 'read_at'], ['notifiable_id']],
             'projects' => [['project_name', 'status'], []],
             'project_user' => [[], ['project_id', 'user_id']],
-            'vendors' => [['vendor_name', 'mobile'], ['credit_days']],
+            'vendors' => [['vendor_name', 'vendor_code', 'contact_person', 'mobile', 'alternate_mobile', 'email', 'address', 'city', 'state', 'pincode', 'gst_number', 'pan_number', 'payment_terms', 'remarks'], ['credit_days', 'material_category_id']],
+            'material_categories' => [['category_name'], []],
             'contractors' => [['contractor_name', 'mobile'], []],
             'unit_masters' => [['unit_name', 'unit_code'], []],
             'material_types' => [['material_type_name'], []],
@@ -64,9 +69,19 @@ class AccountsTest extends TestCase
             'weekly_labour_payment_registers' => [['register_number', 'status'], []],
             'material_received_photos' => [['photo_type', 'file_path', 'original_name', 'mime_type', 'caption'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'sort_order']],
         ]);
+        Schema::create('notifications', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
         DB::table('roles')->insert([['name' => 'Admin'], ['name' => 'Accountant'], ['name' => 'CEO'], ['name' => 'Engineer']]);
         (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
         (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
+        DB::table('permissions')->insert(array_map(fn (string $name): array => ['name' => $name, 'is_active' => 1], ['vendors.view', 'weekly_labour_payments.view', 'weekly_labour_payments.mark_paid', 'weekly_labour_payments.approve']));
+        (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
         Role::where('name', 'Engineer')->first()->permissions()->attach(Permission::create(['name' => 'material_received.view', 'is_active' => true])->id);
 
         $this->accountant = $this->user('Accountant');
@@ -246,6 +261,14 @@ class AccountsTest extends TestCase
         $this->billed($this->receipt(1), 'B-0', 1, 100);
     }
 
+    public function test_the_accountant_gets_everything_in_accounts_but_no_approvals(): void
+    {
+        $this->assertTrue($this->accountant->hasPermission('weekly_labour_payments.view') && $this->accountant->hasPermission('weekly_labour_payments.mark_paid'));
+        foreach (['weekly_labour_payments.approve', 'accounts.approve', 'contract_extras.approve'] as $approval) {
+            $this->assertFalse($this->accountant->hasPermission($approval));
+        }
+    }
+
     public function test_every_page_and_export_opens_and_the_waiting_list_counts(): void
     {
         $this->bill(5000, ['payee_name' => '=1+1']);
@@ -278,6 +301,108 @@ class AccountsTest extends TestCase
         $this->get(route('accounts.payments.create', ['bill' => $bill->id]))->assertOk()->assertSee('Do not pay it again');
         $this->pay($bill, 150)->assertSessionHas('success');
         $this->assertSame('Paid', $bill->fresh()->state);
+    }
+
+    public function test_the_ceo_releases_a_part_and_accounts_pays_only_that(): void
+    {
+        $this->billed($this->receipt(1), 'S-1', 10, 6000);
+        $this->billed($this->receipt(1), 'S-2', 10, 4000);
+        [$first, $second] = AccountBill::orderBy('id')->get()->all();
+        $left = [$first->id => 60000, $second->id => 40000];
+        $release = fn (array $amounts, array $seen) => $this->actingAs($this->ceo)->post(route('accounts.releases.store'), ['amounts' => $amounts, 'left' => $seen]);
+
+        $this->post(route('accounts.releases.store'), ['amounts' => [$first->id => 1], 'left' => $left])->assertForbidden();
+        $this->pay($first, 100)->assertSessionHasErrors('amounts');
+        $this->actingAs($this->ceo)->get(route('accounts.releases.index'))->assertOk()->assertSee('Siddipet Cement')->assertSee('S-2');
+        $this->get(route('accounts.approvals.index'))->assertOk()->assertDontSee('S-1')->assertSee('waits for you under Release to Vendors');
+        $release([$first->id => 60001], $left)->assertSessionHasErrors('amounts');
+        $release([$first->id => 45000, $second->id => ''], $left)->assertSessionHas('success');
+        // The same page sent twice releases only once.
+        $release([$first->id => 10000], $left)->assertSessionHasErrors('amounts');
+        $this->assertEquals([45000, 15000, 0, 40000], [$first->fresh()->payable_now, $first->fresh()->to_release, $second->fresh()->payable_now, $second->fresh()->to_release]);
+
+        $this->actingAs($this->accountant)->get(route('accounts.balances'))->assertOk()->assertSee('1,00,000.00')->assertSee('45,000.00');
+        $this->get(route('accounts.payments.create', ['bill' => $first->id, 'all' => 1]))->assertOk()->assertSee('45,000.00 released');
+        $this->pay($first, 45001)->assertSessionHasErrors('amounts');
+        $this->pay($first, 45000)->assertSessionHas('success');
+        $this->pay($first, 1, ['reference' => 'UPI-2'])->assertSessionHasErrors('amounts');
+        $this->assertSame(['Waiting for CEO', 15000.0], [$first->fresh()->state, $first->fresh()->balance]);
+        $this->get(route('accounts.bills.index', ['tab' => 'waiting']))->assertOk()->assertSee('BILL-0001')->assertSee('BILL-0002');
+        $this->assertSame(0, AccountBill::query()->payable()->count());
+
+        // A higher bill keeps what was released, and only the rest waits. Money not paid yet can be taken back.
+        $release([$first->id => 15000, $second->id => 5000], [$first->id => 15000, $second->id => 40000])->assertSessionHas('success');
+        $receipt = MaterialReceived::where('bill_number', 'S-1')->sole();
+        $this->billed($receipt, 'S-1', 10, 7000);
+        $this->assertEquals([15000, 10000], [$first->fresh()->payable_now, $first->fresh()->to_release]);
+        $this->patch(route('accounts.releases.take-back'), ['bills' => [$first->id, $second->id]])->assertSessionHas('success');
+        $this->patch(route('accounts.releases.take-back'), ['bills' => [$first->id]])->assertSessionHasErrors('bills');
+        $this->assertEquals([0, 25000, 0, 40000], [$first->fresh()->payable_now, $first->fresh()->to_release, $second->fresh()->payable_now, $second->fresh()->to_release]);
+        $this->assertEquals([45000, 20000, -20000], VendorRelease::orderBy('id')->pluck('amount')->map(fn ($amount) => (float) $amount)->all());
+
+        // Without the vendor changing, rejecting and asking again start over.
+        $this->patch(route('accounts.approvals.reject', $second), ['reason' => 'Wrong rate'])->assertSessionHas('success');
+        $release([$second->id => 1], [$second->id => 0])->assertSessionHasErrors('amounts');
+        $this->actingAs($this->accountant)->patch(route('accounts.bills.ask-again', $second))->assertSessionHas('success');
+        $this->assertSame(40000.0, $second->fresh()->to_release);
+        $this->get(route('accounts.bills.show', $first))->assertOk()->assertSee('taken back');
+    }
+
+    public function test_an_urgent_bill_and_a_vendor_paid_after_a_phone_call(): void
+    {
+        $this->billed($this->receipt(1), 'S-1', 10, 6000);
+        $this->billed($this->receipt(1), 'S-2', 1, 1500);
+        [$bill, $small] = AccountBill::orderBy('id')->get()->all();
+        $this->patch(route('accounts.bills.urgent', $small), ['reason' => 'x'])->assertSessionHasErrors('reason');
+        $this->patch(route('accounts.bills.urgent', $bill), ['reason' => 'Steel is stopped'])->assertSessionHas('success');
+        $this->assertSame('Urgent: ₹60,000.00 to Siddipet Cement', $this->ceo->notifications()->sole()->data['title']);
+        $labels = collect(WaitingForYou::for($this->ceo))->pluck('count', 'label')->all();
+        $this->assertSame(['Urgent payments' => 1, 'Vendor bills to release' => 1], $labels);
+        $this->actingAs($this->ceo)->get(route('accounts.releases.index'))->assertOk()->assertSee('Steel is stopped');
+        $this->post(route('erp.notifications.open', $this->ceo->notifications()->sole()->id))->assertRedirect(route('accounts.bills.show', $bill->id));
+
+        // Paid already: the phone approval is noted with the payment and confirmed later.
+        $this->actingAs($this->accountant)->get(route('accounts.payments.create', ['bill' => $bill->id]))->assertRedirect();
+        $this->get(route('accounts.payments.create', ['bill' => $bill->id, 'paid' => 1]))->assertOk()->assertSee('approved it by phone');
+        $this->pay($bill, 20000)->assertSessionHasErrors('amounts');
+        $this->pay($bill, 20000, ['call_note' => 'CEO at 4 pm'])->assertSessionHas('success');
+        $this->assertEquals([0, 40000, true], [$bill->fresh()->payable_now, $bill->fresh()->to_release, $bill->fresh()->urgent_at !== null]);
+        $this->patch(route('accounts.bills.by-call', $bill), ['note' => 'CEO at 5 pm', 'amount' => 10000])->assertSessionHas('success');
+        $this->assertSame(10000.0, $bill->fresh()->payable_now);
+        $this->actingAs($this->ceo)->get(route('accounts.approvals.index'))->assertOk()->assertSee('CEO at 5 pm');
+        $this->patch(route('accounts.approvals.confirm-call', $bill))->assertSessionHas('success');
+
+        // The small bill needs nobody. The payment day is only a reminder.
+        $this->actingAs($this->accountant)->pay($small, 1500, ['reference' => 'UPI-3'])->assertSessionHas('success');
+        $this->assertSame(2, AccountSetting::paymentDay());
+        $this->actingAs($this->ceo)->patch(route('accounts.releases.day'), ['day' => ''])->assertSessionHas('success');
+        $this->assertNull(AccountSetting::nextPaymentDate());
+    }
+
+    public function test_vendor_details_are_complete_on_a_new_vendor_and_filled_in_later_on_an_old_one(): void
+    {
+        $new = ['vendor_name' => 'Apex Steel', 'mobile' => '9000000001', 'address' => 'Plot 4', 'city' => 'Hyderabad', 'state' => 'Telangana', 'gst_number' => '27 aapfu0939f1zv', 'no_gst' => 0];
+        $this->get(route('vendors.create'))->assertOk();
+        $this->post(route('vendors.store'), ['gst_number' => '', 'city' => ''] + $new)->assertSessionHasErrors(['gst_number', 'city']);
+        $this->post(route('vendors.store'), ['gst_number' => '27AAPFU0939F1ZX'] + $new)->assertSessionHasErrors('gst_number');
+        $this->post(route('vendors.store'), $new)->assertSessionHas('success');
+        $vendor = Vendor::where('vendor_name', 'Apex Steel')->sole();
+        $this->assertSame(['27AAPFU0939F1ZV', 'AAPFU0939F', ['Bank account or UPI']], [$vendor->gst_number, $vendor->pan_number, $vendor->missing]);
+        $this->post(route('vendors.store'), ['vendor_name' => 'Apex again'] + $new)->assertSessionHasErrors('gst_number');
+
+        // An old vendor is saved with whatever is known, also with an old GST number that is not correct.
+        $old = Vendor::find(1);
+        DB::table('vendors')->where('id', 1)->update(['gst_number' => 'OLD-1']);
+        $this->assertSame(2, Vendor::query()->incomplete()->count());
+        $values = ['vendor_name' => 'Siddipet Cement', 'mobile' => '9', 'is_active' => 1, 'gst_number' => 'OLD-1', 'no_gst' => 0, 'upi_id' => 'cement@okbank', 'credit_days' => 30];
+        $this->put(route('vendors.update', $vendor), ['upi_id' => 'apex@okbank', 'is_active' => 1, 'next' => 1] + $new)->assertRedirect(route('vendors.edit', 1));
+        $this->put(route('vendors.update', $old), $values)->assertSessionHas('success');
+        $this->assertSame(['Address', 'City', 'State', 'PAN'], $old->fresh()->missing);
+        $this->put(route('vendors.update', $old), ['no_gst' => 1, 'pan_number' => 'ABCDE1234F', 'address' => 'x', 'city' => 'y', 'state' => 'z'] + $values)->assertSessionHas('success');
+        $this->assertSame([], $old->fresh()->missing);
+        $this->assertSame(0, Vendor::query()->incomplete()->count());
+        $this->get(route('vendors.index', ['missing' => 1]))->assertOk()->assertSee('No vendor found');
+        $this->get(route('vendors.index'))->assertOk()->assertSee('Has none');
     }
 
     private function user(string $role, ?string $name = null): User

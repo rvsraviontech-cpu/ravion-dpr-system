@@ -90,6 +90,7 @@ class ContractorBillsTest extends TestCase
         (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
         (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
         (require database_path('migrations/2027_01_02_200000_create_contract_types.php'))->up();
+        (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
         DB::table('project_floors')->insert([['name' => 'Parking', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 1], ['name' => 'First', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 2]]);
         foreach (['approve', 'reject', 'submit', 'view', 'mark_paid'] as $action) {
             $permission = Permission::create(['name' => "weekly_labour_payments.{$action}", 'is_active' => true]);
@@ -267,6 +268,18 @@ class ContractorBillsTest extends TestCase
         $this->assertSame(100000.01, $job->fresh()->billed_amount);
         $this->actingAs($this->pmo)->patch(route('accounts.contracts.approve', $job), ['approved' => [$item => 101]])->assertSessionHasErrors('approved');
         $this->get(route('accounts.contracts.index'))->assertOk()->assertSee('Plumbing, whole building');
+    }
+
+    public function test_a_labour_contract_is_billed_by_days_without_attendance(): void
+    {
+        $type = ContractType::where('name', 'Labour contract')->value('id');
+        $this->post(route('accounts.contracts.store'), ['contractor_id' => 1, 'project_id' => 1, 'contract_type_id' => $type, 'basis' => 'Labour days', 'award' => 1,
+            'items' => [['name' => 'Mason', 'unit' => 'days', 'quantity' => 100, 'rate' => 900], ['name' => 'Helper', 'unit' => 'days', 'quantity' => 200, 'rate' => 600]]])->assertSessionHas('success');
+        $job = ContractorJob::sole();
+        [$mason, $helper] = $job->items->pluck('id')->all();
+        $this->actingAs($this->pmo)->patch(route('accounts.contracts.approve', $job), ['approved' => [$mason => 24, $helper => 48.5]])->assertSessionHas('success');
+        $this->actingAs($this->accountant)->post(route('accounts.contracts.bill', $job), ['quantities' => [$mason => 24, $helper => 48.5], 'bill_date' => '2027-01-12'])->assertSessionHas('success');
+        $this->assertEquals(50700, AccountBill::sole()->amount);
     }
 
     public function test_contract_types_can_be_added_and_hidden(): void

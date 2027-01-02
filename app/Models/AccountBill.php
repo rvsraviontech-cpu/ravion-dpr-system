@@ -37,6 +37,7 @@ class AccountBill extends Model
         'approval', 'approved_amount', 'approved_by', 'approved_at', 'approved_by_call', 'call_confirmed_at', 'approval_note',
         'created_by', 'checked_by', 'checked_at', 'reason',
         'contractor_job_id', 'labour_register_id', 'hold_percent', 'held_amount', 'hold_released_by', 'hold_released_at',
+        'urgent_at', 'urgent_by', 'urgent_reason',
     ];
 
     protected $attributes = ['status' => 'Open', 'approval' => 'Not needed', 'paid_amount' => 0, 'approved_by_call' => false, 'held_amount' => 0, 'hold_percent' => 0];
@@ -54,6 +55,7 @@ class AccountBill extends Model
         'hold_percent' => 'decimal:2',
         'held_amount' => 'decimal:2',
         'hold_released_at' => 'datetime',
+        'urgent_at' => 'datetime',
     ];
 
     public function vendor(): BelongsTo
@@ -119,6 +121,11 @@ class AccountBill extends Model
         return $this->hasMany(ContractorLabourDay::class)->orderBy('work_date');
     }
 
+    public function releases(): HasMany
+    {
+        return $this->hasMany(VendorReleaseLine::class);
+    }
+
     public function labourRegister(): BelongsTo
     {
         return $this->belongsTo(WeeklyLabourPaymentRegister::class, 'labour_register_id');
@@ -144,10 +151,29 @@ class AccountBill extends Model
         return round((float) $this->amount - (float) $this->paid_amount, 2);
     }
 
-    /** What may be paid now: held-back money waits until the work is approved. */
-    public function getPayableNowAttribute(): float
+    /** Left to pay, apart from money held back until the work is approved. */
+    public function getDueNowAttribute(): float
     {
         return max(0, round($this->balance - (float) $this->held_amount, 2));
+    }
+
+    /** The CEO releases a vendor's bill in full or in part. Small bills need no release. */
+    public function isReleased(): bool
+    {
+        return $this->kind === self::VENDOR && $this->approval !== 'Not needed';
+    }
+
+    /** What may be paid now. Of a vendor's bill, only what the CEO released. */
+    public function getPayableNowAttribute(): float
+    {
+        return $this->isReleased() ? max(0, min($this->due_now, round((float) $this->approved_amount - (float) $this->paid_amount, 2))) : $this->due_now;
+    }
+
+    /** The part of a vendor's bill that still waits for the CEO. */
+    public function getToReleaseAttribute(): float
+    {
+        return $this->isReleased() && $this->status === 'Open' && $this->approval !== 'Rejected'
+            ? max(0, round((float) $this->amount - max((float) $this->approved_amount, (float) $this->paid_amount), 2)) : 0.0;
     }
 
     /** One word for the list: what this bill is waiting for. */
@@ -157,8 +183,8 @@ class AccountBill extends Model
             $this->status !== 'Open' => $this->status,
             $this->balance <= 0 => 'Paid',
             $this->saidPaid() => 'Enter payment',
-            $this->approval !== 'Waiting' && $this->payable_now <= 0 => 'Held back',
-            $this->approval === 'Waiting' => 'Waiting for CEO',
+            $this->approval !== 'Waiting' && $this->due_now <= 0 => 'Held back',
+            $this->approval === 'Waiting', $this->approval === 'Approved' && $this->payable_now <= 0 => 'Waiting for CEO',
             $this->approval === 'Rejected' => 'Rejected by CEO',
             $this->due_date->lt(today()) => 'Overdue',
             (float) $this->paid_amount > 0 => 'Part paid',
@@ -223,6 +249,20 @@ class AccountBill extends Model
 
     public function scopePayable(Builder $query): void
     {
-        $query->due()->whereIn('approval', ['Not needed', 'Approved']);
+        $query->due()->whereIn('approval', ['Not needed', 'Approved'])->where(fn (Builder $any) => $any
+            ->where('kind', '!=', self::VENDOR)->orWhere('approval', 'Not needed')->orWhereColumn('approved_amount', '>', 'paid_amount'));
+    }
+
+    /** Vendor bills, or what is left of them, for which the CEO has to release money. */
+    public function scopeToRelease(Builder $query): void
+    {
+        $query->unpaid()->where('kind', self::VENDOR)->where(fn (Builder $any) => $any->where('approval', 'Waiting')
+            ->orWhere(fn (Builder $part) => $part->where('approval', 'Approved')->whereColumn('approved_amount', '<', 'amount')));
+    }
+
+    /** Everything that waits for the CEO. */
+    public function scopeForCeo(Builder $query): void
+    {
+        $query->where(fn (Builder $any) => $any->toRelease()->orWhere(fn (Builder $other) => $other->unpaid()->where('kind', '!=', self::VENDOR)->where('approval', 'Waiting')));
     }
 }

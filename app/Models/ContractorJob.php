@@ -24,6 +24,7 @@ class ContractorJob extends Model
         self::SLAB => ['A rate on the slab area of each floor', 'sq ft'],
         'Points' => ['A rate for each point, such as electrical or plumbing points', 'points'],
         'Length' => ['A rate for each foot or metre, such as wire or pipe', 'ft'],
+        'Labour days' => ['A rate for each person and day, without attendance. 4 masons for 25 days are 100 days', 'days'],
         'Other measure' => ['Any other unit, such as cum, kg or nos', null],
     ];
 

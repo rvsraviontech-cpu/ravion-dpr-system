@@ -290,6 +290,7 @@
                 @endif
 
                 @foreach([
+                    ['accounts.releases.index', 'accounts.approve', 'Release to Vendors', 'Decide how much each vendor gets'],
                     ['accounts.approvals.index', 'accounts.approve', 'Payments to Approve', 'Bills above the limit'],
                     ['accounts.bills.index', 'accounts.view', 'Bills to Pay', 'What the company owes'],
                     ['accounts.contracts.index', 'contractor_jobs.view', 'Contracts', 'Awarded work, billed and left'],
