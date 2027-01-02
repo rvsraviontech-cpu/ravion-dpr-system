@@ -82,7 +82,7 @@
                     <table class="sheet">
                         <thead><tr>
                             <th><input type="checkbox" aria-label="Choose all" class="rounded border-blue-300 text-accent" :checked="chosen.length === {{ $labour->where('missing', false)->count() }}" @change="chosen = $event.target.checked ? @js($labour->where('missing', false)->pluck('id')->map(fn ($id) => (string) $id)->values()) : []"></th>
-                            <th>Name</th><th class="sheet-num">Days</th><th class="sheet-num">Day rate</th><th class="sheet-num">Overtime</th><th class="sheet-num">Amount</th>
+                            <th>Name</th><th class="sheet-num">Days</th><th class="sheet-num">Day rate</th><th class="sheet-num max-sm:hidden">Overtime</th><th class="sheet-num">Amount</th>
                         </tr></thead>
                         <tbody>
                             @foreach($labour as $person)
@@ -91,7 +91,7 @@
                                     <td>{{ $person['name'] }} @include('accounts.contractors._days', ['rows' => $person['rows']])</td>
                                     <td class="sheet-num">{{ formatQuantity($person['days']) }}</td>
                                     <td class="sheet-num">@if($person['missing'])<span class="font-semibold text-red-700">Missing</span>@else{{ $person['rates'] ? collect($person['rates'])->map(fn ($rate) => rupees($rate))->implode(', ') : '-' }}@endif</td>
-                                    <td class="sheet-num">@if($person['hours'] > 0 || $person['overtime'] > 0){{ formatQuantity($person['hours']) }} h<div class="whitespace-nowrap text-xs text-gray-600">{{ rupees($person['overtime']) }}</div>@else-@endif</td>
+                                    <td class="sheet-num max-sm:hidden">@if($person['hours'] > 0 || $person['overtime'] > 0){{ formatQuantity($person['hours']) }} h<div class="whitespace-nowrap text-xs text-gray-600">{{ rupees($person['overtime']) }}</div>@else-@endif</td>
                                     <td class="sheet-num whitespace-nowrap">{{ $person['missing'] ? '-' : rupees($person['amount']) }}</td>
                                 </tr>
                             @endforeach

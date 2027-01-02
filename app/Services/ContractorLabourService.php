@@ -188,10 +188,10 @@ class ContractorLabourService
     /** Days of contractor labour nobody has billed yet, by contractor and project. */
     public function unbilled(?int $contractorId = null): Collection
     {
-        return DB::table('labour_attendance_details as detail')
+        // One row per person, project and day first: overtime is often a second entry of the same day.
+        $days = DB::table('labour_attendance_details as detail')
             ->join('labour_attendances as attendance', 'attendance.id', '=', 'detail.labour_attendance_id')
             ->join('attendance_statuses as status', 'status.id', '=', 'detail.attendance_status_id')
-            ->join('projects', 'projects.id', '=', 'attendance.project_id')
             ->where('attendance.status', 'approved')->where('attendance.is_active', true)->whereNull('attendance.deleted_at')
             ->where('detail.is_active', true)->whereNull('detail.deleted_at')
             ->where('attendance.attendance_date', '>=', config('accounts.starts_on'))
@@ -206,10 +206,13 @@ class ContractorLabourService
                 ->whereColumn('paid.labour_id', 'detail.labour_id')->where('paid.gross_wage', '>', 0)->whereNull('paid.deleted_at')
                 ->whereIn('register.status', ['submitted', 'approved', 'paid'])->whereNull('register.deleted_at')
                 ->whereColumn('register.week_start_date', '<=', 'attendance.attendance_date')->whereColumn('register.week_end_date', '>=', 'attendance.attendance_date'))
-            ->groupBy('detail.contractor_id', 'attendance.project_id', 'projects.project_name')
+            ->distinct()->select(['detail.contractor_id', 'attendance.project_id', 'detail.labour_id', 'attendance.attendance_date']);
+
+        return DB::query()->fromSub($days, 'open_days')->join('projects', 'projects.id', '=', 'open_days.project_id')
+            ->groupBy('open_days.contractor_id', 'open_days.project_id', 'projects.project_name')
             ->orderBy('projects.project_name')
-            ->get(['detail.contractor_id', 'attendance.project_id', 'projects.project_name', DB::raw('count(*) as days'),
-                DB::raw('min(attendance.attendance_date) as first_day'), DB::raw('max(attendance.attendance_date) as last_day')]);
+            ->get(['open_days.contractor_id', 'open_days.project_id', 'projects.project_name', DB::raw('count(*) as days'),
+                DB::raw('min(open_days.attendance_date) as first_day'), DB::raw('max(open_days.attendance_date) as last_day')]);
     }
 
     /* ------------------------------------------------------------ The same day is never paid in two ways */

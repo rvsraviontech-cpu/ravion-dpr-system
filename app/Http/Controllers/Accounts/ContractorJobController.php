@@ -35,7 +35,7 @@ class ContractorJobController extends Controller
         $contractorId = (int) $request->validate(['contractor_id' => ['required', 'exists:contractors,id']])['contractor_id'];
         $job = $this->save($request, new ContractorJob(['contractor_id' => $contractorId, 'created_by' => $request->user()->id]));
 
-        return redirect()->route('accounts.jobs.show', $job)->with('success', 'Work saved.');
+        return redirect()->route('accounts.contractors.jobs.show', $job)->with('success', 'Work saved.');
     }
 
     public function edit(ContractorJob $job): View
@@ -47,7 +47,7 @@ class ContractorJobController extends Controller
     {
         $this->save($request, $job);
 
-        return redirect()->route('accounts.jobs.show', $job)->with('success', 'Work saved.');
+        return redirect()->route('accounts.contractors.jobs.show', $job)->with('success', 'Work saved.');
     }
 
     public function show(ContractorJob $job): View

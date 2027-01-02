@@ -81,7 +81,7 @@ class ContractorAttendanceController extends Controller
         $job = ContractorJob::findOrFail($data['job_id']);
         $days = $this->labour->cover($job, $data['from'], $data['to'], $data['labour']);
 
-        return redirect()->route('accounts.jobs.show', $job)->with('success', "{$days} attendance days are covered by this work and will not be billed.");
+        return redirect()->route('accounts.contractors.jobs.show', $job)->with('success', "{$days} attendance days are covered by this work and will not be billed.");
     }
 
     /** Days put under a contract by mistake can be billed again. */

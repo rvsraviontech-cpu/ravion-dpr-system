@@ -14,7 +14,7 @@
             <p class="mt-1 text-sm text-blue-100">{{ (float) $contractor->hold_percent ? (float) $contractor->hold_percent.'% held back until the work is approved' : 'Paid in full, nothing held back' }}{{ (float) $contractor->commission_percent ? '. Commission '.(float) $contractor->commission_percent.'% on labour' : '' }}.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            @if($manage)<a href="{{ route('accounts.jobs.create', ['contractor' => $contractor->id]) }}" class="btn btn-primary max-sm:min-h-11">Add work</a>@endif
+            @if($manage)<a href="{{ route('accounts.contractors.jobs.create', ['contractor' => $contractor->id]) }}" class="btn btn-primary max-sm:min-h-11">Add work</a>@endif
             <a href="{{ route('accounts.contractors.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </div>
@@ -36,12 +36,12 @@
                 @else
                     <div class="overflow-x-auto">
                         <table class="sheet">
-                            <thead><tr><th>Project</th><th>Dates</th><th class="sheet-num">Attendance days</th>@if($accounts)<th></th>@endif</tr></thead>
+                            <thead><tr><th>Project</th><th>Dates</th><th class="sheet-num">Days</th>@if($accounts)<th></th>@endif</tr></thead>
                             <tbody>
                                 @foreach($unbilled as $row)
                                     <tr>
                                         <td>{{ $row->project_name }}</td>
-                                        <td>{{ date('d M Y', strtotime($row->first_day)) }} to {{ date('d M Y', strtotime($row->last_day)) }}</td>
+                                        <td><span class="whitespace-nowrap">{{ date('d M', strtotime($row->first_day)) }}</span> to <span class="whitespace-nowrap">{{ date('d M Y', strtotime($row->last_day)) }}</span></td>
                                         <td class="sheet-num">{{ $row->days }}</td>
                                         @if($accounts)<td class="whitespace-nowrap"><a href="{{ route('accounts.contractors.attendance', [$contractor, 'project_id' => $row->project_id]) }}" class="font-semibold text-accent hover:underline">Make the bill</a></td>@endif
                                     </tr>
@@ -59,13 +59,13 @@
                 @else
                     <div class="overflow-x-auto">
                         <table class="sheet">
-                            <thead><tr><th>Work</th><th>Project</th><th class="sheet-num">Agreed</th><th class="sheet-num">Approved</th><th class="sheet-num">Billed</th></tr></thead>
+                            <thead><tr><th>Work</th><th class="max-sm:hidden">Project</th><th class="sheet-num max-sm:hidden">Agreed</th><th class="sheet-num">Approved</th><th class="sheet-num">Billed</th></tr></thead>
                             <tbody>
                                 @foreach($jobs as $job)
                                     <tr>
-                                        <td><a href="{{ route('accounts.jobs.show', $job) }}" class="font-semibold text-accent hover:underline">{{ $job->name }}</a><div class="text-xs text-gray-600">{{ $job->kind }}{{ $job->status === 'Closed' ? ', closed' : '' }}</div></td>
-                                        <td>{{ $job->project?->project_name }}</td>
-                                        <td class="sheet-num whitespace-nowrap">{{ rupees($job->items->sum('amount')) }}</td>
+                                        <td><a href="{{ route('accounts.contractors.jobs.show', $job) }}" class="font-semibold text-accent hover:underline">{{ $job->name }}</a><div class="text-xs text-gray-600">{{ $job->kind }}{{ $job->status === 'Closed' ? ', closed' : '' }}</div></td>
+                                        <td class="max-sm:hidden">{{ $job->project?->project_name }}</td>
+                                        <td class="sheet-num whitespace-nowrap max-sm:hidden">{{ rupees($job->items->sum('amount')) }}</td>
                                         <td class="sheet-num whitespace-nowrap">{{ rupees($job->items->sum(fn ($item) => $item->approved_quantity * $item->rate)) }}</td>
                                         <td class="sheet-num whitespace-nowrap">{{ rupees($job->items->sum(fn ($item) => $item->billedLines->sum('amount'))) }}</td>
                                     </tr>
@@ -83,14 +83,14 @@
                 @else
                     <div class="overflow-x-auto">
                         <table class="sheet">
-                            <thead><tr><th>Number</th><th>For</th><th>Date</th><th class="sheet-num">Amount</th><th class="sheet-num">Left to pay</th><th>Status</th></tr></thead>
+                            <thead><tr><th>Number</th><th>For</th><th class="max-sm:hidden">Date</th><th class="sheet-num max-sm:hidden">Amount</th><th class="sheet-num">Left to pay</th><th>Status</th></tr></thead>
                             <tbody>
                                 @foreach($bills as $bill)
                                     <tr>
                                         <td class="whitespace-nowrap">@if($user->hasPermission('accounts.view'))<a href="{{ route('accounts.bills.show', $bill) }}" class="font-semibold text-accent hover:underline">{{ $bill->number }}</a>@else{{ $bill->number }}@endif</td>
                                         <td>{{ $bill->kind === 'Contractor advance' ? 'Advance' : ($bill->description ?: $bill->category ?: $bill->kind) }}<div class="text-xs text-gray-600">{{ $bill->place }}</div></td>
-                                        <td class="whitespace-nowrap">{{ $bill->bill_date->format('d M Y') }}</td>
-                                        <td class="sheet-num whitespace-nowrap">{{ rupees($bill->amount) }}</td>
+                                        <td class="whitespace-nowrap max-sm:hidden">{{ $bill->bill_date->format('d M Y') }}</td>
+                                        <td class="sheet-num whitespace-nowrap max-sm:hidden">{{ rupees($bill->amount) }}</td>
                                         <td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($bill->status === 'Cancelled' ? 0 : $bill->balance) }}</td>
                                         <td>@include('accounts._state', ['state' => $bill->state])
                                             @if($bill->status === 'Open' && $bill->held_amount > 0)

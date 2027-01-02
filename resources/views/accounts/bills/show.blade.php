@@ -103,7 +103,7 @@
                 </section>
             @endif
             @if($bill->job)
-                <p class="text-sm text-gray-700">Made from approved work: @if($user->hasPermission('contractor_jobs.view'))<a href="{{ route('accounts.jobs.show', $bill->job) }}" class="font-semibold text-accent hover:underline">{{ $bill->job->name }}</a>@else{{ $bill->job->name }}@endif.</p>
+                <p class="text-sm text-gray-700">Made from approved work: @if($user->hasPermission('contractor_jobs.view'))<a href="{{ route('accounts.contractors.jobs.show', $bill->job) }}" class="font-semibold text-accent hover:underline">{{ $bill->job->name }}</a>@else{{ $bill->job->name }}@endif.</p>
             @endif
             @if($bill->labourRegister)
                 <p class="text-sm text-gray-700">Made from @if($user->hasPermission('weekly_labour_payments.view'))<a href="{{ route('weekly-labour-payments.show', $bill->labourRegister) }}" class="font-semibold text-accent hover:underline">{{ $bill->labourRegister->register_number }}</a>@else{{ $bill->labourRegister->register_number }}@endif, which lists what each person gets. Every project has its own bill, and one payment can cover them all.</p>

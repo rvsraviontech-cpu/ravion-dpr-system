@@ -60,10 +60,13 @@ class AccountsTest extends TestCase
             'material_receiveds' => [['receipt_number', 'receipt_source', 'vendor_name', 'bill_number', 'received_date', 'status', 'accountant_verification_status'], ['project_id', 'user_id', 'vendor_id', 'subtotal', 'tax_amount', 'other_charges', 'grand_total']],
             'material_received_items' => [[], ['material_received_id', 'purchase_order_item_id', 'material_type_id', 'material_variant_id', 'material_specification_id', 'material_grade_id', 'brand_master_id', 'unit_master_id', 'pending_material_classification_id', 'accepted_quantity', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount', 'sort_order']],
             'material_received_charges' => [['name', 'paid_to', 'paid_by'], ['material_received_id', 'paid_separately', 'amount', 'tax_percent', 'tax_amount']],
+            'labours' => [['full_name', 'wage_basis'], ['current_daily_rate', 'current_hourly_rate', 'current_monthly_rate', 'normal_shift_hours']],
+            'weekly_labour_payment_registers' => [['register_number', 'status'], []],
             'material_received_photos' => [['photo_type', 'file_path', 'original_name', 'mime_type', 'caption'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'sort_order']],
         ]);
         DB::table('roles')->insert([['name' => 'Admin'], ['name' => 'Accountant'], ['name' => 'CEO'], ['name' => 'Engineer']]);
         (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
+        (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
         Role::where('name', 'Engineer')->first()->permissions()->attach(Permission::create(['name' => 'material_received.view', 'is_active' => true])->id);
 
         $this->accountant = $this->user('Accountant');
@@ -262,6 +265,19 @@ class AccountsTest extends TestCase
         $sheet = IOFactory::load($file)->getActiveSheet();
         $this->assertSame(['412345678901234567', 100], [$sheet->getCell('F2')->getValue(), (int) $sheet->getCell('K2')->getValue()]);
         $this->actingAs($this->engineer)->get(route('accounts.payments.index'))->assertForbidden();
+    }
+
+    public function test_a_charge_already_paid_by_accounts_asks_for_its_payment(): void
+    {
+        $this->billed($this->receipt(1), 'B-9', 10, 100, [['name' => 'Unloading charges', 'amount' => 150, 'paid_by' => 'Accounts by UPI']]);
+        $bill = AccountBill::where('kind', 'Other')->sole();
+
+        $this->assertSame('Enter payment', $bill->state);
+        $this->get(route('accounts.bills.index'))->assertOk()->assertSee('Enter payment');
+        $this->get(route('accounts.bills.show', $bill))->assertOk()->assertSee('Do not pay it again');
+        $this->get(route('accounts.payments.create', ['bill' => $bill->id]))->assertOk()->assertSee('Do not pay it again');
+        $this->pay($bill, 150)->assertSessionHas('success');
+        $this->assertSame('Paid', $bill->fresh()->state);
     }
 
     private function user(string $role, ?string $name = null): User

@@ -15,7 +15,7 @@
 
     @include('accounts._messages')
 
-    <form method="POST" action="{{ $job->exists ? route('accounts.jobs.update', $job) : route('accounts.jobs.store') }}" class="panel space-y-5"
+    <form method="POST" action="{{ $job->exists ? route('accounts.contractors.jobs.update', $job) : route('accounts.contractors.jobs.store') }}" class="panel space-y-5"
           x-data="{ kind: @js(old('kind', $job->kind)), rows: @js($rows), next: 1000, fixed() { return this.kind === 'Fixed contract' },
                     get total() { return this.rows.reduce((sum, row) => sum + Number(row.rate || 0) * (this.fixed() ? 1 : Number(row.quantity || 0)), 0) },
                     money(value) { return '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
@@ -69,7 +69,7 @@
 
         <div class="flex flex-wrap gap-2">
             <button class="btn btn-primary max-sm:min-h-11">Save</button>
-            <a href="{{ $job->exists ? route('accounts.jobs.show', $job) : route('accounts.contractors.show', $job->contractor_id) }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
+            <a href="{{ $job->exists ? route('accounts.contractors.jobs.show', $job) : route('accounts.contractors.show', $job->contractor_id) }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </form>
 </div>

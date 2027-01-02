@@ -17,7 +17,7 @@
             <p class="mt-1 text-sm text-blue-100">{{ $job->contractor->contractor_name }} · {{ $job->project?->project_name }} · {{ $job->kind }}{{ $job->status === 'Closed' ? ' · Closed' : '' }}</p>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex">
-            @if($user->hasPermission('contractor_jobs.manage'))<a href="{{ route('accounts.jobs.edit', $job) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
+            @if($user->hasPermission('contractor_jobs.manage'))<a href="{{ route('accounts.contractors.jobs.edit', $job) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
             <a href="{{ route('accounts.contractors.show', $job->contractor_id) }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </div>
@@ -26,21 +26,21 @@
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div class="min-w-0 space-y-5 lg:col-span-2">
-            <form method="POST" action="{{ route('accounts.jobs.approve', $job) }}" class="panel">
+            <form method="POST" action="{{ route('accounts.contractors.jobs.approve', $job) }}" class="panel">
                 @csrf @method('PATCH')
                 <h2 class="panel-title">{{ $fixed ? 'Stages' : 'Work' }}@if($approve)<p>{{ $fixed ? 'Tick a stage once it is finished and good.' : 'Write how much is finished and good until today, in total.' }} Only approved work can be billed.</p>@endif</h2>
                 <div class="overflow-x-auto">
                     <table class="sheet">
-                        <thead><tr><th>{{ $fixed ? 'Stage' : 'Work' }}</th>@unless($fixed)<th class="sheet-num">Agreed</th><th class="sheet-num">Rate</th>@endunless<th class="sheet-num">Amount</th><th>Approved</th><th class="sheet-num">Billed</th></tr></thead>
+                        <thead><tr><th>{{ $fixed ? 'Stage' : 'Work' }}</th>@unless($fixed)<th class="sheet-num max-sm:hidden">Agreed</th><th class="sheet-num max-sm:hidden">Rate</th>@endunless<th class="sheet-num {{ $fixed ? '' : 'max-sm:hidden' }}">Amount</th><th>Approved</th><th class="sheet-num max-sm:hidden">Billed</th></tr></thead>
                         <tbody>
                             @foreach($job->items as $item)
                                 <tr>
-                                    <td>{{ $item->name }}@if($item->approver)<div class="text-xs text-gray-600">{{ $item->approver->name }}, {{ $item->approved_at?->format('d M Y') }}</div>@endif</td>
+                                    <td>{{ $item->name }}@unless($fixed)<div class="text-xs text-gray-600 sm:hidden">{{ formatQuantity($item->quantity) }} {{ $item->unit }} at {{ rupees($item->rate) }}, {{ formatQuantity($item->billed_quantity) }} billed</div>@endunless @if($item->approver)<div class="text-xs text-gray-600">{{ $item->approver->name }}, {{ $item->approved_at?->format('d M Y') }}</div>@endif</td>
                                     @unless($fixed)
-                                        <td class="sheet-num whitespace-nowrap">{{ formatQuantity($item->quantity) }} {{ $item->unit }}</td>
-                                        <td class="sheet-num whitespace-nowrap">{{ rupees($item->rate) }}</td>
+                                        <td class="sheet-num whitespace-nowrap max-sm:hidden">{{ formatQuantity($item->quantity) }} {{ $item->unit }}</td>
+                                        <td class="sheet-num whitespace-nowrap max-sm:hidden">{{ rupees($item->rate) }}</td>
                                     @endunless
-                                    <td class="sheet-num whitespace-nowrap">{{ rupees($item->amount) }}</td>
+                                    <td class="sheet-num whitespace-nowrap {{ $fixed ? '' : 'max-sm:hidden' }}">{{ rupees($item->amount) }}</td>
                                     <td class="whitespace-nowrap">
                                         @if($approve && $fixed && $item->billed_quantity <= 0)
                                             <input type="hidden" name="approved[{{ $item->id }}]" value="0">
@@ -52,10 +52,10 @@
                                         @endif
                                         @if(! $fixed && $item->approved_quantity > $item->quantity)<div class="text-xs font-semibold text-amber-800">More than agreed</div>@endif
                                     </td>
-                                    <td class="sheet-num whitespace-nowrap">{{ $fixed ? ($item->billed_quantity > 0 ? 'Yes' : '-') : formatQuantity($item->billed_quantity).' '.$item->unit }}</td>
+                                    <td class="sheet-num whitespace-nowrap max-sm:hidden">{{ $fixed ? ($item->billed_quantity > 0 ? 'Yes' : '-') : formatQuantity($item->billed_quantity).' '.$item->unit }}</td>
                                 </tr>
                             @endforeach
-                            <tr><td colspan="{{ $fixed ? 1 : 3 }}" class="font-semibold">Total</td><td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($job->items->sum('amount')) }}</td><td></td><td></td></tr>
+                            <tr class="{{ $fixed ? '' : 'max-sm:hidden' }}"><td colspan="{{ $fixed ? 1 : 3 }}" class="font-semibold">Total</td><td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($job->items->sum('amount')) }}</td><td></td><td class="max-sm:hidden"></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -101,7 +101,7 @@
                     <p class="text-sm text-gray-700">{{ $covered->days }} attendance days, {{ date('d M Y', strtotime($covered->first_day)) }} to {{ date('d M Y', strtotime($covered->last_day)) }}. They are not billed by the day.</p>
                     @if($accounts)
                         <details class="mt-2 text-sm"><summary class="cursor-pointer font-semibold text-accent">Take days out again</summary>
-                            <form method="POST" action="{{ route('accounts.jobs.uncover', $job) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                            <form method="POST" action="{{ route('accounts.contractors.jobs.uncover', $job) }}" class="mt-2 flex flex-wrap items-end gap-2">
                                 @csrf @method('PATCH')
                                 <label class="{{ $label }}">From<input type="date" name="from" required value="{{ date('Y-m-d', strtotime($covered->first_day)) }}" class="{{ $field }}"></label>
                                 <label class="{{ $label }}">To<input type="date" name="to" required value="{{ date('Y-m-d', strtotime($covered->last_day)) }}" class="{{ $field }}"></label>
@@ -115,12 +115,12 @@
 
         <div class="space-y-5">
             @if($accounts && $ready->isNotEmpty())
-                <form method="POST" action="{{ route('accounts.jobs.bill', $job) }}" enctype="multipart/form-data" class="panel space-y-4"
+                <form method="POST" action="{{ route('accounts.contractors.jobs.bill', $job) }}" enctype="multipart/form-data" class="panel space-y-4"
                       x-data="{ rates: @js($ready->mapWithKeys(fn ($item) => [$item->id => (float) $item->rate])), quantities: @js($ready->mapWithKeys(fn ($item) => [$item->id => old('quantities.'.$item->id, $item->to_bill)])), adjustment: @js(old('adjustment', '')),
                                 get total() { return Object.entries(this.quantities).reduce((sum, [id, quantity]) => sum + Math.round(Number(quantity || 0) * this.rates[id] * 100) / 100, 0) + Number(this.adjustment || 0) },
                                 money(value) { return '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
                     @csrf
-                    <h2 class="panel-title">Make the bill<p>Approved and not billed yet.</p></h2>
+                    <h2 class="panel-title !mt-0">Make the bill<p>Approved and not billed yet.</p></h2>
                     @foreach($ready as $item)
                         <div class="text-sm">
                             @if($fixed)
