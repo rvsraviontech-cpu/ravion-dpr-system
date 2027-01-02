@@ -26,6 +26,9 @@ class AccountBill extends Model
     /** Made when a Labour Payment Register is approved, one for each project. */
     public const WAGES = 'Labour wages';
 
+    /** What an engineer chooses for materials bought directly from a shop. */
+    public const MATERIALS = 'Materials';
+
     public const KINDS = [self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER, self::WAGES];
 
     /** The ones a person can add. */
@@ -157,22 +160,32 @@ class AccountBill extends Model
         return max(0, round($this->balance - (float) $this->held_amount, 2));
     }
 
-    /** The CEO releases a vendor's bill in full or in part. Small bills need no release. */
-    public function isReleased(): bool
+    /** A vendor's bill, or materials that an engineer bought and is paid back for. */
+    public function isForMaterials(): bool
     {
-        return $this->kind === self::VENDOR && $this->approval !== 'Not needed';
+        return $this->kind === self::VENDOR || ($this->kind === self::EXPENSE && $this->category === self::MATERIALS);
     }
 
-    /** What may be paid now. Of a vendor's bill, only what the CEO released. */
+    /** What may be paid now: only what the CEO approved. Small amounts for materials need no approval. */
     public function getPayableNowAttribute(): float
     {
-        return $this->isReleased() ? max(0, min($this->due_now, round((float) $this->approved_amount - (float) $this->paid_amount, 2))) : $this->due_now;
+        return $this->approval !== 'Not needed' ? max(0, min($this->due_now, round((float) $this->approved_amount - (float) $this->paid_amount, 2))) : $this->due_now;
     }
 
-    /** The part of a vendor's bill that still waits for the CEO. */
+    /**
+     * The part that still waits for the CEO. The rest of a vendor's bill waits until it is released;
+     * the rest of any other bill only when Accounts asks for it again.
+     */
     public function getToReleaseAttribute(): float
     {
-        return $this->isReleased() && $this->status === 'Open' && $this->approval !== 'Rejected'
+        return $this->status === 'Open' && ($this->approval === 'Waiting' || ($this->kind === self::VENDOR && $this->approval === 'Approved'))
+            ? max(0, round((float) $this->amount - max((float) $this->approved_amount, (float) $this->paid_amount), 2)) : 0.0;
+    }
+
+    /** What the CEO left out when approving a lower amount. Accounts can ask for it. */
+    public function getNotApprovedAttribute(): float
+    {
+        return $this->status === 'Open' && $this->kind !== self::VENDOR && $this->approval === 'Approved'
             ? max(0, round((float) $this->amount - max((float) $this->approved_amount, (float) $this->paid_amount), 2)) : 0.0;
     }
 
@@ -182,10 +195,11 @@ class AccountBill extends Model
         return match (true) {
             $this->status !== 'Open' => $this->status,
             $this->balance <= 0 => 'Paid',
+            $this->approval === 'Rejected' => 'Rejected by CEO',
             $this->saidPaid() => 'Enter payment',
             $this->approval !== 'Waiting' && $this->due_now <= 0 => 'Held back',
-            $this->approval === 'Waiting', $this->approval === 'Approved' && $this->payable_now <= 0 => 'Waiting for CEO',
-            $this->approval === 'Rejected' => 'Rejected by CEO',
+            $this->to_release > 0 && $this->payable_now <= 0 => 'Waiting for CEO',
+            $this->payable_now <= 0 => 'Rest not approved',
             $this->due_date->lt(today()) => 'Overdue',
             (float) $this->paid_amount > 0 => 'Part paid',
             default => 'To pay',
@@ -233,7 +247,7 @@ class AccountBill extends Model
 
     public function canBePaid(): bool
     {
-        return $this->status === 'Open' && $this->payable_now > 0 && in_array($this->approval, ['Not needed', 'Approved'], true);
+        return $this->status === 'Open' && $this->payable_now > 0 && $this->approval !== 'Rejected';
     }
 
     public function scopeUnpaid(Builder $query): void
@@ -249,8 +263,8 @@ class AccountBill extends Model
 
     public function scopePayable(Builder $query): void
     {
-        $query->due()->whereIn('approval', ['Not needed', 'Approved'])->where(fn (Builder $any) => $any
-            ->where('kind', '!=', self::VENDOR)->orWhere('approval', 'Not needed')->orWhereColumn('approved_amount', '>', 'paid_amount'));
+        $query->due()->where('approval', '!=', 'Rejected')->where(fn (Builder $any) => $any
+            ->where('approval', 'Not needed')->orWhereColumn('approved_amount', '>', 'paid_amount'));
     }
 
     /** Vendor bills, or what is left of them, for which the CEO has to release money. */
@@ -260,9 +274,15 @@ class AccountBill extends Model
             ->orWhere(fn (Builder $part) => $part->where('approval', 'Approved')->whereColumn('approved_amount', '<', 'amount')));
     }
 
+    /** Everything else the company pays, for which the CEO has to approve the payment. */
+    public function scopeToApprove(Builder $query): void
+    {
+        $query->unpaid()->where('kind', '!=', self::VENDOR)->where('approval', 'Waiting');
+    }
+
     /** Everything that waits for the CEO. */
     public function scopeForCeo(Builder $query): void
     {
-        $query->where(fn (Builder $any) => $any->toRelease()->orWhere(fn (Builder $other) => $other->unpaid()->where('kind', '!=', self::VENDOR)->where('approval', 'Waiting')));
+        $query->where(fn (Builder $any) => $any->toRelease()->orWhere(fn (Builder $other) => $other->toApprove()));
     }
 }

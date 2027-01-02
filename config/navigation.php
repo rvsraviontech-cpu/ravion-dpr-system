@@ -278,6 +278,12 @@ return [
                 'icon' => 'check',
             ],
             [
+                'title' => 'Monthly Expenses',
+                'route' => 'accounts.monthly.index',
+                'permission' => 'accounts.view',
+                'icon' => 'scale',
+            ],
+            [
                 'title' => 'Bills to Pay',
                 'route' => 'accounts.bills.index',
                 'permission' => 'accounts.view',

@@ -22,7 +22,7 @@
             <legend class="{{ $label }}">What is it?</legend>
             <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach([
-                    \App\Models\AccountBill::OTHER => 'Rent, fuel, electricity, salary, repairs',
+                    \App\Models\AccountBill::OTHER => 'Salary, electricity, internet, phone, rent, fuel',
                     \App\Models\AccountBill::CONTRACTOR => 'Only if it is not made under Contractor Bills',
                     \App\Models\AccountBill::ADVANCE => 'Money given before the work',
                     \App\Models\AccountBill::VENDOR => 'An old bill, or one with no delivery here',
@@ -73,7 +73,7 @@
                 </label>
             @endunless
             <label class="{{ $label }}">What for
-                <input type="text" name="category" maxlength="100" list="categories" value="{{ old('category', $bill->category) }}" class="{{ $field }}">
+                <input type="text" name="category" maxlength="100" :required="['Other', 'Engineer expense'].includes(kind)" list="categories" value="{{ old('category', $bill->category) }}" class="{{ $field }}">
                 <datalist id="categories">@foreach(config('accounts.categories') as $category)<option value="{{ $category }}">@endforeach</datalist>
             </label>
             <label class="{{ $label }}">Bill number <span class="font-normal text-gray-600" x-show="kind !== 'Vendor bill'">(if there is one)</span>
@@ -92,7 +92,7 @@
 
         @include('accounts._upload', ['label' => 'Add the bill photo or PDF'])
 
-        <p class="text-sm text-gray-700">Above {{ rupees(config('accounts.approval_limit')) }} it goes to the CEO for approval before it is paid.</p>
+        <p class="text-sm text-gray-700"><span x-show="kind !== 'Vendor bill'">It goes to the CEO for approval. Only then can it be paid.</span><span x-show="kind === 'Vendor bill'" x-cloak>Above {{ rupees(config('accounts.approval_limit')) }} the CEO has to release it before it is paid.</span></p>
         <div class="flex flex-wrap gap-2">
             <button class="btn btn-primary max-sm:min-h-11">Save</button>
             <a href="{{ $bill->exists ? route('accounts.bills.show', $bill) : route('accounts.bills.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>

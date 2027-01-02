@@ -13,6 +13,7 @@ use App\Http\Controllers\Accounts\BillController as AccountBillController;
 use App\Http\Controllers\Accounts\ExpenseController as AccountExpenseController;
 use App\Http\Controllers\Accounts\FileController as AccountFileController;
 use App\Http\Controllers\Accounts\MoneyAccountController;
+use App\Http\Controllers\Accounts\MonthlyExpenseController;
 use App\Http\Controllers\Accounts\PaymentController as AccountPaymentController;
 use Illuminate\Support\Facades\Route;
 
@@ -581,6 +582,7 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::get('bills', [AccountBillController::class, 'index'])->name('bills.index');
         Route::get('bills/excel', [AccountBillController::class, 'export'])->name('bills.export');
         Route::get('bills/{bill}', [AccountBillController::class, 'show'])->name('bills.show')->whereNumber('bill');
+        Route::get('monthly', [MonthlyExpenseController::class, 'index'])->name('monthly.index');
         Route::get('balances', [AccountBillController::class, 'balances'])->name('balances');
         Route::get('payments', [AccountPaymentController::class, 'index'])->name('payments.index');
         Route::get('payments/excel', [AccountPaymentController::class, 'export'])->name('payments.export');
@@ -603,6 +605,7 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::post('payments', [AccountPaymentController::class, 'store'])->name('payments.store');
         Route::post('payments/{payment}/files', [AccountPaymentController::class, 'addFiles'])->name('payments.files');
         Route::patch('payments/{payment}/cancel', [AccountPaymentController::class, 'cancel'])->name('payments.cancel');
+        Route::patch('monthly/instructions/{instruction}/noted', [MonthlyExpenseController::class, 'note'])->name('monthly.note');
         Route::get('money-accounts', [MoneyAccountController::class, 'index'])->name('money-accounts.index');
         Route::post('money-accounts', [MoneyAccountController::class, 'store'])->name('money-accounts.store');
         Route::put('money-accounts/{moneyAccount}', [MoneyAccountController::class, 'update'])->name('money-accounts.update');
@@ -614,7 +617,9 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::patch('releases/take-back', [VendorReleaseController::class, 'takeBack'])->name('releases.take-back');
         Route::patch('releases/day', [VendorReleaseController::class, 'day'])->name('releases.day');
         Route::get('approvals', [AccountApprovalController::class, 'index'])->name('approvals.index');
-        Route::patch('approvals/{bill}/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
+        Route::patch('approvals/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
+        Route::post('monthly/instructions', [MonthlyExpenseController::class, 'store'])->name('monthly.store');
+        Route::patch('monthly/instructions/{instruction}/take-back', [MonthlyExpenseController::class, 'withdraw'])->name('monthly.withdraw');
         Route::patch('approvals/{bill}/reject', [AccountApprovalController::class, 'reject'])->name('approvals.reject');
         Route::patch('approvals/{bill}/confirm-call', [AccountApprovalController::class, 'confirmCall'])->name('approvals.confirm-call');
     });

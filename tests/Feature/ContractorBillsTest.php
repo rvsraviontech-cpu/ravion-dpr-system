@@ -91,6 +91,7 @@ class ContractorBillsTest extends TestCase
         (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
         (require database_path('migrations/2027_01_02_200000_create_contract_types.php'))->up();
         (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
+        (require database_path('migrations/2027_01_02_240000_send_every_expense_to_the_ceo.php'))->up();
         DB::table('project_floors')->insert([['name' => 'Parking', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 1], ['name' => 'First', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 2]]);
         foreach (['approve', 'reject', 'submit', 'view', 'mark_paid'] as $action) {
             $permission = Permission::create(['name' => "weekly_labour_payments.{$action}", 'is_active' => true]);
@@ -134,7 +135,7 @@ class ContractorBillsTest extends TestCase
         $this->bill([1, 2], 3200, ['commission_percent' => 10, 'adjustment' => -100])->assertSessionHasErrors('adjustment_reason');
         $this->bill([1, 2], 3200, ['commission_percent' => 10, 'adjustment' => -100, 'adjustment_reason' => 'Left early', 'hold_percent' => 10])->assertSessionHas('success');
         $bill = AccountBill::sole();
-        $this->assertEquals([3200, 320, 2880, 'Waiting', 1], [(float) $bill->amount, (float) $bill->held_amount, $bill->payable_now, $bill->approval, $bill->project_id]);
+        $this->assertEquals([3200, 320, 2880, 0, 'Waiting', 1], [(float) $bill->amount, (float) $bill->held_amount, $bill->due_now, $bill->payable_now, $bill->approval, $bill->project_id]);
         $this->assertEquals([2800, 200, 300, -100], $bill->parts->pluck('amount')->map(fn ($amount) => (float) $amount)->all());
         $this->get(route('accounts.bills.show', $bill))->assertOk()->assertSee('How it was worked out')->assertSee('Suresh')->assertDontSee('>Edit<', false);
         $this->get(route('accounts.bills.edit', $bill))->assertStatus(422);
@@ -170,7 +171,9 @@ class ContractorBillsTest extends TestCase
         $this->bill([1], 800, ['hold_percent' => 10]);
         $bill = AccountBill::sole();
 
-        $this->pay([$bill->id => 800])->assertSessionHasErrors('amounts');
+        $this->pay([$bill->id => 720])->assertSessionHasErrors('amounts');
+        $this->actingAs($this->ceo)->patch(route('accounts.approvals.approve'), ['only' => $bill->id, 'amounts' => [$bill->id => 800], 'left' => [$bill->id => 800]])->assertSessionHas('success');
+        $this->actingAs($this->accountant)->pay([$bill->id => 800])->assertSessionHasErrors('amounts');
         $this->pay([$bill->id => 720])->assertSessionHas('success');
         $this->assertSame('Held back', $bill->fresh()->state);
         $this->get(route('accounts.bills.index', ['tab' => 'pay']))->assertOk()->assertDontSee('Ramesh Labour</td>', false);

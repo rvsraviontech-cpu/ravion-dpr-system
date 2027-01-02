@@ -16,6 +16,8 @@
 
     @include('accounts._messages')
 
+    @include('accounts._instructions', ['showMonth' => true])
+
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         @foreach($totals as $label => [$amount, $target])
             <a href="{{ route('accounts.bills.index', ['tab' => $target]) }}" class="panel block hover:border-accent">
@@ -80,11 +82,11 @@
                                 <td class="whitespace-nowrap">{{ $bill->bill_date->format('d M Y') }}</td>
                                 <td class="whitespace-nowrap">{{ $bill->due_date->format('d M Y') }}</td>
                                 <td class="sheet-num whitespace-nowrap">{{ rupees($bill->amount) }}</td>
-                                <td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($bill->status === 'Cancelled' ? 0 : $bill->balance) }}@if($bill->status === 'Open' && $bill->held_amount > 0)<div class="text-xs font-normal text-gray-600">{{ rupees($bill->held_amount) }} held back</div>@elseif($bill->to_release > 0 && $bill->payable_now > 0)<div class="text-xs font-normal text-gray-600">{{ rupees($bill->payable_now) }} released</div>@endif</td>
+                                <td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($bill->status === 'Cancelled' ? 0 : $bill->balance) }}@if($bill->status === 'Open' && $bill->held_amount > 0)<div class="text-xs font-normal text-gray-600">{{ rupees($bill->held_amount) }} held back</div>@elseif($bill->payable_now > 0 && $bill->payable_now < $bill->balance)<div class="text-xs font-normal text-gray-600">{{ rupees($bill->payable_now) }} approved</div>@endif</td>
                                 <td>@include('accounts._state', ['state' => $bill->state])@if($bill->urgent_at) <span class="text-xs font-semibold text-red-700">Urgent</span>@endif</td>
                                 @if($manage)
                                     <td class="whitespace-nowrap">
-                                        @if($bill->canBePaid())<a href="{{ route('accounts.payments.create', ['bill' => $bill->id]) }}" class="font-semibold text-accent hover:underline">{{ $bill->saidPaid() ? 'Enter payment' : 'Pay' }}</a>@endif
+                                        @if($bill->canBePaid() || ($bill->saidPaid() && $bill->to_release > 0))<a href="{{ route('accounts.payments.create', ['bill' => $bill->id] + ($bill->canBePaid() ? [] : ['paid' => 1])) }}" class="font-semibold text-accent hover:underline">{{ $bill->saidPaid() ? 'Enter payment' : 'Pay' }}</a>@endif
                                     </td>
                                 @endif
                             </tr>

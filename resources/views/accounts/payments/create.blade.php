@@ -35,7 +35,7 @@
                         <div>
                             <a href="{{ route('accounts.bills.show', $row) }}" target="_blank" class="font-semibold text-accent hover:underline">{{ $row->number }}</a>
                             <span class="text-gray-800">{{ collect([$row->bill_number ? 'Bill '.$row->bill_number : $row->category, $row->place])->filter()->implode(' · ') }}</span>
-                            <div class="text-xs text-gray-600">{{ rupees($most($row)) }} {{ $row->to_release > 0 && ! $already ? 'released' : 'left' }}, due {{ $row->due_date->format('d M Y') }}{{ $row->held_amount > 0 ? '. '.rupees($row->held_amount).' is held back' : '' }}{{ $row->to_release > 0 && ! $already ? '. '.rupees($row->to_release).' waits for the CEO' : '' }}
+                            <div class="text-xs text-gray-600">{{ rupees($most($row)) }} {{ $most($row) < $row->due_now ? 'approved' : 'left' }}, due {{ $row->due_date->format('d M Y') }}{{ $row->held_amount > 0 ? '. '.rupees($row->held_amount).' is held back' : '' }}{{ $row->to_release > 0 && ! $already ? '. '.rupees($row->to_release).' waits for the CEO' : '' }}
                                 <button type="button" class="ml-1 font-semibold text-accent hover:underline" @click="amounts[{{ $row->id }}] = {{ $most($row) }}">Full amount</button></div>
                         </div>
                         <input type="number" step="0.01" min="0" max="{{ $most($row) }}" inputmode="decimal" name="amounts[{{ $row->id }}]" x-model="amounts[{{ $row->id }}]" aria-label="Amount for {{ $row->number }}" class="w-full rounded-lg border-blue-300 text-right text-sm">
@@ -61,7 +61,7 @@
         <section class="panel">
             <h2 class="panel-title">How was it paid?</h2>
             @if($already)
-                <label class="{{ $label }} mb-4 rounded-lg border border-yellow-300 bg-yellow-50 p-3">The CEO did not release this in the ERP. Who approved it by phone, and when?
+                <label class="{{ $label }} mb-4 rounded-lg border border-yellow-300 bg-yellow-50 p-3">The CEO has not approved this in the ERP yet. Who approved it by phone, and when?
                     <input type="text" name="call_note" required maxlength="500" value="{{ old('call_note') }}" class="{{ $field }}"><span class="text-xs font-normal text-gray-700">The CEO is asked to confirm it.</span></label>
             @endif
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
