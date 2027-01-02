@@ -5,7 +5,9 @@ use App\Http\Controllers\Accounts\ContractorController as AccountContractorContr
 use App\Http\Controllers\Accounts\ContractorJobController;
 use App\Http\Controllers\Accounts\ContractTypeController;
 use App\Http\Controllers\Accounts\VendorReleaseController;
+use App\Http\Controllers\Accounts\ItemPriceController;
 use App\Http\Controllers\Accounts\ProjectCostController;
+use App\Http\Controllers\Accounts\SpendingReportController;
 use App\Http\Controllers\Accounts\ApprovalController as AccountApprovalController;
 use App\Http\Controllers\Accounts\BillController as AccountBillController;
 use App\Http\Controllers\Accounts\ExpenseController as AccountExpenseController;
@@ -658,6 +660,11 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
     Route::middleware('permission:project_costs.view')->group(function (): void {
         Route::get('project-costs', [ProjectCostController::class, 'index'])->name('costs.index');
         Route::get('project-costs/{project}', [ProjectCostController::class, 'show'])->name('costs.show');
+        Route::get('spending', [SpendingReportController::class, 'index'])->name('spending.index');
+        Route::get('spending/download/{format}', [SpendingReportController::class, 'download'])->name('spending.download')->whereIn('format', ['excel', 'pdf']);
+        Route::get('item-prices', [ItemPriceController::class, 'index'])->name('prices.index');
+        Route::get('item-prices/download/{format}', [ItemPriceController::class, 'download'])->name('prices.download')->whereIn('format', ['excel', 'pdf']);
+        Route::get('item-prices/{item}', [ItemPriceController::class, 'show'])->name('prices.show')->whereNumber('item');
     });
 
     Route::resource('expenses', AccountExpenseController::class)->only(['index', 'create', 'store', 'edit', 'update'])->middleware('permission:accounts.expenses');

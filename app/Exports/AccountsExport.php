@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Models\AccountBill;
 use App\Models\AccountPayment;
 use App\Models\AccountPaymentLine;
+use App\Services\ProjectCostService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -47,6 +48,35 @@ class AccountsExport extends DefaultValueBinder implements FromArray, ShouldAuto
                 $line->bill->number, $line->bill->bill_number, $line->bill->place, $line->bill->category, (float) $line->amount, $payment->status, $payment->creator?->name, $payment->note,
             ]))->all(),
             ['K'],
+        );
+    }
+
+    /** One row per bill and item, so that the prices can be sorted and compared in Excel. */
+    public static function itemPrices(Collection $purchases, Collection $items): self
+    {
+        $last = $items->keyBy('last.key');
+
+        return new self(
+            ['Item', 'Trade', 'Main category', 'Sub category', 'Bill date', 'Price', 'Unit', 'Quantity', 'Amount with GST', 'Vendor', 'Project', 'Bill number', 'ERP number', 'Last price', 'Price before', 'Change'],
+            $purchases->sortBy([['name', 'asc'], ['key', 'asc'], ['date', 'asc']])->map(fn (array $row): array => [
+                $row['name'], ...$row['path'], $row['date']->format('d-m-Y'), $row['price'], $row['unit'], $row['quantity'], $row['amount'], $row['vendor'], $row['project'],
+                (string) $row['bill']->bill_number, $row['bill']->number, $last[$row['key']]['last']['price'], $last[$row['key']]['before']['price'] ?? null, $last[$row['key']]['change'],
+            ])->values()->all(),
+            ['F', 'I', 'N', 'O', 'P'],
+        );
+    }
+
+    /** One row per item or other cost of each project. */
+    public static function spending(Collection $lines, Collection $projects): self
+    {
+        return new self(
+            ['Project', 'Type of cost', 'Trade', 'Main category', 'Sub category', 'Item or cost', 'Quantity', 'Unit', 'Amount with GST'],
+            $lines->groupBy(fn (array $line): string => implode('|', [(int) $line['project_id'], $line['group'], $line['key'] ?? $line['heading']]))
+                ->map(fn (Collection $rows): array => [
+                    $projects[$rows[0]['project_id']] ?? 'Head Office', ProjectCostService::GROUPS[$rows[0]['group']], ...($rows[0]['path'] ?? ['', '', '']), $rows[0]['name'],
+                    $rows[0]['key'] ? round($rows->sum('quantity'), 3) : null, $rows[0]['unit'], round($rows->sum('amount'), 2),
+                ])->filter(fn (array $row): bool => $row[8] != 0)->sortBy([[0, 'asc'], [1, 'asc'], [2, 'asc'], [3, 'asc'], [4, 'asc']])->values()->all(),
+            ['I'],
         );
     }
 
