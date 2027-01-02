@@ -5,7 +5,7 @@
 <div class="bright mx-auto max-w-4xl space-y-5">
     <div class="page-hero">
         <h1>Paying Accounts</h1>
-        <p class="mt-1 text-sm text-blue-100">The accounts bills are paid from. Write only the bank's name and the last 4 digits, never a PIN or password.</p>
+        <p class="mt-1 text-sm text-blue-100">The accounts bills are paid from and clients pay into. Write only the bank's name and the last 4 digits, never a PIN or password.</p>
     </div>
 
     @include('accounts._messages')

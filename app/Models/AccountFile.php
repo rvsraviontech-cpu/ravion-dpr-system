@@ -16,10 +16,10 @@ class AccountFile extends Model
 
     public const RULES = ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'];
 
-    protected $fillable = ['account_bill_id', 'account_payment_id', 'path', 'original_name', 'mime_type', 'uploaded_by'];
+    protected $fillable = ['account_bill_id', 'account_payment_id', 'client_payment_receipt_id', 'path', 'original_name', 'mime_type', 'uploaded_by'];
 
     /** @param array<int, UploadedFile> $files */
-    public static function keep(AccountBill|AccountPayment $record, array $files): void
+    public static function keep(AccountBill|AccountPayment|ClientPaymentReceipt $record, array $files): void
     {
         foreach ($files as $file) {
             $record->files()->create([

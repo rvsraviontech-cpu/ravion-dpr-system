@@ -80,7 +80,7 @@ class ClientPaymentAdminController extends Controller
         $receiptRows = $contract ? DB::table('client_payment_receipts')->where('contract_id', $contract->id)->orderByDesc('received_on')->orderByDesc('id')->get() : collect();
         $verifiedByMilestone = $receiptRows->where('status', 'verified')->whereNotNull('milestone_id')->groupBy('milestone_id')->map(fn ($rows) => $rows->sum('amount'));
         $pendingByMilestone = $receiptRows->where('status', 'draft')->whereNotNull('milestone_id')->groupBy('milestone_id')->map(fn ($rows) => $rows->sum('amount'));
-        $canRecord = $request->user()->hasPermission('client_control.payments.receipts.record');
+        $canRecord = $request->user()->hasPermission('client_collections.receive');
         $canVerify = $request->user()->hasPermission('client_control.payments.receipts.verify');
         return view('client-control.admin.payments.project', compact('projectRecord', 'contract', 'milestones', 'stages', 'received', 'scheduled', 'receiptRows', 'verifiedByMilestone', 'pendingByMilestone', 'canRecord', 'canVerify', 'paymentStageMasters'));
     }
@@ -323,45 +323,6 @@ class ClientPaymentAdminController extends Controller
             ]);
         });
         return back()->with('success', 'Milestone split into two schedule rows.');
-    }
-
-    public function storeReceipt(Request $request, int $project, int $milestone)
-    {
-        $this->authorizePayment($request, 'receipts.record', $project);
-        $data = $request->validate([
-            'received_on' => ['required','date','before_or_equal:today'],
-            'amount' => ['required','numeric','gt:0','decimal:0,2'],
-            'payment_method' => ['nullable','string','max:40'],
-            'transaction_reference' => ['nullable','string','max:150'],
-            'receipt_reference' => ['nullable','string','max:100'],
-            'remarks' => ['nullable','string','max:2000'],
-        ]);
-        DB::transaction(function () use ($request, $project, $milestone, $data) {
-            $contract = DB::table('client_payment_contracts')->where('project_id', $project)->lockForUpdate()->first();
-            abort_unless($contract, 404);
-            $item = DB::table('client_payment_milestones')->where('id', $milestone)->where('contract_id', $contract->id)->first();
-            abort_unless($item && !$item->archived_at, 404);
-            $allocated = DB::table('client_payment_receipts')->where('milestone_id', $milestone)->whereIn('status', ['draft','verified'])->sum('amount');
-            if (round(((float)$allocated + (float)$data['amount']) * 100) > round((float)$item->scheduled_amount * 100)) {
-                throw ValidationException::withMessages(['amount' => 'Amount exceeds the remaining milestone balance including pending receipts.']);
-            }
-            $id = DB::table('client_payment_receipts')->insertGetId([
-                'contract_id' => $contract->id, 'milestone_id' => $milestone,
-                'receipt_reference' => $data['receipt_reference'] ?? null,
-                'received_on' => $data['received_on'], 'amount' => $data['amount'],
-                'payment_method' => $data['payment_method'] ?? null,
-                'transaction_reference' => $data['transaction_reference'] ?? null,
-                'remarks' => $data['remarks'] ?? null, 'status' => 'verified',
-                'verified_by' => $request->user()->id, 'verified_at' => now(),
-                'recorded_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now(),
-            ]);
-            DB::table('client_payment_events')->insert([
-                'contract_id' => $contract->id, 'milestone_id' => $milestone, 'receipt_id' => $id,
-                'actor_guard' => 'web', 'actor_id' => $request->user()->id, 'action' => 'client_payment_recorded',
-                'after_values' => json_encode($data), 'ip_address' => $request->ip(), 'created_at' => now(),
-            ]);
-        });
-        return back()->with('success', 'Client payment recorded. Publish the updated statement to make it visible to the client.');
     }
 
     public function verifyReceipt(Request $request, int $project, int $receipt)

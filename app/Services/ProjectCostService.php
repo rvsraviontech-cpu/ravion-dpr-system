@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AccountBill;
+use App\Models\AccountPayment;
 use App\Models\ClientPaymentContract;
 use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
@@ -36,17 +37,65 @@ class ProjectCostService
                 $bill->kind === AccountBill::EXPENSE => 'expenses',
                 default => 'other',
             };
-            // One vendor bill can cover deliveries to several projects.
-            $parts = $bill->receipts->isEmpty() ? [[$bill->project_id, (float) $bill->amount]]
-                : $bill->receipts->groupBy('project_id')->map(fn (Collection $receipts, $id): array => [$id ?: null, (float) $receipts->sum('grand_total'), $receipts])->values()->all();
-
-            foreach ($parts as $part) {
+            foreach ($this->parts($bill) as $part) {
                 $entries->push(['project_id' => $part[0], 'group' => $group, 'amount' => $part[1], 'receipts' => $part[2] ?? null, 'date' => $bill->bill_date, 'bill' => $bill,
                     'name' => $bill->payee_name, 'text' => collect([$bill->category, $bill->bill_number ? 'bill '.$bill->bill_number : null])->filter()->implode(', ')]);
             }
         }
 
         return $entries->concat($this->oldRegisters($from, $to))->concat($this->transfers($from, $to))->sortBy('date')->values();
+    }
+
+    /** One vendor bill can cover deliveries to several projects. Each part: project, amount, receipts. */
+    private function parts(AccountBill $bill): array
+    {
+        return $bill->receipts->isEmpty() ? [[$bill->project_id, (float) $bill->amount]]
+            : $bill->receipts->groupBy('project_id')->map(fn (Collection $receipts, $id): array => [$id ?: null, (float) $receipts->sum('grand_total'), $receipts])->values()->all();
+    }
+
+    /**
+     * Money that left the accounts for each project since Accounts is used, advances included, and what
+     * is still unpaid on its bills. Material moved between sites takes its value with it.
+     *
+     * @return Collection<int, array{paid: float, personal: float, unpaid: float}> project id => amounts
+     */
+    public function moneyOut(): Collection
+    {
+        $from = config('accounts.starts_on');
+        $rows = [];
+        $add = function (AccountBill $bill, string $key, float $amount) use (&$rows): void {
+            $parts = $this->parts($bill);
+            $whole = array_sum(array_column($parts, 1));
+            $left = $amount;
+            foreach ($parts as $index => $part) {
+                $share = $index === count($parts) - 1 || $whole <= 0 ? $left : round($amount * $part[1] / $whole, 2);
+                $rows[(int) $part[0]][$key] = ($rows[(int) $part[0]][$key] ?? 0) + $share;
+                $left = round($left - $share, 2);
+            }
+        };
+
+        $payments = AccountPayment::query()->where('status', 'Paid')->where('method', '!=', AccountPayment::FROM_ADVANCE)
+            ->whereDate('paid_on', '>=', $from)->with(['account', 'lines.bill.receipts'])->get();
+        foreach ($payments as $payment) {
+            foreach ($payment->lines as $line) {
+                $add($line->bill, 'paid', (float) $line->amount);
+                if ($payment->account?->kind === 'Personal account') {
+                    $add($line->bill, 'personal', (float) $line->amount);
+                }
+            }
+        }
+
+        $unpaid = AccountBill::query()->where('status', 'Open')->where('kind', '!=', AccountBill::ADVANCE)->whereColumn('paid_amount', '<', 'amount')->with('receipts')->get();
+        foreach ($unpaid as $bill) {
+            $add($bill, 'unpaid', round((float) $bill->amount - (float) $bill->paid_amount, 2));
+        }
+
+        $today = today()->format('Y-m-d');
+        foreach ($this->oldRegisters($from, $today)->concat($this->transfers($from, $today)) as $entry) {
+            $rows[(int) $entry['project_id']]['paid'] = ($rows[(int) $entry['project_id']]['paid'] ?? 0) + $entry['amount'];
+        }
+
+        return collect($rows)->map(fn (array $row): array => array_map(fn ($amount): float => round($amount, 2), $row + ['paid' => 0, 'personal' => 0, 'unpaid' => 0]));
     }
 
     /** Weeks paid before registers became bills in Accounts. */
@@ -110,7 +159,8 @@ class ProjectCostService
     /** Totals of each project, with the projects that had costs first. */
     public function summary(Collection $entries): Collection
     {
-        $values = ClientPaymentContract::query()->whereNotIn('status', ['cancelled', 'Cancelled', 'draft', 'Draft'])->get()->groupBy('project_id')
+        // The client's agreement is the right value. Client Control never moves it on from draft, so a draft counts.
+        $values = ClientPaymentContract::query()->whereNotIn('status', ['cancelled', 'Cancelled'])->get()->groupBy('project_id')
             ->map(fn (Collection $contracts): float => (float) $contracts->sum(fn ($contract) => (float) $contract->agreed_amount + (float) $contract->approved_variations));
         $rows = $entries->groupBy(fn (array $entry): int => (int) $entry['project_id']);
 
