@@ -59,7 +59,7 @@
                     <a href="{{ route('accounts.bills.show', $bill) }}" class="block rounded-lg border border-blue-200 p-3">
                         <span class="flex items-start justify-between gap-3">
                             <span class="min-w-0 font-semibold text-brand">{{ $bill->payee_name }}</span>
-                            <span class="whitespace-nowrap font-bold text-brand">{{ rupees($bill->payable_now > 0 ? $bill->payable_now : $bill->amount) }}</span>
+                            <span class="whitespace-nowrap font-bold text-brand">{{ rupees($bill->due_now > 0 ? $bill->due_now : $bill->amount) }}</span>
                         </span>
                         <span class="mt-1 block text-xs text-gray-600">{{ collect([$bill->bill_number ?: $bill->category, $bill->place])->filter()->implode(' · ') }}</span>
                         <span class="mt-2 flex items-center justify-between gap-2 text-xs text-gray-600">@include('accounts._state', ['state' => $bill->state]) <span>Due {{ $bill->due_date->format('d M Y') }}</span></span>
@@ -80,8 +80,8 @@
                                 <td class="whitespace-nowrap">{{ $bill->bill_date->format('d M Y') }}</td>
                                 <td class="whitespace-nowrap">{{ $bill->due_date->format('d M Y') }}</td>
                                 <td class="sheet-num whitespace-nowrap">{{ rupees($bill->amount) }}</td>
-                                <td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($bill->status === 'Cancelled' ? 0 : $bill->balance) }}@if($bill->status === 'Open' && $bill->held_amount > 0)<div class="text-xs font-normal text-gray-600">{{ rupees($bill->held_amount) }} held back</div>@endif</td>
-                                <td>@include('accounts._state', ['state' => $bill->state])</td>
+                                <td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($bill->status === 'Cancelled' ? 0 : $bill->balance) }}@if($bill->status === 'Open' && $bill->held_amount > 0)<div class="text-xs font-normal text-gray-600">{{ rupees($bill->held_amount) }} held back</div>@elseif($bill->to_release > 0 && $bill->payable_now > 0)<div class="text-xs font-normal text-gray-600">{{ rupees($bill->payable_now) }} released</div>@endif</td>
+                                <td>@include('accounts._state', ['state' => $bill->state])@if($bill->urgent_at) <span class="text-xs font-semibold text-red-700">Urgent</span>@endif</td>
                                 @if($manage)
                                     <td class="whitespace-nowrap">
                                         @if($bill->canBePaid())<a href="{{ route('accounts.payments.create', ['bill' => $bill->id]) }}" class="font-semibold text-accent hover:underline">{{ $bill->saidPaid() ? 'Enter payment' : 'Pay' }}</a>@endif

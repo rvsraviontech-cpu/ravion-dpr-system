@@ -30,6 +30,12 @@
                         <button class="btn btn-primary">Check product</button>
                     </form>
                 @endif
+                @if($notification->type === \App\Notifications\UrgentPaymentNotification::class && auth()->user()->hasPermission('accounts.view'))
+                    <form method="POST" action="{{ route('erp.notifications.open', $notification->id) }}">
+                        @csrf
+                        <button class="btn btn-primary">Open the bill</button>
+                    </form>
+                @endif
                 @if(!$notification->read_at)
                     <form method="POST" action="{{ route('erp.notifications.read', $notification->id) }}">
                         @csrf

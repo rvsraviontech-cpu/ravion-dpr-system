@@ -19,7 +19,8 @@ class ApprovalController extends Controller
         $with = ['project', 'files', 'receipts.photos', 'receipts.project', 'receipts.items.unit', 'approver', 'creator'];
 
         return view('accounts.approvals', [
-            'waiting' => AccountBill::query()->unpaid()->where('approval', 'Waiting')->with($with)->orderBy('due_date')->get(),
+            'waiting' => AccountBill::query()->unpaid()->where('approval', 'Waiting')->where('kind', '!=', AccountBill::VENDOR)->with($with)->orderByRaw('urgent_at is null')->orderBy('due_date')->get(),
+            'vendors' => round((float) AccountBill::query()->toRelease()->get()->sum('to_release'), 2),
             'calls' => AccountBill::query()->where('status', 'Open')->where('approval', 'Approved')->where('approved_by_call', true)
                 ->whereNull('call_confirmed_at')->with($with)->orderBy('approved_at')->get(),
         ]);
@@ -59,10 +60,20 @@ class ApprovalController extends Controller
 
     public function byCall(Request $request, AccountBill $bill): RedirectResponse
     {
-        $note = $request->validate(['note' => ['required', 'string', 'max:500']], ['note.required' => 'Write who approved it and when.'])['note'];
-        $this->accounts->approve($bill, $request->user(), byCall: true, note: $note);
+        $data = $request->validate(['note' => ['required', 'string', 'max:500'], 'amount' => ['nullable', 'numeric', 'gt:0']], ['note.required' => 'Write who approved it and when.']);
+        $bill->kind === AccountBill::VENDOR && isset($data['amount'])
+            ? $this->accounts->release([$bill->id => $data['amount']], $request->user(), $data['note'], byCall: true)
+            : $this->accounts->approve($bill, $request->user(), byCall: true, note: $data['note']);
 
         return back()->with('success', "{$bill->number} can be paid now. The CEO will be asked to confirm the phone approval.");
+    }
+
+    public function urgent(Request $request, AccountBill $bill): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => 'Write why it is urgent.'])['reason'];
+        $this->accounts->askUrgently($bill, $request->user(), $reason);
+
+        return back()->with('success', 'The CEO is told that this is urgent.');
     }
 
     public function askAgain(AccountBill $bill): RedirectResponse

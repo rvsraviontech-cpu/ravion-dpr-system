@@ -6,6 +6,7 @@ use App\Exports\AccountsExport;
 use App\Http\Controllers\Controller;
 use App\Models\AccountBill;
 use App\Models\AccountFile;
+use App\Models\AccountSetting;
 use App\Models\Contractor;
 use App\Models\ContractorJob;
 use App\Models\Project;
@@ -34,7 +35,6 @@ class BillController extends Controller
     public function index(Request $request): View
     {
         $tab = array_key_exists($request->input('tab'), self::TABS) ? $request->input('tab') : 'pay';
-        $unpaid = fn (): Builder => AccountBill::query()->unpaid();
         $due = fn (): Builder => AccountBill::query()->due();
         $left = fn (Builder $query): float => (float) $query->sum(DB::raw('amount - paid_amount - held_amount'));
 
@@ -47,7 +47,7 @@ class BillController extends Controller
                 'Left to pay' => [$left($due()), 'pay'],
                 'Overdue' => [$left($due()->where('due_date', '<', today())), 'overdue'],
                 'Due in 7 days' => [$left($due()->whereBetween('due_date', [today(), today()->addDays(7)])), 'pay'],
-                'Waiting for CEO' => [(float) $unpaid()->where('approval', 'Waiting')->sum(DB::raw('amount - paid_amount')), 'waiting'],
+                'Waiting for CEO' => [round((float) AccountBill::query()->forCeo()->get()->sum(fn (AccountBill $bill): float => $bill->kind === AccountBill::VENDOR ? $bill->to_release : $bill->balance), 2), 'waiting'],
             ],
             'toCheck' => AccountBill::query()->where('status', 'To check')->count(),
         ]);
@@ -74,7 +74,9 @@ class BillController extends Controller
             'bills' => $bills->count(),
             'owed' => $bills->sum('balance'),
             'held' => $bills->sum(fn (AccountBill $bill): float => (float) $bill->held_amount),
-            'overdue' => $bills->filter(fn (AccountBill $bill) => $bill->due_date->lt(today()))->sum('payable_now'),
+            'overdue' => $bills->filter(fn (AccountBill $bill) => $bill->due_date->lt(today()))->sum('due_now'),
+            'ready' => round($bills->filter->canBePaid()->sum('payable_now'), 2),
+            'pay' => $bills->filter->canBePaid()->sortBy('due_date')->first()?->id,
             'oldest' => $bills->min('due_date'),
         ])->sortByDesc('owed')->values();
 
@@ -83,13 +85,13 @@ class BillController extends Controller
             ->map(fn (AccountBill $bill): array => ['name' => $bill->payee_name, 'left' => $this->accounts->advanceLeft($bill->contractor_id)])
             ->filter(fn (array $row): bool => $row['left'] > 0)->values();
 
-        return view('accounts.balances', compact('payees', 'advances'));
+        return view('accounts.balances', compact('payees', 'advances') + ['next' => AccountSetting::nextPaymentDate()]);
     }
 
     public function show(AccountBill $bill): View
     {
         $bill->load(['project', 'vendor', 'creator', 'checker', 'approver', 'files', 'lines.payment.account', 'lines.payment.files',
-            'receipts.project', 'receipts.photos', 'receipts.items.unit', 'receipts.charges', 'charges', 'parts', 'job', 'labourRegister', 'labourDays.labour']);
+            'receipts.project', 'receipts.photos', 'receipts.items.unit', 'receipts.charges', 'charges', 'parts', 'job', 'labourRegister', 'labourDays.labour', 'releases.release.creator']);
 
         return view('accounts.bills.show', [
             'bill' => $bill,
@@ -196,7 +198,7 @@ class BillController extends Controller
             ->when($tab === 'pay', fn (Builder $query) => $query->due())
             ->when($tab === 'held', fn (Builder $query) => $query->unpaid()->where('held_amount', '>', 0))
             ->when($tab === 'overdue', fn (Builder $query) => $query->due()->where('due_date', '<', today()))
-            ->when($tab === 'waiting', fn (Builder $query) => $query->unpaid()->where('approval', 'Waiting'))
+            ->when($tab === 'waiting', fn (Builder $query) => $query->forCeo())
             ->when($tab === 'check', fn (Builder $query) => $query->whereIn('status', ['To check', 'Sent back']))
             ->when($tab === 'paid', fn (Builder $query) => $query->where('status', 'Open')->whereColumn('paid_amount', '>=', 'amount'))
             ->when($tab === 'cancelled', fn (Builder $query) => $query->where('status', 'Cancelled'))

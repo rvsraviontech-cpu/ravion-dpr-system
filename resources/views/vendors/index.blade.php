@@ -1,364 +1,55 @@
 @extends('layouts.app')
 
 @section('content')
-
-<div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6">
-
-    <div>
-        <h1 class="text-2xl font-bold text-gray-900">
-            Vendor Masters
-        </h1>
-
-        <p class="text-gray-500 mt-1">
-            Manage vendors and suppliers for materials procurement.
-        </p>
+@php $field = 'w-full rounded-lg border-blue-300 text-sm'; @endphp
+<div class="bright mx-auto max-w-full space-y-5">
+    <div class="page-hero flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div><h1>Vendors</h1><p class="mt-1 text-sm text-blue-100">{{ $counts['All'] }} vendors, {{ $counts['Active'] }} active.</p></div>
+        <a href="{{ route('vendors.create') }}" class="btn btn-primary max-sm:min-h-11">Add a vendor</a>
     </div>
 
-    <a href="{{ route('vendors.create') }}"
-       class="mt-4 md:mt-0 px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
+    @include('accounts._messages')
 
-        + Add Vendor
+    @if($incomplete && ! request()->boolean('missing'))
+        <a href="{{ route('vendors.index', ['missing' => 1, 'status' => 1]) }}" class="block rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-semibold text-yellow-900 hover:underline">{{ $incomplete === 1 ? '1 active vendor has' : $incomplete.' active vendors have' }} details missing. Fill them in one by one.</a>
+    @endif
 
-    </a>
+    <section class="panel">
+        <form method="GET" class="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-[2fr_1.5fr_1fr_1.2fr_auto_auto]">
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="Name, contact, mobile or GST" aria-label="Search" class="{{ $field }} max-lg:col-span-2">
+            <select name="material_category_id" aria-label="Material" class="{{ $field }}"><option value="">All materials</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected(request('material_category_id') == $category->id)>{{ $category->category_name }}</option>@endforeach</select>
+            <select name="status" aria-label="Status" class="{{ $field }}"><option value="">All</option><option value="1" @selected(request('status') === '1')>Active</option><option value="0" @selected(request('status') === '0')>Inactive</option></select>
+            <select name="missing" aria-label="Details" class="{{ $field }} max-lg:col-span-2"><option value="">All details</option><option value="1" @selected(request()->boolean('missing'))>Something missing</option></select>
+            <button class="btn btn-secondary">Search</button>
+            <a href="{{ route('vendors.index') }}" class="btn btn-secondary">Clear</a>
+        </form>
 
+        @if($vendors->isEmpty())
+            <p class="rounded-lg bg-brand-soft px-4 py-8 text-center text-sm text-brand">No vendor found.</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="sheet">
+                    <thead><tr><th>Vendor</th><th class="max-sm:hidden">Material</th><th class="max-sm:hidden">Contact</th><th class="max-sm:hidden">GST number</th><th class="sheet-num max-sm:hidden">Credit days</th><th>Missing</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach($vendors as $vendor)
+                            <tr>
+                                <td><span class="font-semibold text-brand">{{ $vendor->vendor_name }}</span>@unless($vendor->is_active) <span class="text-xs font-semibold text-red-700">Inactive</span>@endunless<div class="text-xs text-gray-600">{{ $vendor->vendor_code }}<span class="sm:hidden"> {{ $vendor->mobile }}</span></div></td>
+                                <td class="max-sm:hidden">{{ $vendor->category?->category_name ?? '-' }}</td>
+                                <td class="max-sm:hidden">{{ $vendor->contact_person ?: '-' }}<div class="text-xs text-gray-600">{{ $vendor->mobile }}</div></td>
+                                <td class="max-sm:hidden">{{ $vendor->no_gst ? 'Has none' : ($vendor->gst_number ?: '-') }}</td>
+                                <td class="sheet-num max-sm:hidden">{{ $vendor->credit_days }}</td>
+                                <td>@if($vendor->missing)<span class="text-xs font-semibold text-amber-800">{{ implode(', ', $vendor->missing) }}</span>@else<span class="text-xs font-semibold text-green-800">Complete</span>@endif</td>
+                                <td class="whitespace-nowrap">
+                                    <a href="{{ route('vendors.edit', $vendor) }}" class="action-icon" title="Edit" aria-label="Edit {{ $vendor->vendor_name }}"><x-action-icon name="edit" /></a>
+                                    <form action="{{ route('vendors.toggle-status', $vendor) }}" method="POST" class="inline max-sm:hidden" onsubmit="return confirm('Change the status of this vendor?')">@csrf @method('PATCH')<button class="ml-2 text-xs font-semibold {{ $vendor->is_active ? 'text-red-700' : 'text-accent' }} hover:underline">{{ $vendor->is_active ? 'Deactivate' : 'Activate' }}</button></form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-4">{{ $vendors->links() }}</div>
+        @endif
+    </section>
 </div>
-
-@if(session('success'))
-<div class="bg-green-100 text-green-700 p-4 rounded mb-6">
-    {{ session('success') }}
-</div>
-@endif
-
-{{-- Statistics --}}
-
-<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-
-    <div class="bg-white rounded shadow p-5">
-
-        <div class="text-gray-500">
-            Total Vendors
-        </div>
-
-        <div class="text-3xl font-bold mt-2">
-
-            {{ $vendors->total() }}
-
-        </div>
-
-    </div>
-
-    <div class="bg-white rounded shadow p-5">
-
-        <div class="text-gray-500">
-            Active Vendors
-        </div>
-
-        <div class="text-3xl font-bold text-green-600 mt-2">
-
-            {{ \App\Models\Vendor::where('is_active',1)->count() }}
-
-        </div>
-
-    </div>
-
-    <div class="bg-white rounded shadow p-5">
-
-        <div class="text-gray-500">
-            Inactive Vendors
-        </div>
-
-        <div class="text-3xl font-bold text-red-600 mt-2">
-
-            {{ \App\Models\Vendor::where('is_active',0)->count() }}
-
-        </div>
-
-    </div>
-
-</div>
-
-{{-- Filters --}}
-
-<div class="bg-white rounded shadow p-5 mb-6">
-
-<form method="GET">
-
-<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-
-<div>
-
-<label class="font-semibold mb-2 block">
-
-Material Category
-
-</label>
-
-<select
-name="material_category_id"
-class="border rounded w-full p-3">
-
-<option value="">
-
-All Categories
-
-</option>
-
-@foreach($categories as $category)
-
-<option
-value="{{ $category->id }}"
-{{ request('material_category_id')==$category->id ? 'selected' : '' }}>
-
-{{ $category->category_name }}
-
-</option>
-
-@endforeach
-
-</select>
-
-</div>
-
-<div>
-
-<label class="font-semibold mb-2 block">
-
-Status
-
-</label>
-
-<select
-name="status"
-class="border rounded w-full p-3">
-
-<option value="">All</option>
-
-<option value="1"
-{{ request('status')==='1' ? 'selected' : '' }}>
-
-Active
-
-</option>
-
-<option value="0"
-{{ request('status')==='0' ? 'selected' : '' }}>
-
-Inactive
-
-</option>
-
-</select>
-
-</div>
-
-<div>
-
-<label class="font-semibold mb-2 block">
-
-Search
-
-</label>
-
-<input
-type="text"
-name="search"
-value="{{ request('search') }}"
-placeholder="Vendor / Contact / GST..."
-class="border rounded w-full p-3">
-
-</div>
-
-<div class="flex items-end gap-2">
-
-<button
-class="px-5 py-3 rounded bg-brand text-white hover:bg-brand-hover">
-
-Filter
-
-</button>
-
-<a
-href="{{ route('vendors.index') }}"
-class="px-5 py-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">
-
-Clear
-
-</a>
-
-</div>
-
-</div>
-
-</form>
-
-</div>
-
-<div class="bg-white rounded shadow overflow-hidden">
-
-<table class="table-sticky-actions w-full">
-
-<thead class="bg-gray-100">
-
-<tr>
-
-<th class="p-4 text-left">
-Category
-</th>
-
-<th class="p-4 text-left">
-Vendor
-</th>
-
-<th class="p-4 text-left">
-Contact Person
-</th>
-
-<th class="p-4 text-left">
-Mobile
-</th>
-
-<th class="p-4 text-left">
-GST
-</th>
-
-<th class="p-4 text-center">
-Status
-</th>
-
-<th class="p-4 text-center">
-Actions
-</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-@forelse($vendors as $vendor)
-
-<tr class="border-b">
-
-<td class="p-4">
-
-<span class="bg-blue-100 text-blue-700 px-3 py-1 rounded">
-
-{{ $vendor->category?->category_name ?? '-' }}
-
-</span>
-
-</td>
-
-<td class="p-4">
-
-<div class="font-semibold">
-
-{{ $vendor->vendor_name }}
-
-</div>
-
-<div class="text-gray-500 text-sm">
-
-{{ $vendor->vendor_code }}
-
-</div>
-
-</td>
-
-<td class="p-4">
-
-{{ $vendor->contact_person }}
-
-</td>
-
-<td class="p-4">
-
-{{ $vendor->mobile }}
-
-</td>
-
-<td class="p-4">
-
-{{ $vendor->gst_number }}
-
-</td>
-
-<td class="text-center">
-
-@if($vendor->is_active)
-
-<span class="bg-green-100 text-green-700 px-3 py-1 rounded">
-
-Active
-
-</span>
-
-@else
-
-<span class="bg-red-100 text-red-700 px-3 py-1 rounded">
-
-Inactive
-
-</span>
-
-@endif
-
-</td>
-
-<td class="text-center">
-
-<a
-href="{{ route('vendors.edit',$vendor) }}" class="action-icon" title="Edit" aria-label="Edit"><x-action-icon name="edit" /></a>
-
-<form
-action="{{ route('vendors.toggle-status',$vendor) }}"
-method="POST"
-class="inline">
-
-@csrf
-@method('PATCH')
-
-<button
-onclick="return confirm('Change vendor status?')"
-class="ml-2 px-4 py-2 rounded
-{{ $vendor->is_active
-? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
-
-{{ $vendor->is_active ? 'Deactivate' : 'Activate' }}
-
-</button>
-
-</form>
-
-</td>
-
-</tr>
-
-@empty
-
-<tr>
-
-<td colspan="7"
-class="text-center p-10 text-gray-500">
-
-No Vendors Found
-
-</td>
-
-</tr>
-
-@endforelse
-
-</tbody>
-
-</table>
-
-<div class="p-4">
-
-{{ $vendors->links() }}
-
-</div>
-
-</div>
-
 @endsection

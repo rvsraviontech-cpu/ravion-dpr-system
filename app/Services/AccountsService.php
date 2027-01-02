@@ -11,7 +11,9 @@ use App\Models\ContractorLabourDay;
 use App\Models\MaterialReceived;
 use App\Models\MaterialReceivedCharge;
 use App\Models\User;
+use App\Models\VendorRelease;
 use App\Models\WeeklyLabourPaymentRegister;
+use App\Notifications\UrgentPaymentNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,8 +37,14 @@ class AccountsService
                 .', so the amount that can be paid cannot be lower. Cancel the payment first if it was wrong.');
         }
 
-        // An approval covers the amount that was approved, never a higher one.
-        $covered = $bill->approval === 'Approved' && (float) $bill->amount <= (float) $bill->approved_amount;
+        // An approval covers the amount that was approved, never a higher one. Of a vendor's bill the
+        // released part stays released and only the rest waits, unless another vendor is chosen.
+        $sameVendor = $bill->kind === AccountBill::VENDOR && $bill->getOriginal('kind') === AccountBill::VENDOR
+            && ($bill->getOriginal('vendor_id') === null || ! $bill->isDirty('vendor_id'));
+        $covered = $bill->approval === 'Approved' && ($bill->kind === AccountBill::VENDOR ? $sameVendor : (float) $bill->amount <= (float) $bill->approved_amount);
+        if ($covered && $sameVendor && (float) $bill->approved_amount > (float) $bill->amount) {
+            $bill->approved_amount = $bill->amount;
+        }
         $refused = $bill->approval === 'Rejected' && ! $bill->isDirty('amount');
 
         if ((float) $bill->amount <= config('accounts.approval_limit')) {
@@ -58,6 +66,12 @@ class AccountsService
 
     public function approve(AccountBill $bill, User $user, bool $byCall = false, ?string $note = null): void
     {
+        if ($bill->kind === AccountBill::VENDOR) {
+            $this->release([$bill->id => $bill->approval === 'Rejected' ? $bill->balance : $bill->to_release], $user, $note, $byCall);
+
+            return;
+        }
+
         DB::transaction(function () use ($bill, $user, $byCall, $note): void {
             $bill = AccountBill::lockForUpdate()->findOrFail($bill->id);
 
@@ -80,9 +94,106 @@ class AccountsService
                 $this->refuse('approval', "{$bill->number} is not waiting for approval.");
             }
 
+            $this->recordTakenBack($bill, $user, $reason);
             $this->clearApproval($bill, 'Rejected');
             $bill->fill(['approved_by' => $user->id, 'approved_at' => now(), 'approval_note' => $reason])->save();
         });
+    }
+
+    /* ------------------------------------------------------------ Money released for vendors */
+
+    /**
+     * The CEO releases money for vendor bills, in full or in part. Accounts can pay that much and no more.
+     *
+     * @param  array<int, float|string|null>  $amounts  bill id => amount
+     * @param  array<int, float|string>|null  $seen  bill id => what was left to release on the screen
+     */
+    public function release(array $amounts, User $user, ?string $note = null, bool $byCall = false, ?array $seen = null): VendorRelease
+    {
+        return DB::transaction(function () use ($amounts, $user, $note, $byCall, $seen): VendorRelease {
+            $amounts = collect($amounts)->map(fn ($amount): float => round((float) $amount, 2))->filter(fn (float $amount): bool => $amount > 0);
+            $bills = AccountBill::query()->whereKey($amounts->keys())->orderBy('id')->lockForUpdate()->get();
+
+            if ($bills->isEmpty() || $bills->count() !== $amounts->count()) {
+                $this->refuse('amounts', 'Enter the amount to release.');
+            }
+
+            foreach ($bills as $bill) {
+                // A rejected bill can still be approved by the CEO.
+                $left = $bill->approval === 'Rejected' && ! $byCall && $bill->status === 'Open' ? $bill->balance : $bill->to_release;
+
+                if ($bill->kind !== AccountBill::VENDOR || $left <= 0) {
+                    $this->refuse('approval', "{$bill->number} is not waiting for the CEO.");
+                }
+                if ($amounts[$bill->id] > $left || ($seen !== null && round((float) ($seen[$bill->id] ?? 0), 2) !== $left)) {
+                    $this->refuse('amounts', "{$bill->number} of {$bill->payee_name} has {$this->money($left)} left to release. It changed after this page was opened, or the amount is too high. Please check it again.");
+                }
+
+                $unconfirmed = $bill->approved_by_call && ! $bill->call_confirmed_at && $bill->approval === 'Approved';
+                $bill->fill(['approval' => 'Approved', 'approved_amount' => round(max((float) $bill->approved_amount, (float) $bill->paid_amount) + $amounts[$bill->id], 2), 'approved_at' => now()]);
+
+                // A phone approval that the CEO has not confirmed stays open for confirmation.
+                if ($byCall || ! $unconfirmed) {
+                    $bill->fill(['approved_by' => $user->id, 'approved_by_call' => $byCall, 'call_confirmed_at' => null, 'approval_note' => $note]);
+                }
+                if ($bill->to_release <= 0) {
+                    $bill->fill(['urgent_at' => null, 'urgent_by' => null, 'urgent_reason' => null]);
+                }
+                $bill->save();
+            }
+
+            return $this->recordRelease($amounts->all(), $user, $note, $byCall);
+        });
+    }
+
+    /** Released money that is not paid yet goes back to waiting. */
+    public function takeBack(array $billIds, User $user): VendorRelease
+    {
+        return DB::transaction(function () use ($billIds, $user): VendorRelease {
+            $bills = AccountBill::query()->whereKey($billIds)->where('kind', AccountBill::VENDOR)->where('approval', 'Approved')->orderBy('id')->lockForUpdate()->get()
+                ->filter(fn (AccountBill $bill): bool => $bill->status === 'Open' && $bill->payable_now > 0);
+
+            if ($bills->isEmpty()) {
+                $this->refuse('bills', 'This money is already paid, so it cannot be taken back.');
+            }
+
+            $amounts = $bills->mapWithKeys(fn (AccountBill $bill): array => [$bill->id => -$bill->payable_now])->all();
+            foreach ($bills as $bill) {
+                (float) $bill->paid_amount > 0 ? $bill->update(['approved_amount' => $bill->paid_amount]) : tap($bill, fn () => $this->clearApproval($bill, 'Waiting'))->save();
+            }
+
+            return $this->recordRelease($amounts, $user, 'Taken back');
+        });
+    }
+
+    private function recordTakenBack(AccountBill $bill, User $user, string $reason): void
+    {
+        if ($bill->kind === AccountBill::VENDOR && $bill->approval === 'Approved' && $bill->payable_now > 0) {
+            $this->recordRelease([$bill->id => -$bill->payable_now], $user, $reason);
+        }
+    }
+
+    private function recordRelease(array $amounts, User $user, ?string $note, bool $byCall = false): VendorRelease
+    {
+        $release = VendorRelease::create(['amount' => round(array_sum($amounts), 2), 'by_call' => $byCall, 'note' => $note, 'created_by' => $user->id]);
+        $release->lines()->createMany(collect($amounts)->map(fn (float $amount, int $id): array => ['account_bill_id' => $id, 'amount' => $amount])->values()->all());
+
+        return $release;
+    }
+
+    /** Accounts asks the CEO to look at one payment first. */
+    public function askUrgently(AccountBill $bill, User $user, string $reason): void
+    {
+        if (! AccountBill::query()->forCeo()->whereKey($bill->id)->exists()) {
+            $this->refuse('reason', "{$bill->number} is not waiting for the CEO.");
+        }
+
+        $bill->update(['urgent_at' => now(), 'urgent_by' => $user->id, 'urgent_reason' => $reason]);
+        $left = $bill->kind === AccountBill::VENDOR ? $bill->to_release : $bill->balance;
+
+        User::query()->where('account_status', 'Active')->whereKeyNot($user->id)
+            ->whereHas('role.permissions', fn ($query) => $query->where('permissions.name', 'accounts.approve')->where('permissions.is_active', true))->get()
+            ->each(fn (User $approver) => $approver->notify(new UrgentPaymentNotification("Urgent: {$this->money($left)} to {$bill->payee_name}", $reason, $bill->id)));
     }
 
     /** Puts a bill out of use. One with a payment on it has to have the payment cancelled first. */
@@ -382,13 +493,14 @@ class AccountsService
                     $this->refuse('amounts', "{$bill->number} cannot be paid: ".match (true) {
                         $bill->status === 'Open' && $bill->approval === 'Waiting' => 'it is waiting for the CEO’s approval.',
                         $bill->status === 'Open' && $bill->approval === 'Rejected' => 'the CEO rejected it.',
+                        $bill->status === 'Open' && $bill->to_release > 0 => 'the CEO has not released the rest yet.',
                         $bill->status === 'Open' && $bill->balance > 0 => 'the rest is held back until the work is approved.',
                         $bill->status === 'Open' => 'it is already paid in full.',
                         default => 'its status is '.$bill->status.'.',
                     });
                 }
                 if ($amounts[$bill->id] > $bill->payable_now) {
-                    $this->refuse('amounts', "Only {$this->money($bill->payable_now)} can be paid on {$bill->number} now.".((float) $bill->held_amount > 0 ? " {$this->money($bill->held_amount)} is held back." : ''));
+                    $this->refuse('amounts', "Only {$this->money($bill->payable_now)} can be paid on {$bill->number} now.".((float) $bill->held_amount > 0 ? " {$this->money($bill->held_amount)} is held back." : '').($bill->to_release > 0 ? " {$this->money($bill->to_release)} still waits for the CEO." : ''));
                 }
             }
 

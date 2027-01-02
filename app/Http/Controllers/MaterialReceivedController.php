@@ -831,6 +831,12 @@ class MaterialReceivedController extends Controller
             throw $exception;
         }
 
+        // Paid already: the payment with its reference and proof comes next.
+        $bill = $hasBill && $request->input('payment') === 'paid' && auth()->user()->hasPermission('accounts.manage') ? $materialReceived->fresh()->accountBill : null;
+        if ($bill && $bill->balance > 0 && ($bill->canBePaid() || $bill->to_release > 0)) {
+            return redirect()->route('accounts.payments.create', ['bill' => $bill->id, 'paid' => 1])->with('success', 'The bill is saved. Now enter how it was paid.');
+        }
+
         return redirect()->route('material-received.show', $materialReceived)
             ->with('success', $verified ? 'Bill amounts saved.' : 'Supplier bill verified successfully by Accounts.');
     }

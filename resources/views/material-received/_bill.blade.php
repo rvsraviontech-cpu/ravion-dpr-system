@@ -246,6 +246,13 @@
                                     <input type="checkbox" name="same_bill" value="1" class="mt-0.5"> Yes, this bill covers both deliveries. I entered only this delivery's part.
                                 </label>
                             @endif
+                            @if((! $billed || ($materialReceived->accountBill?->balance ?? 0) > 0) && auth()->user()->hasPermission('accounts.manage'))
+                                <fieldset class="mt-4">
+                                    <legend class="font-semibold">Is this bill paid?</legend>
+                                    <label class="mt-1 flex items-start gap-2"><input type="radio" name="payment" value="unpaid" @checked(old('payment', 'unpaid') === 'unpaid') class="mt-0.5 border-blue-300 text-accent"> <span>Unpaid, it goes to Who We Owe</span></label>
+                                    <label class="mt-1 flex items-start gap-2"><input type="radio" name="payment" value="paid" @checked(old('payment') === 'paid') class="mt-0.5 border-blue-300 text-accent"> <span>Paid, enter the payment next</span></label>
+                                </fieldset>
+                            @endif
                             <div class="mt-auto pt-4">
                                 <button type="submit" class="btn btn-primary w-full max-sm:min-h-11">{{ $billed ? 'Save amounts' : 'Save and verify bill' }}</button>
                             </div>

@@ -45,7 +45,10 @@ class PaymentController extends Controller
     {
         $bill = AccountBill::findOrFail($request->integer('bill'));
 
-        if (! $bill->canBePaid()) {
+        // A vendor who is already paid: the CEO's approval by phone is noted with the payment.
+        $already = $request->boolean('paid') && $bill->to_release > 0;
+
+        if (! $bill->canBePaid() && ! $already) {
             return redirect()->route('accounts.bills.show', $bill)->with('error', "{$bill->number} cannot be paid now: {$bill->state}.");
         }
 
@@ -56,7 +59,9 @@ class PaymentController extends Controller
 
         return view('accounts.payments.create', [
             'bill' => $bill,
-            'bills' => $others->prepend($bill)->values(),
+            'bills' => $already ? collect([$bill]) : $others->prepend($bill)->values(),
+            'already' => $already,
+            'all' => $request->boolean('all'),
             'accounts' => MoneyAccount::query()->where('is_active', true)->orderBy('id')->get(),
             'advanceLeft' => $bill->kind === AccountBill::CONTRACTOR ? $this->accounts->advanceLeft($bill->contractor_id) : 0,
         ]);
@@ -73,6 +78,7 @@ class PaymentController extends Controller
             'money_account_id' => ['nullable', Rule::requiredIf(! $fromAdvance), Rule::exists('money_accounts', 'id')->where('is_active', true)],
             'reference' => ['nullable', Rule::requiredIf(! $fromAdvance && $request->input('method') !== 'Cash'), 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
+            'call_note' => ['nullable', 'string', 'max:500'],
             'files' => ['nullable', 'array', 'max:5'],
             'files.*' => AccountFile::RULES,
         ], [
@@ -82,6 +88,16 @@ class PaymentController extends Controller
         ] + BillController::fileMessages());
 
         $payment = DB::transaction(function () use ($request, $data): AccountPayment {
+            // The CEO approved it by phone, and confirms that later.
+            if (filled($data['call_note'] ?? null)) {
+                foreach (AccountBill::query()->whereKey(array_keys(array_filter($data['amounts'])))->orderBy('id')->lockForUpdate()->get() as $bill) {
+                    $short = round((float) $data['amounts'][$bill->id] - $bill->payable_now, 2);
+                    if ($bill->kind === AccountBill::VENDOR && $short > 0 && $bill->to_release > 0) {
+                        $this->accounts->release([$bill->id => $short], $request->user(), $data['call_note'], byCall: true);
+                    }
+                }
+            }
+
             $payment = $this->accounts->pay($data['amounts'], [
                 'paid_on' => $data['paid_on'], 'method' => $data['method'], 'money_account_id' => $data['money_account_id'] ?? null,
                 'reference' => isset($data['reference']) ? trim($data['reference']) : null, 'note' => $data['note'] ?? null,
