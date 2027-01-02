@@ -55,6 +55,9 @@ class PermissionCatalogue
             'material_ledger' => 'Stock Register & Ledger',
             'material_shortage_report' => 'Shortage Report',
         ],
+        'Accounts' => [
+            'accounts' => 'Bills & Payments',
+        ],
         'Planning & Reports' => [
             'tomorrow_plans' => 'Tomorrow Plan',
             'weekly_plans' => 'Weekly Plan',
@@ -129,6 +132,7 @@ class PermissionCatalogue
         'dpr' => 'DPR',
         'report_pm_verify' => 'Report PM verify',
         'accountant_verify' => 'Verify bills',
+        'expenses' => 'Own expenses',
     ];
 
     private const ACTION_ORDER = [

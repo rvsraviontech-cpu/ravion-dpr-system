@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasEntryClockTime;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -84,6 +85,8 @@ class MaterialReceived extends Model
         'tax_amount',
         'other_charges',
         'grand_total',
+        'bill_date',
+        'account_bill_id',
     ];
 
     use Concerns\LimitedToOwnProjects;
@@ -106,6 +109,7 @@ class MaterialReceived extends Model
         'tax_amount' => 'decimal:2',
         'other_charges' => 'decimal:2',
         'grand_total' => 'decimal:2',
+        'bill_date' => 'date',
     ];
 
     /*
@@ -262,6 +266,23 @@ class MaterialReceived extends Model
     public function charges(): HasMany
     {
         return $this->hasMany(MaterialReceivedCharge::class)->orderBy('id');
+    }
+
+    /** Delivered by a vendor in the last two months, not billed yet, and no photo of the bill. */
+    public function scopeBillPhotoMissing(Builder $query): void
+    {
+        $query->whereIn('status', ['Submitted', 'Approved'])
+            ->whereNull('grand_total')
+            ->where(fn (Builder $pending) => $pending->whereNull('accountant_verification_status')->orWhere('accountant_verification_status', '!=', 'Bill Verified'))
+            ->where(fn (Builder $source) => $source->whereNull('receipt_source')->orWhere('receipt_source', '!=', self::SOURCE_DISPATCH))
+            ->where('received_date', '>=', today()->subDays(60))
+            ->whereDoesntHave('photos', fn (Builder $photo) => $photo->where('photo_type', 'Bill / Invoice'));
+    }
+
+    /** What this delivery's bill became in Accounts. */
+    public function accountBill(): BelongsTo
+    {
+        return $this->belongsTo(AccountBill::class);
     }
 
     public function photos(): HasMany

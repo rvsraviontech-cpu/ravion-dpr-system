@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\AccountBill;
+use App\Models\AccountPayment;
+use App\Models\MaterialReceived;
+use App\Models\User;
+
+/** What each person has to do next, shown on top of their dashboard. Only lines with something in them. */
+class WaitingForYou
+{
+    /** @return list<array{label: string, count: int, url: string}> */
+    public static function for(User $user): array
+    {
+        $can = fn (string $permission): bool => $user->hasPermission($permission);
+        $lines = [];
+        $add = function (string $label, int $count, string $url) use (&$lines): void {
+            if ($count > 0) {
+                $lines[] = compact('label', 'count', 'url');
+            }
+        };
+
+        if ($can('accounts.approve')) {
+            $add('Payments to approve', AccountBill::query()->unpaid()->where('approval', 'Waiting')->count(), route('accounts.approvals.index'));
+            $add('Phone approvals to confirm', AccountBill::query()->where('status', 'Open')->where('approval', 'Approved')->where('approved_by_call', true)->whereNull('call_confirmed_at')->count(), route('accounts.approvals.index').'#calls');
+        }
+
+        if ($can('material_received.approve') && $can('material_received.view')) {
+            $add('Receipts to approve', MaterialReceived::query()->where('status', 'Submitted')->count(), route('material-received.index', ['status' => 'Submitted']));
+        }
+
+        if ($can('accounts.manage')) {
+            if ($can('material_received.view')) {
+                $add('Bills to verify', MaterialReceived::query()->where('status', 'Approved')
+                    ->where(fn ($query) => $query->whereNull('accountant_verification_status')->orWhere('accountant_verification_status', 'Pending'))->count(),
+                    route('material-received.index', ['status' => 'Approved', 'accountant_status' => 'Pending']));
+            }
+            $add('Expenses to check', AccountBill::query()->where('status', 'To check')->count(), route('accounts.bills.index', ['tab' => 'check']));
+            $add('Payments due now', AccountBill::query()->payable()->where('due_date', '<=', today())->count(), route('accounts.bills.index', ['tab' => 'pay']));
+            $add('Bills the CEO rejected', AccountBill::query()->unpaid()->where('approval', 'Rejected')->count(), route('accounts.bills.index', ['tab' => 'pay']));
+            $add('Payments without proof', AccountPayment::query()->where('status', 'Paid')->whereIn('method', ['UPI', 'Bank transfer'])->doesntHave('files')->count(), route('accounts.payments.index', ['proof' => 'missing']));
+        }
+
+        if (ProjectAccess::isLimitedToAssignedProjects() && $can('material_received.view')) {
+            $add('Deliveries without a bill photo', MaterialReceived::query()->billPhotoMissing()->where('user_id', $user->id)->count(), route('material-received.index', ['bill_photo' => 'missing']));
+        }
+
+        if ($can('accounts.expenses')) {
+            $mine = fn () => AccountBill::query()->where('user_id', $user->id);
+            $add('Your expenses to correct', $mine()->where('status', 'Sent back')->count(), route('accounts.expenses.index'));
+            $add('Your expenses not paid yet', $mine()->where(fn ($query) => $query->where('status', 'To check')->orWhere(fn ($open) => $open->unpaid()))->count(), route('accounts.expenses.index'));
+        }
+
+        return $lines;
+    }
+}

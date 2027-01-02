@@ -11,7 +11,7 @@
     $billPhotos = $materialReceived->photos->where('photo_type', 'Bill / Invoice');
     $billPdfs = $billPhotos->where('mime_type', 'application/pdf');
     $billImages = $billPhotos->diff($billPdfs);
-    $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'charges', 'charges.*', 'separate', 'separate.*', 'same_bill', 'bill_photos', 'bill_photos.*'])
+    $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'bill_date', 'charges', 'charges.*', 'separate', 'separate.*', 'same_bill', 'bill_photos', 'bill_photos.*'])
         ->flatMap(fn ($key) => \Illuminate\Support\Arr::flatten($errors->get($key)))->unique();
     $charges = $materialReceived->charges;
     $separate = $charges->where('paid_separately', true);
@@ -22,12 +22,19 @@
         : $billCharges);
     $separateRows = $keyed(old('bill_total') !== null
         ? array_map(fn ($row) => array_map(fn ($value) => $value ?? '', $row), old('separate', []))
-        : $separate->map(fn ($charge) => ['name' => $charge->name, 'amount' => (float) $charge->amount, 'paid_to' => $charge->paid_to ?? '', 'paid_by' => $charge->paid_by ?? '']));
+        : $separate->map(fn ($charge) => ['id' => $charge->id, 'name' => $charge->name, 'amount' => (float) $charge->amount, 'paid_to' => $charge->paid_to ?? '', 'paid_by' => $charge->paid_by ?? '']));
     $input = 'w-full rounded-md border border-blue-300 bg-white px-1.5 py-1 text-sm font-normal text-gray-900';
 @endphp
 
 <section id="bill" class="panel scroll-mt-20">
     <h2 class="panel-title">Vendor Bill</h2>
+
+    @if($materialReceived->accountBill && auth()->user()->hasPermission('accounts.view'))
+        <p class="mb-3 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand">
+            In Accounts as <a href="{{ route('accounts.bills.show', $materialReceived->accountBill) }}" class="font-semibold text-accent hover:underline">{{ $materialReceived->accountBill->number }}</a>.
+            {{ $materialReceived->accountBill->balance > 0 ? rupees($materialReceived->accountBill->balance).' left to pay' : 'Paid in full' }}.
+        </p>
+    @endif
 
     @if($billed)
         <div class="overflow-x-auto">
@@ -101,7 +108,7 @@
                           charges: @js($chargeRows),
                           separate: @js($separateRows),
                           next: 1000,
-                          blank(name = '') { return { key: this.next++, name: name, fixed: false, amount: '', tax: '', paid_to: '', paid_by: '' } },
+                          blank(name = '') { return { key: this.next++, id: '', name: name, fixed: false, amount: '', tax: '', paid_to: '', paid_by: '' } },
                           total: @js(old('bill_total', $billed ? (float) $materialReceived->grand_total : '')),
                           files: [],
                           round(value, places = 2) { return Number(Math.round(Number(value + 'e' + places)) + 'e-' + places) || 0 },
@@ -164,9 +171,12 @@
 
                     <div class="mt-4 grid grid-cols-1 gap-4 {{ $billImages->isEmpty() ? 'lg:grid-cols-3' : '' }}">
                         <div class="min-w-0 space-y-4 {{ $billImages->isEmpty() ? 'lg:col-span-2' : '' }}">
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 <label class="text-sm font-semibold text-brand">Bill number
-                                    <input type="text" name="bill_number" maxlength="255" required class="mt-1 {{ $input }}" value="{{ old('bill_number', $materialReceived->bill_number) }}">
+                                    <input type="text" name="bill_number" maxlength="100" required class="mt-1 {{ $input }}" value="{{ old('bill_number', $materialReceived->bill_number) }}">
+                                </label>
+                                <label class="text-sm font-semibold text-brand">Bill date
+                                    <input type="date" name="bill_date" max="{{ today()->format('Y-m-d') }}" class="mt-1 {{ $input }}" value="{{ old('bill_date', ($materialReceived->bill_date ?? $materialReceived->received_date)?->format('Y-m-d')) }}">
                                 </label>
                                 <label class="text-sm font-semibold text-brand">Total on the bill ₹
                                     <input type="number" step="0.01" min="0" name="bill_total" required class="mt-1 {{ $input }}" x-model="total">
@@ -180,6 +190,7 @@
                                     <template x-for="(charge, index) in separate" :key="charge.key">
                                         <div class="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1.6fr)_2rem]">
                                             <label class="text-xs font-semibold text-brand">Charge
+                                                <input type="hidden" :name="`separate[${index}][id]`" :value="charge.id">
                                                 <input type="text" maxlength="100" list="charge-names" class="mt-0.5 {{ $input }}" :name="`separate[${index}][name]`" x-model="charge.name">
                                             </label>
                                             <label class="text-xs font-semibold text-brand">Amount ₹

@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\Accounts\ApprovalController as AccountApprovalController;
+use App\Http\Controllers\Accounts\BillController as AccountBillController;
+use App\Http\Controllers\Accounts\ExpenseController as AccountExpenseController;
+use App\Http\Controllers\Accounts\FileController as AccountFileController;
+use App\Http\Controllers\Accounts\MoneyAccountController;
+use App\Http\Controllers\Accounts\PaymentController as AccountPaymentController;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\ProfileController;
@@ -194,7 +200,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('purchase-orders', PurchaseOrderController::class)
         ->middlewareFor(['index', 'show'], 'permission:purchase_orders.view')
         ->middlewareFor(['create', 'store'], 'permission:purchase_orders.create')
-        ->middlewareFor(['edit', 'update', 'destroy'], 'permission:purchase_orders.edit');
+        ->middlewareFor(['edit', 'update'], 'permission:purchase_orders.edit|accounts.manage')
+        ->middlewareFor('destroy', 'permission:purchase_orders.edit');
 
     // Used by both the create and the edit form, so either permission is enough.
     Route::get('/material-dispatches/approved-requirement-items', [MaterialDispatchController::class, 'approvedRequirementItems'])
@@ -555,6 +562,53 @@ Route::patch(
 )
     ->middleware('permission:material_received.accountant_verify')
     ->name('material-received.accountant-verify');
+
+Route::post('material-received/{materialReceived}/bill-photos', [MaterialReceivedController::class, 'addBillPhotos'])
+    ->middleware('permission:material_received.create|material_received.edit|material_received.approve|material_received.accountant_verify')
+    ->name('material-received.bill-photos');
+
+/* ROUTE SECTION: ACCOUNTS */
+Route::prefix('accounts')->name('accounts.')->group(function (): void {
+    Route::middleware('permission:accounts.view')->group(function (): void {
+        Route::get('bills', [AccountBillController::class, 'index'])->name('bills.index');
+        Route::get('bills/excel', [AccountBillController::class, 'export'])->name('bills.export');
+        Route::get('bills/{bill}', [AccountBillController::class, 'show'])->name('bills.show')->whereNumber('bill');
+        Route::get('balances', [AccountBillController::class, 'balances'])->name('balances');
+        Route::get('payments', [AccountPaymentController::class, 'index'])->name('payments.index');
+        Route::get('payments/excel', [AccountPaymentController::class, 'export'])->name('payments.export');
+        Route::get('payments/{payment}', [AccountPaymentController::class, 'show'])->name('payments.show')->whereNumber('payment');
+    });
+
+    Route::middleware('permission:accounts.manage')->group(function (): void {
+        Route::get('bills/create', [AccountBillController::class, 'create'])->name('bills.create');
+        Route::post('bills', [AccountBillController::class, 'store'])->name('bills.store');
+        Route::get('bills/{bill}/edit', [AccountBillController::class, 'edit'])->name('bills.edit');
+        Route::put('bills/{bill}', [AccountBillController::class, 'update'])->name('bills.update');
+        Route::post('bills/{bill}/files', [AccountBillController::class, 'addFiles'])->name('bills.files');
+        Route::patch('bills/{bill}/cancel', [AccountBillController::class, 'cancel'])->name('bills.cancel');
+        Route::patch('bills/{bill}/check', [AccountBillController::class, 'check'])->name('bills.check');
+        Route::patch('bills/{bill}/send-back', [AccountBillController::class, 'sendBack'])->name('bills.send-back');
+        Route::patch('bills/{bill}/approved-by-call', [AccountApprovalController::class, 'byCall'])->name('bills.by-call');
+        Route::patch('bills/{bill}/ask-again', [AccountApprovalController::class, 'askAgain'])->name('bills.ask-again');
+        Route::get('payments/create', [AccountPaymentController::class, 'create'])->name('payments.create');
+        Route::post('payments', [AccountPaymentController::class, 'store'])->name('payments.store');
+        Route::post('payments/{payment}/files', [AccountPaymentController::class, 'addFiles'])->name('payments.files');
+        Route::patch('payments/{payment}/cancel', [AccountPaymentController::class, 'cancel'])->name('payments.cancel');
+        Route::get('money-accounts', [MoneyAccountController::class, 'index'])->name('money-accounts.index');
+        Route::post('money-accounts', [MoneyAccountController::class, 'store'])->name('money-accounts.store');
+        Route::put('money-accounts/{moneyAccount}', [MoneyAccountController::class, 'update'])->name('money-accounts.update');
+    });
+
+    Route::middleware('permission:accounts.approve')->group(function (): void {
+        Route::get('approvals', [AccountApprovalController::class, 'index'])->name('approvals.index');
+        Route::patch('approvals/{bill}/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
+        Route::patch('approvals/{bill}/reject', [AccountApprovalController::class, 'reject'])->name('approvals.reject');
+        Route::patch('approvals/{bill}/confirm-call', [AccountApprovalController::class, 'confirmCall'])->name('approvals.confirm-call');
+    });
+
+    Route::resource('expenses', AccountExpenseController::class)->only(['index', 'create', 'store', 'edit', 'update'])->middleware('permission:accounts.expenses');
+    Route::get('files/{file}', AccountFileController::class)->name('files.show')->middleware('permission:accounts.view|accounts.expenses');
+});
 
     // Read-only Material Bible category-first browsing for Material Requirements.
     Route::get('/materials/bible-catalogue', MaterialBibleCatalogueController::class)

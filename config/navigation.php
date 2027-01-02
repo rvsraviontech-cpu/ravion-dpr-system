@@ -257,6 +257,55 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | ACCOUNTS
+    |--------------------------------------------------------------------------
+    */
+
+    [
+        'title' => 'Accounts',
+        'icon' => 'currency',
+        'items' => [
+            [
+                'title' => 'Payments to Approve',
+                'route' => 'accounts.approvals.index',
+                'permission' => 'accounts.approve',
+                'icon' => 'check',
+            ],
+            [
+                'title' => 'Bills to Pay',
+                'route' => 'accounts.bills.index',
+                'permission' => 'accounts.view',
+                'icon' => 'document',
+            ],
+            [
+                'title' => 'Payments',
+                'route' => 'accounts.payments.index',
+                'permission' => 'accounts.view',
+                'icon' => 'currency',
+            ],
+            [
+                'title' => 'Who We Owe',
+                'route' => 'accounts.balances',
+                'permission' => 'accounts.view',
+                'icon' => 'scale',
+            ],
+            [
+                'title' => 'My Expenses',
+                'route' => 'accounts.expenses.index',
+                'permission' => 'accounts.expenses',
+                'icon' => 'briefcase',
+            ],
+            [
+                'title' => 'Paying Accounts',
+                'route' => 'accounts.money-accounts.index',
+                'permission' => 'accounts.manage',
+                'icon' => 'building',
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | PLANNING
     |--------------------------------------------------------------------------
     */

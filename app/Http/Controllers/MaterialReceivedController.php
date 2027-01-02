@@ -21,6 +21,7 @@ use App\Services\ReceiptBillService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ProjectAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -157,6 +158,11 @@ class MaterialReceivedController extends Controller
                     );
                 }
             }
+        }
+
+        // Deliveries whose bill the accountant is still waiting for.
+        if ($request->input('bill_photo') === 'missing') {
+            $query->billPhotoMissing()->when(ProjectAccess::isLimitedToAssignedProjects(), fn (Builder $own) => $own->where('user_id', auth()->id()));
         }
 
         if ($request->filled('received_date')) {
@@ -784,7 +790,7 @@ class MaterialReceivedController extends Controller
         $data = $hasBill ? $this->validateBill($request, $bills, $materialReceived) : [];
         $values = fn (): array => $materialReceived->only([
             'accountant_verification_status', 'accountant_verified_by', 'accountant_verified_at',
-            'bill_number', 'subtotal', 'tax_amount', 'other_charges', 'grand_total',
+            'bill_number', 'bill_date', 'subtotal', 'tax_amount', 'other_charges', 'grand_total',
         ]) + ['items' => $materialReceived->items->map->only(['id', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount'])->all(),
             'charges' => $materialReceived->charges()->get()->map->only(['name', 'paid_separately', 'amount', 'tax_percent', 'tax_amount', 'paid_to', 'paid_by'])->all()];
         $oldValues = $values();
@@ -796,10 +802,7 @@ class MaterialReceivedController extends Controller
                     $bills->save($materialReceived, $data);
 
                     if ($files = $request->file('bill_photos')) {
-                        $photos = Request::create('/', 'POST',
-                            ['photos' => array_fill(0, count($files), ['photo_type' => 'Bill / Invoice'])], [],
-                            ['photos' => array_map(fn ($file): array => ['file' => $file], array_values($files))]);
-                        $this->storeUploadedPhotos($photos, $materialReceived, [], $storedPaths);
+                        $this->storeBillPhotos($files, $materialReceived, $storedPaths);
                     }
                 }
 
@@ -829,16 +832,51 @@ class MaterialReceivedController extends Controller
             ->with('success', $verified ? 'Bill amounts saved.' : 'Supplier bill verified successfully by Accounts.');
     }
 
+    /** The bill often reaches the site after the delivery, so its photo can be added later. */
+    public function addBillPhotos(Request $request, MaterialReceived $materialReceived): RedirectResponse
+    {
+        abort_if(in_array($materialReceived->status, ['Draft', 'Rejected'], true), 422, 'Add the photo on the edit page while the receipt is a draft.');
+
+        $request->validate(
+            ['bill_photos' => ['required', 'array', 'max:10'], 'bill_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240']],
+            ['bill_photos.required' => 'Choose the photo or PDF of the bill.', 'bill_photos.*.mimes' => 'The bill must be a photo or a PDF.', 'bill_photos.*.max' => 'Each bill photo or PDF may be up to 10 MB.']
+        );
+        $storedPaths = [];
+
+        try {
+            DB::transaction(function () use ($request, $materialReceived, &$storedPaths): void {
+                $this->storeBillPhotos($request->file('bill_photos'), $materialReceived, $storedPaths);
+                AuditHelper::log('Material Received', 'Bill Photo Added', 'MaterialReceived', $materialReceived->id, 'Bill photo added after the delivery.');
+            });
+        } catch (Throwable $exception) {
+            $this->deleteStoredPaths($storedPaths);
+
+            throw $exception;
+        }
+
+        return back()->with('success', 'Bill photo added. Accounts can see it now.');
+    }
+
+    private function storeBillPhotos(array $files, MaterialReceived $receipt, array &$storedPaths): void
+    {
+        $photos = Request::create('/', 'POST',
+            ['photos' => array_fill(0, count($files), ['photo_type' => 'Bill / Invoice'])], [],
+            ['photos' => array_map(fn ($file): array => ['file' => $file], array_values($files))]);
+        $this->storeUploadedPhotos($photos, $receipt, [], $storedPaths);
+    }
+
     private function validateBill(Request $request, ReceiptBillService $bills, MaterialReceived $receipt): array
     {
         $data = $request->validate([
-            'bill_number' => ['required', 'string', 'max:255'],
+            'bill_number' => ['required', 'string', 'max:100'],
+            'bill_date' => ['nullable', 'date', 'before_or_equal:today'],
             'bill_total' => ['required', 'numeric', 'min:0', 'max:9999999999'],
             'charges' => ['nullable', 'array', 'max:30'],
             'charges.*.name' => ['nullable', 'required_with:charges.*.amount', 'string', 'max:100'],
             'charges.*.amount' => ['nullable', 'numeric', 'between:-9999999999,9999999999'],
             'charges.*.tax' => ['nullable', 'numeric', 'between:0,100'],
             'separate' => ['nullable', 'array', 'max:30'],
+            'separate.*.id' => ['nullable', 'integer', 'distinct'],
             'separate.*.name' => ['nullable', 'required_with:separate.*.amount', 'string', 'max:100'],
             'separate.*.amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'separate.*.paid_to' => ['nullable', 'string', 'max:255'],

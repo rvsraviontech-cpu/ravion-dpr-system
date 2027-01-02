@@ -37,3 +37,20 @@ if (! function_exists('formatDate')) {
             : '-';
     }
 }
+
+if (! function_exists('rupees')) {
+
+    /**
+     * Format money the Indian way, e.g. ₹1,20,000.00.
+     */
+    function rupees($value): string
+    {
+        $value = round((float) $value, 2);
+        [$whole, $paise] = explode('.', number_format(abs($value), 2, '.', ''));
+        $head = substr($whole, 0, -3);
+
+        return ($value < 0 ? '-' : '').'₹'
+            .($head === '' ? '' : preg_replace('/\B(?=(\d{2})+$)/', ',', $head).',')
+            .substr($whole, -3).'.'.$paise;
+    }
+}
