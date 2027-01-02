@@ -12,8 +12,10 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\MaterialInventoryService;
 use App\Services\RequirementSupplyService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesSimpleTables;
@@ -393,6 +395,26 @@ class MaterialReceivingTest extends TestCase
         $this->post(route('material-received.bill-photos', $receipt), ['bill_photos' => [UploadedFile::fake()->image('bill.jpg')]])->assertSessionHas('success');
         $this->assertSame('Bill / Invoice', DB::table('material_received_photos')->value('photo_type'));
         $this->assertSame(0, MaterialReceived::query()->billPhotoMissing()->count());
+    }
+
+    public function test_an_old_delivery_without_items_opens(): void
+    {
+        Schema::table('material_receiveds', function (Blueprint $table): void {
+            foreach (['unit', 'material_name', 'brand', 'specification'] as $column) {
+                $table->string($column)->nullable();
+            }
+        });
+        DB::table('project_units')->insert(['id' => 7, 'project_id' => 1, 'name' => 'Flat 101']);
+        $accountant = $this->user('Accountant', ['material_received.view', 'material_received.accountant_verify', 'accounts.manage', 'material_verification.view']);
+
+        foreach (['Submitted', 'Approved', 'Draft'] as $id => $status) {
+            DB::table('material_receiveds')->insert(['id' => $id + 1, 'project_id' => 1, 'project_unit_id' => 7, 'user_id' => $this->engineer->id, 'status' => $status, 'received_date' => '2026-06-10', 'material_name' => 'Old cement', 'unit' => 'Bags', 'quantity_received' => 20]);
+            foreach ([$accountant, $this->pmo, $this->engineer] as $user) {
+                $this->actingAs($user)->get(route('material-received.show', $id + 1))->assertOk()->assertSee('Flat 101')->assertSee('Old cement')->assertSee('Bags');
+            }
+        }
+        $this->actingAs($accountant)->get(route('material-received.index'))->assertOk()->assertSee('Old cement');
+        $this->get(route('material-verifications.show', 2))->assertOk()->assertSee('Flat 101')->assertSee('Bags');
     }
 
     private function user(string $role, array $permissions): User
