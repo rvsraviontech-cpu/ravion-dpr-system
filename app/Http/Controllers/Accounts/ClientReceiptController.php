@@ -9,6 +9,7 @@ use App\Models\ClientPaymentContract;
 use App\Models\ClientPaymentReceipt;
 use App\Models\MoneyAccount;
 use App\Services\ClientCollectionService;
+use App\Services\TestingEntriesService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +73,14 @@ class ClientReceiptController extends Controller
         AccountFile::keep($receipt, $request->file('files'));
 
         return back()->with('success', 'Proof added.');
+    }
+
+    /** In testing mode only. */
+    public function destroy(ClientPaymentReceipt $receipt, TestingEntriesService $testing): RedirectResponse
+    {
+        $testing->deleteClientReceipt($receipt);
+
+        return back()->with('success', "{$receipt->number} is deleted.");
     }
 
     public function cancel(Request $request, ClientPaymentReceipt $receipt): RedirectResponse

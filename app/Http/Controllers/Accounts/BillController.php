@@ -19,6 +19,8 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Services\AccountsService;
 use App\Services\SalaryService;
+use App\Services\TestingEntriesService;
+use App\Support\TestingMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -161,11 +163,24 @@ class BillController extends Controller
     {
         $this->authorizeChange($bill);
 
-        return $this->form($bill);
+        return $this->isCorrected($bill) ? view('accounts.bills.correct', ['bill' => $bill->load('parts')]) : $this->form($bill);
     }
 
-    public function update(Request $request, AccountBill $bill): RedirectResponse
+    public function update(Request $request, AccountBill $bill, TestingEntriesService $testing): RedirectResponse
     {
+        if ($this->isCorrected($bill)) {
+            $this->authorizeChange($bill);
+            $testing->correctBill($bill, $request->validate([
+                'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
+                'bill_date' => ['required', 'date', 'before_or_equal:today'],
+                'due_date' => ['required', 'date', 'after_or_equal:bill_date'],
+                'bill_number' => ['nullable', 'string', 'max:100'],
+                'description' => ['nullable', 'string', 'max:2000'],
+            ]));
+
+            return redirect()->route('accounts.bills.show', $bill)->with('success', "{$bill->number} is saved.");
+        }
+
         DB::transaction(function () use ($request, $bill): void {
             $bill = AccountBill::lockForUpdate()->findOrFail($bill->id);
             $this->authorizeChange($bill);
@@ -174,6 +189,28 @@ class BillController extends Controller
         });
 
         return redirect()->route('accounts.bills.show', $bill)->with('success', "{$bill->number} is saved.");
+    }
+
+    /** In testing mode only. */
+    public function destroy(Request $request, AccountBill $bill, TestingEntriesService $testing): RedirectResponse
+    {
+        $count = $testing->deleteBill($bill, $request->user());
+        $message = $count > 1 ? "{$bill->number} and ".($count - 1).' more '.($count === 2 ? 'bill' : 'bills').' made with it are deleted.' : "{$bill->number} is deleted.";
+
+        // A page about the bill itself is gone, and Monthly Expenses opens at its type again.
+        $to = match (true) {
+            $bill->kind === AccountBill::MONTHLY => redirect()->route('accounts.monthly.index', ['month' => $bill->bill_date->format('Y-m'), 'topic' => $bill->category]),
+            str_contains(url()->previous(), "/bills/{$bill->id}") => redirect()->route('accounts.bills.index'),
+            default => back(),
+        };
+
+        return $to->with('success', $message);
+    }
+
+    /** A bill the ERP worked out keeps who it is for. In testing mode its amount and dates can be corrected. */
+    private function isCorrected(AccountBill $bill): bool
+    {
+        return TestingMode::on() && $bill->labour_register_id === null && ($bill->employee_id !== null || $bill->isWorkedOut());
     }
 
     private function paidAlready(Request $request): array
@@ -286,7 +323,7 @@ class BillController extends Controller
         abort_if($bill->status === 'Cancelled', 422, 'A cancelled bill cannot be changed.');
         abort_if($bill->comesFromReceipt(), 422, 'This comes from a delivery. Correct the amounts on the Material Receipt.');
         abort_if($bill->odoo_entry_id !== null, 422, 'This comes from Odoo History. Undo it there and move it again if something is wrong.');
-        abort_if($bill->isWorkedOut(), 422, 'The ERP worked out this bill. Cancel it and make it again if something is wrong.');
+        abort_if($bill->isWorkedOut() && ! $this->isCorrected($bill), 422, 'The ERP worked out this bill. Cancel it and make it again if something is wrong.');
     }
 
     private function form(AccountBill $bill): View
@@ -362,7 +399,7 @@ class BillController extends Controller
         $data['due_date'] ??= AccountsService::usualDueDate(now()->parse($data['bill_date']), $kind === AccountBill::VENDOR ? Vendor::find($data['vendor_id']) : null);
 
         $moved = (new AccountBill($payee))->payee_key !== $bill->payee_key;
-        if ($bill->exists && (float) $bill->paid_amount > 0 && ($moved || $kind !== $bill->kind)) {
+        if (! TestingMode::on() && $bill->exists && (float) $bill->paid_amount > 0 && ($moved || $kind !== $bill->kind)) {
             throw ValidationException::withMessages(['kind' => "{$bill->number} already has a payment, so who is paid cannot change. Cancel the payment first."]);
         }
 

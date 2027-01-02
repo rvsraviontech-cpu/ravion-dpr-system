@@ -58,7 +58,7 @@
                                 <td class="whitespace-nowrap">{{ ($left ? $employee->exit_date : $employee->joining_date)->format('d M Y') }}</td>
                                 <td>{{ $employee->user ? 'Yes' : 'No' }}</td>
                                 <td class="sheet-num font-semibold">{{ rupees($employee->salaryIn($month)) }}</td>
-                                @if($manage)<td class="w-10"><a href="{{ route('hr.employees.edit', $employee) }}" class="action-icon" title="Edit" aria-label="Edit {{ $employee->name }}"><x-action-icon name="edit" /></a></td>@endif
+                                @if($manage)<td class="w-10 whitespace-nowrap"><a href="{{ route('hr.employees.edit', $employee) }}" class="action-icon" title="Edit" aria-label="Edit {{ $employee->name }}"><x-action-icon name="edit" /></a> <x-testing-delete :url="route('hr.employees.destroy', $employee)" :ask="'Delete '.$employee->name.'? Attendance, salaries and what was paid on them are deleted too. The ERP login stays.'" /></td>@endif
                             </tr>
                         @endforeach
                     </tbody>

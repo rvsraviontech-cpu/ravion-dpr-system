@@ -226,6 +226,44 @@ class EmployeeSalaryTest extends TestCase
         $this->post(route('hr.salaries.store'), [])->assertForbidden();
     }
 
+    public function test_in_testing_mode_salaries_and_employees_can_be_changed_and_deleted(): void
+    {
+        config(['accounts.testing_mode' => true]);
+        $asha = $this->employee('Asha Rao', 31000, '2027-01-01', $this->user('Engineer'));
+        $this->travelTo('2027-01-31 10:00');
+        $this->mark([$asha->id => $this->all('2027-01', 1, 31)]);
+        $this->send([$asha->id => 31000])->assertSessionHasNoErrors();
+        $bill = AccountBill::sole();
+        app(AccountsService::class)->approve($bill, $this->user('CEO'));
+        $this->post(route('accounts.payments.store'), ['amounts' => [$bill->id => 31000], 'paid_on' => '2027-01-31', 'method' => 'Cash', 'money_account_id' => 1])->assertSessionHas('success');
+        $this->get(route('accounts.monthly.index', ['topic' => 'Salaries']))->assertOk()->assertSee(route('accounts.bills.destroy', $bill));
+
+        $save = fn (array $values) => $this->put(route('accounts.bills.update', $bill), $values + ['amount' => 30000, 'bill_date' => '2027-01-31', 'due_date' => '2027-02-05']);
+        $save(['bill_date' => '2026-12-31'])->assertSessionHasErrors('bill_date');
+        $save([])->assertSessionHasNoErrors();
+        $slip = EmployeeSalarySlip::sole();
+        $this->assertEquals([30000, 30000, -1000, 'Corrected by hand'], [$bill->fresh()->amount, $bill->fresh()->paid_amount, $slip->extra, $slip->extra_note]);
+        $this->get(route('accounts.monthly.index', ['topic' => 'Salaries']))->assertOk()->assertSee('Taken off');
+
+        // The attendance stays, so the salary can be sent again.
+        $this->delete(route('accounts.bills.destroy', $bill))->assertSessionHas('success');
+        $this->assertSame([0, 0], [AccountBill::count(), EmployeeSalarySlip::count()]);
+        $this->send([$asha->id => 31000])->assertSessionHasNoErrors();
+
+        // A salary that was only linked stays as a bill.
+        $linked = AccountBill::create(['kind' => 'Monthly expense', 'category' => 'Salaries', 'employee_id' => $asha->id, 'payee_name' => 'Asha Rao', 'amount' => 5000, 'bill_date' => '2026-12-31', 'due_date' => '2027-01-07']);
+        EmployeeSalarySlip::create(['employee_id' => $asha->id, 'month' => '2026-12-01', 'account_bill_id' => $linked->id, 'monthly_salary' => 5000, 'days' => [], 'worked_out' => 5000, 'extra' => 0]);
+
+        $this->get(route('hr.employees.index'))->assertOk()->assertSee('testing-delete');
+        $this->get(route('hr.employees.show', $asha))->assertOk()->assertSee('testing-delete');
+        $this->actingAs($this->user('CEO'))->delete(route('hr.employees.destroy', $asha))->assertForbidden();
+        $this->actingAs($this->accountant)->delete(route('hr.employees.destroy', $asha))->assertRedirect(route('hr.employees.index'));
+        $this->assertSame([0, 0, 0, null], [Employee::count(), DB::table('employee_attendances')->count(), DB::table('employee_salaries')->count(), AccountBill::sole()->employee_id]);
+        $this->assertNotNull($asha->user->fresh());
+        $this->assertStringNotContainsString('31000', AuditLog::where('module', 'HR')->where('action', 'Deleted')->get()->toJson());
+    }
+
+
     /* ------------------------------------------------------------ Helpers */
 
     private function user(string $role, array $values = []): User

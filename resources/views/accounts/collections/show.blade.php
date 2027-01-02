@@ -130,6 +130,7 @@
                                     @include('accounts._reason', ['action' => route('accounts.collections.cancel', $first), 'button' => 'Cancel', 'label' => 'Why is it cancelled?', 'tone' => 'btn-secondary'])
                                 </div>
                             @endif
+                            @if($receive)<x-testing-delete label="Delete" class="lg:col-start-3" :url="route('accounts.collections.destroy', $first)" :ask="'Delete '.$first->number.', '.rupees($parts->sum('amount')).' received? It is taken off every stage it was for.'" />@endif
                         </div>
                     @endforeach
                 </div>

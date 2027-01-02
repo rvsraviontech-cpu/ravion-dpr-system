@@ -9,6 +9,7 @@ use App\Models\EmployeeDesignation;
 use App\Models\Labour;
 use App\Models\User;
 use App\Services\SalaryService;
+use App\Services\TestingEntriesService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,6 +90,14 @@ class EmployeeController extends Controller
         });
 
         return redirect()->route('hr.employees.show', $employee)->with('success', "{$employee->name} is saved.");
+    }
+
+    /** In testing mode only. Someone who left gets a last working day instead. */
+    public function destroy(Request $request, Employee $employee, TestingEntriesService $testing): RedirectResponse
+    {
+        $testing->deleteEmployee($employee, $request->user());
+
+        return redirect()->route('hr.employees.index')->with('success', "{$employee->name} is deleted.");
     }
 
     private function setSalary(Employee $employee, float $amount, CarbonImmutable $from): void

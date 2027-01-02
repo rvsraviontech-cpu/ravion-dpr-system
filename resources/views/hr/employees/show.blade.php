@@ -20,7 +20,8 @@
             <p class="mt-1 text-sm text-blue-100">{{ $employee->code }}{{ $employee->has_left ? ', left on '.$date($employee->exit_date) : '' }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            @if(auth()->user()->hasPermission('employees.manage'))<a href="{{ route('hr.employees.edit', $employee) }}" class="btn btn-primary max-sm:min-h-11">Edit</a>@endif
+            @if(auth()->user()->hasPermission('employees.manage'))<a href="{{ route('hr.employees.edit', $employee) }}" class="btn btn-primary max-sm:min-h-11">Edit</a>
+                <x-testing-delete label="Delete" :url="route('hr.employees.destroy', $employee)" :ask="'Delete '.$employee->name.'? Attendance, salaries and what was paid on them are deleted too. The ERP login stays.'" />@endif
             <a href="{{ route('hr.employees.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </div>

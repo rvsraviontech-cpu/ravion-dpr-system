@@ -13,6 +13,7 @@ use App\Models\Project;
 use App\Models\ProjectFloor;
 use App\Models\WorkDoneItem;
 use App\Services\AccountsService;
+use App\Services\TestingEntriesService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,6 +96,14 @@ class ContractorJobController extends Controller
     }
 
     /* ------------------------------------------------------------ Status */
+
+    /** In testing mode only. */
+    public function destroy(Request $request, ContractorJob $job, TestingEntriesService $testing): RedirectResponse
+    {
+        $testing->deleteContract($job, $request->user());
+
+        return redirect()->route('accounts.contracts.index')->with('success', "{$job->number} is deleted with its bills.");
+    }
 
     public function award(Request $request, ContractorJob $job): RedirectResponse
     {

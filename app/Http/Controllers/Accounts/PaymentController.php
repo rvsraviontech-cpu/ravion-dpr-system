@@ -9,6 +9,7 @@ use App\Models\AccountFile;
 use App\Models\AccountPayment;
 use App\Models\MoneyAccount;
 use App\Services\AccountsService;
+use App\Services\TestingEntriesService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -118,6 +119,42 @@ class PaymentController extends Controller
         $payment->load(['account', 'creator', 'canceller', 'files', 'lines.bill.project', 'lines.bill.receipts', 'lines.bill.vendor', 'lines.bill.contractor', 'lines.bill.user']);
 
         return view('accounts.payments.show', compact('payment'));
+    }
+
+    /** In testing mode only. */
+    public function edit(AccountPayment $payment): View
+    {
+        abort_if($payment->status !== 'Paid', 422, 'This payment is cancelled. Delete it instead.');
+
+        return view('accounts.payments.edit', [
+            'payment' => $payment->load('lines.bill.project'),
+            'accounts' => MoneyAccount::query()->where('is_active', true)->orderBy('id')->get(),
+            'methods' => $payment->method === AccountPayment::FROM_ADVANCE ? [AccountPayment::FROM_ADVANCE] : AccountPayment::METHODS,
+        ]);
+    }
+
+    public function update(Request $request, AccountPayment $payment): RedirectResponse
+    {
+        $fromAdvance = $payment->method === AccountPayment::FROM_ADVANCE;
+        $data = $request->validate([
+            'amounts' => ['required', 'array'],
+            'amounts.*' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'method' => ['required', Rule::in($fromAdvance ? [AccountPayment::FROM_ADVANCE] : AccountPayment::METHODS)],
+        ] + self::rules($request), self::messages());
+        $this->accounts->correctPayment($payment, $data['amounts'], [
+            'paid_on' => $data['paid_on'], 'method' => $data['method'], 'note' => $data['note'] ?? null,
+            'money_account_id' => $fromAdvance ? null : $data['money_account_id'], 'reference' => $fromAdvance || blank($data['reference'] ?? null) ? null : trim($data['reference']),
+        ]);
+
+        return redirect()->route('accounts.payments.show', $payment)->with('success', "{$payment->number} is saved.");
+    }
+
+    public function destroy(AccountPayment $payment, TestingEntriesService $testing): RedirectResponse
+    {
+        $testing->deletePayment($payment);
+
+        return (str_contains(url()->previous(), "/payments/{$payment->id}") ? redirect()->route('accounts.payments.index') : back())
+            ->with('success', "{$payment->number} is deleted.".($payment->status === 'Paid' ? ' Its bills are open again.' : ''));
     }
 
     public function addFiles(Request $request, AccountPayment $payment): RedirectResponse

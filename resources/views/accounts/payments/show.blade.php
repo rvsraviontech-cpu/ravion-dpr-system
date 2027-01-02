@@ -34,6 +34,10 @@
                                       if (navigator.share) { navigator.share(data).catch(() => {}) } else { window.open(@js($whatsapp), '_blank', 'noopener') }
                                   } }" @click="share()">Share proof</button>
             @endif
+            @if($manage)
+                @if($paid && \App\Support\TestingMode::on())<a href="{{ route('accounts.payments.edit', $payment) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
+                <x-testing-delete label="Delete" :url="route('accounts.payments.destroy', $payment)" :ask="'Delete '.$payment->number.', '.rupees($payment->amount).' to '.$payment->payee_name.'? '.($paid ? 'Its bills are open again.' : '')" />
+            @endif
             <a href="{{ route('accounts.payments.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </div>

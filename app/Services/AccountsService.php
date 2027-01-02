@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Helpers\AuditHelper;
 use App\Models\AccountBill;
+use App\Models\AccountFile;
 use App\Models\AccountPayment;
 use App\Models\AccountPaymentLine;
 use App\Models\AccountSetting;
@@ -16,9 +17,11 @@ use App\Models\Vendor;
 use App\Models\VendorRelease;
 use App\Models\WeeklyLabourPaymentRegister;
 use App\Notifications\UrgentPaymentNotification;
+use App\Support\TestingMode;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /** The rules for money owed and paid. Every change to a bill's amount, approval or payments goes through here. */
@@ -37,6 +40,10 @@ class AccountsService
 
         if (! $bill->hold_released_at) {
             $bill->held_amount = $bill->kind === AccountBill::CONTRACTOR ? round((float) $bill->amount * (float) $bill->hold_percent / 100, 2) : 0;
+        }
+
+        if (TestingMode::on() && $bill->exists && (float) $bill->paid_amount > 0) {
+            $this->fitPayments($bill, $before);
         }
 
         if (round((float) $bill->amount - (float) $bill->held_amount, 2) < round((float) $bill->paid_amount, 2)) {
@@ -63,6 +70,10 @@ class AccountsService
         }
 
         $bill->save();
+
+        if (TestingMode::on()) {
+            collect([$before->contractor_id, $bill->contractor_id])->unique()->each(fn (?int $id) => $this->fitAdvance($id));
+        }
 
         return $bill;
     }
@@ -367,7 +378,7 @@ class AccountsService
     }
 
     /** Keeps the register's own status in step with its bills. */
-    private function followRegister(Collection $bills, ?AccountPayment $payment = null): void
+    public function followRegister(Collection $bills, ?AccountPayment $payment = null): void
     {
         foreach ($bills->pluck('labour_register_id')->filter()->unique() as $id) {
             $register = WeeklyLabourPaymentRegister::query()->findOrFail($id);
@@ -438,6 +449,9 @@ class AccountsService
         $receipts = MaterialReceived::acrossProjects()->with('vendor')->where('account_bill_id', $bill->id)->orderBy('id')->get();
 
         if ($receipts->isEmpty()) {
+            if (TestingMode::on()) {
+                $this->takeOffPayments($bill);
+            }
             $this->cancelBill($bill, 'The bill number was changed on the receipt.');
 
             return;
@@ -475,7 +489,7 @@ class AccountsService
             $userId = $byEngineer ? $receipt->user_id : null;
             $payee = $byEngineer ? ($receipt->engineer?->name ?? 'Engineer') : ($charge->paid_to ?: $charge->name);
 
-            if ((float) $bill->paid_amount > 0 && ($bill->user_id !== $userId || $bill->payee_name !== $payee)) {
+            if (! TestingMode::on() && (float) $bill->paid_amount > 0 && ($bill->user_id !== $userId || $bill->payee_name !== $payee)) {
                 $this->refuse('separate', "{$charge->name} is already paid as {$bill->number}. Cancel that payment before changing who is paid.");
             }
 
@@ -504,6 +518,9 @@ class AccountsService
         $bill = $charge->account_bill_id ? AccountBill::lockForUpdate()->find($charge->account_bill_id) : null;
 
         if ($bill && $bill->status !== 'Cancelled') {
+            if (TestingMode::on()) {
+                $this->takeOffPayments($bill);
+            }
             if ((float) $bill->paid_amount > 0) {
                 $this->refuse('separate', "{$charge->name} is already paid as {$bill->number}, so it cannot be taken off. Cancel that payment first.");
             }
@@ -632,6 +649,150 @@ class AccountsService
             $this->followRegister($bills);
             $payment->update(['status' => 'Cancelled', 'cancelled_by' => auth()->id(), 'cancelled_at' => now(), 'cancel_reason' => $reason]);
         });
+    }
+
+    /* ------------------------------------------------------------ Changes at any stage, in testing mode only */
+
+    /**
+     * Corrects a payment, with its amount on each bill. An amount of zero takes the bill off the payment.
+     *
+     * @param  array<int, float|string|null>  $amounts  bill id => amount
+     */
+    public function correctPayment(AccountPayment $payment, array $amounts, array $values): AccountPayment
+    {
+        abort_unless(TestingMode::on(), 404);
+
+        return DB::transaction(function () use ($payment, $amounts, $values): AccountPayment {
+            $payment = AccountPayment::lockForUpdate()->findOrFail($payment->id);
+            $lines = $payment->lines()->get();
+            $bills = AccountBill::query()->whereKey($lines->pluck('account_bill_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $new = $lines->mapWithKeys(fn (AccountPaymentLine $line): array => [$line->id => round((float) ($amounts[$line->account_bill_id] ?? 0), 2)]);
+
+            if ($payment->status !== 'Paid') {
+                $this->refuse('amounts', "{$payment->number} is cancelled. Delete it instead.");
+            }
+            if ($new->sum() <= 0) {
+                $this->refuse('amounts', 'Enter an amount, or delete the payment.');
+            }
+            if ($payment->method === AccountPayment::FROM_ADVANCE) {
+                $left = round($this->advanceLeft($bills->first()->contractor_id, lock: true) + (float) $payment->amount, 2);
+                if ($new->sum() > $left) {
+                    $this->refuse('amounts', "This contractor has {$this->money($left)} of advance left.");
+                }
+            } elseif (filled($values['reference'] ?? null)) {
+                $same = AccountPayment::query()->whereKeyNot($payment->id)->where('status', 'Paid')->where('reference', $values['reference'])->first();
+                if ($same) {
+                    $this->refuse('reference', "This reference is already used on {$same->number}, {$this->money($same->amount)} to {$same->payee_name}.");
+                }
+            }
+
+            foreach ($lines as $line) {
+                $bill = $bills[$line->account_bill_id];
+                $bill->paid_amount = round((float) $bill->paid_amount - (float) $line->amount, 2);
+                $most = max((float) $line->amount, $bill->payable_now);
+                if ($new[$line->id] > $most) {
+                    $this->refuse('amounts', "{$this->money($most)} can be paid on {$bill->number}. More has to be approved, or the bill corrected, first.");
+                }
+                $bill->paid_amount = round((float) $bill->paid_amount + $new[$line->id], 2);
+                $bill->save();
+                $new[$line->id] > 0 ? $line->update(['amount' => $new[$line->id]]) : $line->delete();
+            }
+
+            $payment->update($values + ['amount' => round($new->sum(), 2)]);
+            $this->followRegister($bills->values(), $payment);
+            $bills->pluck('contractor_id')->unique()->each(fn (?int $id) => $this->fitAdvance($id));
+
+            return $payment;
+        });
+    }
+
+    /** Keeps the payments in step with a bill that is being corrected: not more than its amount, and to its payee. */
+    private function fitPayments(AccountBill $bill, AccountBill $before): void
+    {
+        $lines = AccountPaymentLine::query()->where('account_bill_id', $bill->id)->whereHas('payment', fn ($query) => $query->where('status', 'Paid'))->with('payment')->orderByDesc('id')->get();
+
+        if ($bill->payee_key !== $before->payee_key || $bill->kind !== $before->kind) {
+            foreach ($lines as $index => $line) {
+                if ($line->payment->method === AccountPayment::FROM_ADVANCE) {
+                    $this->lowerPayment($line, (float) $line->amount);
+                    $lines->forget($index);
+                } elseif ($line->payment->lines()->count() > 1 && $bill->payee_key !== $before->payee_key) {
+                    $this->refuse('kind', "{$line->payment->number} also pays other bills of {$before->payee_name}. Delete that payment, or take this bill off it, before changing who is paid.");
+                }
+            }
+        }
+
+        $paid = (float) AccountBill::query()->whereKey($bill->id)->value('paid_amount');
+        $over = round($paid - max(0, (float) $bill->amount - (float) $bill->held_amount), 2);
+        foreach ($lines as $line) {
+            if ($line->payment->payee_name !== $bill->payee_name && $line->payment->lines()->count() === 1) {
+                $line->payment->update(['payee_name' => $bill->payee_name]);
+            }
+            if ($over > 0) {
+                $part = min($over, (float) $line->amount);
+                $this->lowerPayment($line, $part);
+                $over = round($over - $part, 2);
+            }
+        }
+
+        $this->readPaid($bill);
+    }
+
+    private function takeOffPayments(AccountBill $bill): void
+    {
+        $bill->lines()->get()->each(fn (AccountPaymentLine $line) => $this->lowerPayment($line, (float) $line->amount));
+        $this->readPaid($bill);
+    }
+
+    private function readPaid(AccountBill $bill): void
+    {
+        $bill->paid_amount = AccountBill::query()->whereKey($bill->id)->value('paid_amount');
+        $bill->syncOriginalAttribute('paid_amount');
+    }
+
+    /** Takes an amount off a payment. A payment with nothing left on it is deleted with its proof. */
+    public function lowerPayment(AccountPaymentLine $line, float $by): void
+    {
+        abort_unless(TestingMode::on(), 404);
+        $payment = AccountPayment::lockForUpdate()->findOrFail($line->account_payment_id);
+
+        if ($payment->status === 'Paid') {
+            $bill = AccountBill::lockForUpdate()->findOrFail($line->account_bill_id);
+            $bill->update(['paid_amount' => round((float) $bill->paid_amount - $by, 2)]);
+        }
+
+        $left = round((float) $line->amount - $by, 2);
+        $left > 0 ? $line->update(['amount' => $left]) : $line->delete();
+
+        if ($payment->lines()->exists()) {
+            $payment->update(['amount' => round((float) $payment->lines()->sum('amount'), 2)]);
+        } else {
+            $this->deleteFiles($payment->files()->get());
+            $payment->delete();
+        }
+    }
+
+    /** When an advance became smaller, what was taken off bills beyond it is undone, the last first. */
+    public function fitAdvance(?int $contractorId): void
+    {
+        while ($contractorId && ($short = -$this->advanceLeft($contractorId)) > 0) {
+            $line = AccountPaymentLine::query()->whereHas('payment', fn ($query) => $query->where('status', 'Paid')->where('method', AccountPayment::FROM_ADVANCE))
+                ->whereHas('bill', fn ($query) => $query->where('contractor_id', $contractorId))->latest('id')->first();
+            if (! $line) {
+                return;
+            }
+            $this->lowerPayment($line, min($short, (float) $line->amount));
+        }
+    }
+
+    /** @param Collection<int, AccountFile> $files  They leave the disk only once the rest is saved. */
+    public function deleteFiles(Collection $files): void
+    {
+        foreach ($files as $file) {
+            $path = $file->path;
+            $file->delete();
+            DB::afterCommit(fn () => Storage::disk(AccountFile::DISK)->delete($path));
+        }
     }
 
     /** Advance paid to a contractor and not yet taken off a bill. */

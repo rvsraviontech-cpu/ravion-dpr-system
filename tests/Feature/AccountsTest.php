@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AccountBill;
 use App\Models\AccountFile;
 use App\Models\AccountPayment;
+use App\Models\AccountPaymentLine;
 use App\Models\AccountSetting;
 use App\Models\ExpenseInstruction;
 use App\Models\ExpenseType;
@@ -16,6 +17,7 @@ use App\Models\Vendor;
 use App\Models\VendorRelease;
 use App\Services\ReceiptBillService;
 use App\Support\Navigation;
+use App\Support\TestingMode;
 use App\Support\WaitingForYou;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
@@ -65,7 +67,7 @@ class AccountsTest extends TestCase
             'brand_masters' => [['brand_name'], []],
             'pending_material_classifications' => [['status'], []],
             'purchase_order_items' => [['product_name'], ['discount_percent']],
-            'material_receiveds' => [['receipt_number', 'receipt_source', 'vendor_name', 'bill_number', 'received_date', 'status', 'accountant_verification_status'], ['project_id', 'user_id', 'vendor_id', 'subtotal', 'tax_amount', 'other_charges', 'grand_total']],
+            'material_receiveds' => [['receipt_number', 'receipt_source', 'vendor_name', 'bill_number', 'received_date', 'status', 'accountant_verification_status', 'accountant_verified_at'], ['project_id', 'user_id', 'vendor_id', 'accountant_verified_by', 'subtotal', 'tax_amount', 'other_charges', 'grand_total']],
             'material_received_items' => [[], ['material_received_id', 'purchase_order_item_id', 'material_type_id', 'material_variant_id', 'material_specification_id', 'material_grade_id', 'brand_master_id', 'unit_master_id', 'pending_material_classification_id', 'accepted_quantity', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount', 'sort_order']],
             'material_received_charges' => [['name', 'paid_to', 'paid_by'], ['material_received_id', 'paid_separately', 'amount', 'tax_percent', 'tax_amount']],
             'labours' => [['full_name', 'wage_basis'], ['current_daily_rate', 'current_hourly_rate', 'current_monthly_rate', 'normal_shift_hours']],
@@ -556,10 +558,6 @@ class AccountsTest extends TestCase
     public function test_a_delivery_bill_is_marked_partly_paid_and_moves_to_bills_paid_at_the_end(): void
     {
         $this->travelTo('2027-01-02 12:00');
-        Schema::table('material_receiveds', function (Blueprint $table): void {
-            $table->unsignedBigInteger('accountant_verified_by')->nullable();
-            $table->timestamp('accountant_verified_at')->nullable();
-        });
         $this->accountant->role->permissions()->attach(Permission::create(['name' => 'material_received.accountant_verify', 'is_active' => true])->id);
         $this->actingAs($this->accountant->fresh());
         $receipt = $this->receipt(1);
@@ -687,6 +685,126 @@ class AccountsTest extends TestCase
         $this->actingAs($this->ceo)->get(route('accounts.monthly.index', ['topic' => 'Rent']))->assertOk()->assertSee('Godown')->assertDontSee('+ Add a bill');
         $add([['name' => 'x', 'amount' => 1]])->assertForbidden();
         $type('Gardening')->assertForbidden();
+    }
+
+    public function test_testing_mode_is_never_on_at_the_live_site(): void
+    {
+        $bill = $this->monthly('Rent', 500);
+        $gone = fn () => $this->delete(route('accounts.bills.destroy', $bill))->assertNotFound();
+        $gone();
+        $this->get(route('accounts.monthly.index', ['topic' => 'Rent']))->assertDontSee('Testing mode')->assertDontSee('testing-delete');
+
+        $this->testingMode();
+        $this->assertTrue(TestingMode::on());
+        config(['app.url' => 'https://erp.ravionvertex.com']);
+        $gone();
+        config(['app.url' => 'http://localhost']);
+        $this->app['env'] = 'production';
+        $this->assertFalse(TestingMode::on());
+        $this->app['env'] = 'testing';
+        $this->assertNotNull($bill->fresh());
+
+        $this->actingAs($this->ceo)->delete(route('accounts.bills.destroy', $bill))->assertForbidden();
+        $this->actingAs($this->accountant)->get(route('accounts.monthly.index', ['topic' => 'Rent']))->assertSee('Testing mode')->assertSee('testing-delete');
+    }
+
+    public function test_in_testing_mode_a_paid_bill_is_changed_and_deleted_with_its_payments(): void
+    {
+        $this->testingMode();
+        $rent = $this->monthly('Rent', 5000);
+        $phone = $this->monthly('Phone Bill', 300);
+        $this->approved($rent, $phone)->payMany([$rent->id => 5000, $phone->id => 300], ['files' => [$this->photo()]])->assertSessionHas('success');
+        $payment = AccountPayment::sole();
+        $path = $payment->files()->sole()->path;
+        foreach (['accounts.bills.show' => $rent, 'accounts.payments.show' => $payment, 'accounts.payments.edit' => $payment, 'accounts.bills.edit' => $rent] as $page => $record) {
+            $this->get(route($page, $record))->assertOk();
+        }
+        foreach (['accounts.bills.paid', 'accounts.payments.index'] as $page) {
+            $this->get(route($page))->assertOk()->assertSee('testing-delete');
+        }
+
+        // A lower amount lowers the payment. Another payee is refused while the payment covers others too.
+        $change = fn (array $values) => $this->put(route('accounts.bills.update', $rent), $values + ['kind' => 'Monthly expense', 'expense_type' => 'Rent'] + $this->other(4000));
+        $change(['amount' => 5000, 'payee_name' => 'New owner'])->assertSessionHasErrors('kind');
+        $change([])->assertSessionHasNoErrors();
+        $this->assertEquals([4000, 'Paid', 4300], [$rent->fresh()->paid_amount, $rent->fresh()->state, $payment->fresh()->amount]);
+
+        // The payment itself: a wrong amount, and a bill taken off it.
+        $edit = fn (array $amounts) => $this->put(route('accounts.payments.update', $payment), ['amounts' => $amounts, 'paid_on' => '2026-12-31', 'method' => 'Cash', 'money_account_id' => 1]);
+        $edit([$rent->id => 9000, $phone->id => 300])->assertSessionHasErrors('amounts');
+        $edit([$rent->id => 1500, $phone->id => ''])->assertSessionHasNoErrors();
+        $this->assertEquals([1500, 0, 1500, 'Cash', 1], [$rent->fresh()->paid_amount, $phone->fresh()->paid_amount, $payment->fresh()->amount, $payment->fresh()->method, $payment->lines()->count()]);
+        $change(['payee_name' => 'New owner'])->assertSessionHasNoErrors();
+        $this->assertSame(['New owner', 'Waiting'], [$payment->fresh()->payee_name, $rent->fresh()->approval]);
+
+        Storage::disk('local')->assertExists($path);
+        $this->from(route('accounts.bills.show', $rent))->delete(route('accounts.bills.destroy', $rent))->assertRedirect(route('accounts.monthly.index', ['month' => '2026-12', 'topic' => 'Rent']));
+        $this->assertSame([1, 0, 0, 0], [AccountBill::count(), AccountPayment::count(), AccountPaymentLine::count(), AccountFile::count()]);
+        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'Deleted', 'description' => "Account Bill {$rent->number} deleted."]);
+
+        // Only the payment: the bill is open again. Then the type without bills goes as well.
+        $this->pay($phone, 300)->assertSessionHas('success');
+        $this->delete(route('accounts.payments.destroy', AccountPayment::sole()))->assertSessionHas('success');
+        $this->assertEquals([0, 'Approved'], [$phone->fresh()->paid_amount, $phone->fresh()->approval]);
+        $type = fn (string $name) => $this->delete(route('accounts.monthly.remove-type', ExpenseType::where('name', $name)->value('id')));
+        $type('Phone Bill')->assertSessionHasErrors('new_type');
+        $type('Salaries')->assertSessionHasErrors('new_type');
+        $type('Rent')->assertSessionHas('success');
+
+        // With the switch off, today's rules are back.
+        config(['accounts.testing_mode' => false]);
+        $this->pay($phone, 300)->assertSessionHas('success');
+        $this->get(route('accounts.payments.edit', AccountPayment::sole()))->assertNotFound();
+        $this->expectException(\LogicException::class);
+        $phone->fresh()->delete();
+    }
+
+    public function test_in_testing_mode_the_bill_of_a_delivery_can_be_entered_again(): void
+    {
+        $this->testingMode();
+        $receipt = $this->receipt(1);
+        $this->billed($receipt, 'B-1', 10, 300, [['name' => 'Auto', 'amount' => 200, 'paid_by' => 'Engineer']]);
+        [$bill, $auto] = AccountBill::orderBy('id')->get()->all();
+        $this->assertSame('Vendor bill', $bill->kind);
+        $this->actingAs($this->ceo)->post(route('accounts.releases.store'), ['amounts' => [$bill->id => 2500], 'left' => [$bill->id => 3000]])->assertSessionHas('success');
+        $this->actingAs($this->accountant)->pay($bill, 2500)->assertSessionHas('success');
+        $this->pay($auto, 200, ['reference' => 'UPI-2'])->assertSessionHas('success');
+
+        // Corrected on the receipt, although it is paid.
+        $this->billed($receipt, 'B-1', 10, 200, [['id' => $receipt->charges()->value('id'), 'name' => 'Auto', 'amount' => 150, 'paid_by' => 'Engineer']]);
+        $this->assertEquals([2000, 150], [$bill->fresh()->paid_amount, $auto->fresh()->paid_amount]);
+
+        $this->delete(route('accounts.bills.destroy', $bill))->assertSessionHas('success');
+        $fresh = $receipt->fresh(['items']);
+        $this->assertEquals([null, null, 'Pending', null, 1], [$fresh->account_bill_id, $fresh->grand_total, $fresh->accountant_verification_status, $fresh->items[0]->rate, $fresh->charges()->count()]);
+        $this->assertSame(0, VendorRelease::count());
+        $this->delete(route('accounts.bills.destroy', $auto))->assertSessionHas('success');
+        $this->assertSame([0, 0, 0], [$receipt->charges()->count(), AccountBill::count(), AccountPayment::count()]);
+        $this->billed($receipt, 'B-1', 10, 300);
+        $this->assertEquals(3000, AccountBill::sole()->amount);
+    }
+
+    public function test_in_testing_mode_an_advance_that_is_deleted_comes_off_the_bills_it_paid(): void
+    {
+        $this->testingMode();
+        $give = fn (string $kind, float $amount) => $this->bill($amount, ['kind' => $kind, 'contractor_id' => 1, 'project_id' => 1]);
+        $advance = $give('Contractor advance', 1000);
+        $work = $give('Contractor bill', 800);
+        $this->approved($advance, $work)->pay($advance, 1000)->assertSessionHas('success');
+        $this->pay($work, 800, ['method' => 'Advance adjusted'])->assertSessionHas('success');
+
+        $this->put(route('accounts.bills.update', $advance), ['kind' => 'Contractor advance', 'contractor_id' => 1, 'project_id' => 1, 'amount' => 600] + $this->other(600))->assertSessionHasNoErrors();
+        $this->assertEquals(600, $work->fresh()->paid_amount);
+        $this->delete(route('accounts.bills.destroy', $advance))->assertSessionHas('success');
+        $this->assertEquals([0, 0], [$work->fresh()->paid_amount, AccountPayment::count()]);
+    }
+
+    private function testingMode(): void
+    {
+        config(['accounts.testing_mode' => true]);
+        $this->createSimpleTables(['departments' => [['name'], []], 'employee_designations' => [['name'], []]]);
+        (require database_path('migrations/2027_01_03_200000_create_hr_tables.php'))->up();
     }
 
     private function user(string $role, ?string $name = null): User

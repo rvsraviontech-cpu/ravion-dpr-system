@@ -594,6 +594,7 @@ Route::prefix('hr')->name('hr.')->group(function (): void {
         Route::post('attendance', [EmployeeAttendanceController::class, 'store'])->name('attendance.store');
         Route::post('salaries', [SalaryController::class, 'store'])->name('salaries.store');
         Route::post('salaries/{employee}/link', [SalaryController::class, 'link'])->name('salaries.link');
+        Route::delete('employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy')->middleware('testing');
         Route::get('rules', [SalaryRuleController::class, 'edit'])->name('rules.edit');
         Route::patch('rules', [SalaryRuleController::class, 'update'])->name('rules.update');
     });
@@ -634,6 +635,15 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::patch('bills/{bill}/urgent', [AccountApprovalController::class, 'urgent'])->name('bills.urgent');
         Route::patch('bills/{bill}/approved-by-call', [AccountApprovalController::class, 'byCall'])->name('bills.by-call');
         Route::patch('bills/{bill}/ask-again', [AccountApprovalController::class, 'askAgain'])->name('bills.ask-again');
+        // Changes at any stage. These exist only in testing mode.
+        Route::middleware('testing')->group(function (): void {
+            Route::delete('bills/{bill}', [AccountBillController::class, 'destroy'])->name('bills.destroy');
+            Route::delete('contracts/{job}', [ContractorJobController::class, 'destroy'])->name('contracts.destroy');
+            Route::get('payments/{payment}/edit', [AccountPaymentController::class, 'edit'])->name('payments.edit');
+            Route::put('payments/{payment}', [AccountPaymentController::class, 'update'])->name('payments.update');
+            Route::delete('payments/{payment}', [AccountPaymentController::class, 'destroy'])->name('payments.destroy');
+            Route::delete('monthly/types/{type}', [MonthlyExpenseController::class, 'removeType'])->name('monthly.remove-type');
+        });
         Route::get('payments/create', [AccountPaymentController::class, 'create'])->name('payments.create');
         Route::post('payments', [AccountPaymentController::class, 'store'])->name('payments.store');
         Route::post('payments/{payment}/files', [AccountPaymentController::class, 'addFiles'])->name('payments.files');
@@ -728,6 +738,7 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::post('collections/{project}/receive', [ClientReceiptController::class, 'store'])->name('collections.store')->whereNumber('project');
         Route::patch('collections/{project}/paid-before', [ClientCollectionController::class, 'paidBefore'])->name('collections.paid-before')->whereNumber('project');
         Route::post('client-receipts/{receipt}/files', [ClientReceiptController::class, 'addFiles'])->name('collections.files');
+        Route::delete('client-receipts/{receipt}', [ClientReceiptController::class, 'destroy'])->name('collections.destroy')->middleware('testing');
         Route::patch('client-receipts/{receipt}/cancel', [ClientReceiptController::class, 'cancel'])->name('collections.cancel');
     });
 

@@ -22,6 +22,7 @@
             <p class="rounded-lg bg-brand-soft px-4 py-8 text-center text-sm text-brand">Nothing here.</p>
         @else
             @php
+                $change = \App\Support\TestingMode::on() && auth()->user()->hasPermission('accounts.manage');
                 $payments = $bills->mapWithKeys(fn ($bill) => [$bill->id => $bill->lines->pluck('payment')->where('status', 'Paid')->sortBy(['paid_on', 'id'])->values()]);
                 $how = fn ($bill) => $payments[$bill->id]->map(fn ($payment) => collect([$payment->method, $payment->reference])->filter()->implode(' '))->unique()->implode(', ') ?: ($bill->odoo_entry_id ? 'Paid in Odoo' : '-');
                 $on = fn ($bill) => $payments[$bill->id]->last()?->paid_on->format('d M Y') ?? '-';
@@ -37,7 +38,7 @@
             </div>
             <div class="hidden overflow-x-auto sm:block">
                 <table class="sheet">
-                    <thead><tr><th>Number</th><th>To</th><th>For</th><th>Project</th><th>Bill date</th>@if($tab === 'paid')<th>Paid on</th><th>How</th><th>Proof</th>@else<th>Why cancelled</th>@endif<th class="sheet-num">Amount</th></tr></thead>
+                    <thead><tr><th>Number</th><th>To</th><th>For</th><th>Project</th><th>Bill date</th>@if($tab === 'paid')<th>Paid on</th><th>How</th><th>Proof</th>@else<th>Why cancelled</th>@endif<th class="sheet-num">Amount</th>@if($change)<th></th>@endif</tr></thead>
                     <tbody>
                         @foreach($bills as $bill)
                             <tr>
@@ -54,6 +55,7 @@
                                     <td>{{ $bill->reason }}</td>
                                 @endif
                                 <td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($bill->amount) }}</td>
+                                @if($change)<td class="whitespace-nowrap">@include('accounts._change')</td>@endif
                             </tr>
                         @endforeach
                     </tbody>

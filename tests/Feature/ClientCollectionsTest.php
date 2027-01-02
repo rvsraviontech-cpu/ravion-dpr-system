@@ -162,6 +162,18 @@ class ClientCollectionsTest extends TestCase
         $this->actingAs($this->user('Engineer'))->get(route('accounts.collections.index'))->assertForbidden();
     }
 
+    public function test_in_testing_mode_a_payment_is_deleted_from_every_stage(): void
+    {
+        config(['accounts.testing_mode' => true]);
+        Storage::fake('local');
+        $this->receive(400, [1 => 200, 2 => 200], ['files' => [UploadedFile::fake()->image('proof.jpg')]])->assertSessionHas('success');
+        $this->assertSame(2, ClientPaymentReceipt::count());
+        DB::table('client_payment_events')->insert(['contract_id' => 1, 'receipt_id' => 2, 'action' => 'x']);
+        $this->get(route('accounts.collections.show', 1))->assertOk()->assertSee('testing-delete');
+        $this->delete(route('accounts.collections.destroy', ClientPaymentReceipt::latest('id')->first()))->assertSessionHas('success');
+        $this->assertEquals([0, 0, []], [ClientPaymentReceipt::count(), $this->row()['received'], Storage::disk('local')->allFiles()]);
+    }
+
     /* ------------------------------------------------------------ */
 
     private function row(): array
