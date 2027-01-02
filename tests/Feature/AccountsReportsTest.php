@@ -66,7 +66,7 @@ class AccountsReportsTest extends TestCase
             'material_dispatch_items' => [['product_name'], ['material_dispatch_id', ...self::PRODUCT, 'accepted_quantity', 'sort_order']],
         ]);
         DB::table('roles')->insert([['name' => 'Accountant'], ['name' => 'CEO'], ['name' => 'Engineer']]);
-        foreach (['2027_01_02_100000_create_accounts_tables', '2027_01_02_150000_create_contractor_work_tables', '2027_01_02_200000_create_contract_types', '2027_01_02_220000_create_vendor_releases'] as $migration) {
+        foreach (['2027_01_02_100000_create_accounts_tables', '2027_01_02_150000_create_contractor_work_tables', '2027_01_02_200000_create_contract_types', '2027_01_02_220000_create_vendor_releases', '2027_01_03_160000_add_pay_by_and_sites_to_account_bills'] as $migration) {
             (require database_path("migrations/{$migration}.php"))->up();
         }
         DB::table('projects')->insert([['project_name' => 'Lotus Villas', 'status' => 'Active'], ['project_name' => 'Green Heights', 'status' => 'Active']]);

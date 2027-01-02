@@ -92,6 +92,7 @@ class ContractorBillsTest extends TestCase
         (require database_path('migrations/2027_01_02_200000_create_contract_types.php'))->up();
         (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
         (require database_path('migrations/2027_01_02_240000_send_every_expense_to_the_ceo.php'))->up();
+        (require database_path('migrations/2027_01_03_160000_add_pay_by_and_sites_to_account_bills.php'))->up();
         DB::table('project_floors')->insert([['name' => 'Parking', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 1], ['name' => 'First', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 2]]);
         foreach (['approve', 'reject', 'submit', 'view', 'mark_paid'] as $action) {
             $permission = Permission::create(['name' => "weekly_labour_payments.{$action}", 'is_active' => true]);

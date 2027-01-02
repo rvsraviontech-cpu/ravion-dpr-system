@@ -41,7 +41,7 @@
                                     <p class="whitespace-nowrap text-base font-bold text-brand">{{ rupees($bill->to_release) }}</p>
                                 </div>
                                 @if($bill->urgent_at)<p class="font-semibold text-red-700">Urgent: {{ $bill->urgent_reason }}</p>@endif
-                                <p class="text-xs text-gray-600"><a href="{{ route('accounts.bills.show', $bill) }}" class="font-semibold text-accent hover:underline">{{ $bill->number }}</a> · {{ collect([$bill->kind === 'Other' ? null : $bill->kind, $bill->place, $bill->bill_number ? 'Bill '.$bill->bill_number : null, 'dated '.$bill->bill_date->format('d M Y')])->filter()->implode(' · ') }} · due <span class="{{ $bill->due_date->lt(today()) ? 'font-semibold text-red-700' : '' }}">{{ $bill->due_date->format('d M Y') }}</span></p>
+                                <p class="text-xs text-gray-600"><a href="{{ route('accounts.bills.show', $bill) }}" class="font-semibold text-accent hover:underline">{{ $bill->number }}</a> · {{ collect([$bill->kind === 'Other' ? null : $bill->kind, $bill->moved_from, $bill->place, $bill->bill_number ? 'Bill '.$bill->bill_number : null, 'dated '.$bill->bill_date->format('d M Y')])->filter()->implode(' · ') }} · pay by @include('accounts._pay_by')</p>
                                 @if($bill->description)<p>{{ $bill->description }}</p>@endif
                                 @if($bill->to_release < (float) $bill->amount)<p class="text-xs text-gray-600">The bill is {{ rupees($bill->amount) }}, {{ rupees($bill->paid_amount) }} is paid.</p>@endif
                                 @if($bill->saidPaid())<p class="text-xs font-semibold text-yellow-800">The delivery says Accounts already paid this by UPI.</p>@endif
@@ -90,7 +90,7 @@
                                 @php $items = $bill->receipts->flatMap->items; @endphp
                                 <div><dt class="inline font-semibold text-brand">Received:</dt> <dd class="inline">{{ $items->take(4)->map(fn ($item) => $item->display_name.' '.formatQuantity($item->accepted_quantity).' '.$item->unit?->unit_code)->implode(', ') }}{{ $items->count() > 4 ? ' and '.($items->count() - 4).' more' : '' }}</dd></div>
                             @endif
-                            <div><dt class="inline font-semibold text-brand">Pay by:</dt> <dd class="inline">{{ $bill->due_date->format('d M Y') }}@if($bill->due_date->lt(today())) <span class="font-semibold text-red-700">(overdue)</span>@endif</dd></div>
+                            <div><dt class="inline font-semibold text-brand">Pay by:</dt> <dd class="inline">@include('accounts._pay_by')</dd></div>
                             @if((float) $bill->paid_amount > 0)<div><dt class="inline font-semibold text-brand">Already paid:</dt> <dd class="inline">{{ rupees($bill->paid_amount) }}</dd></div>@endif
                             <div><dt class="inline font-semibold text-brand">Noted by {{ $bill->approver?->name }}:</dt> <dd class="inline">{{ $bill->approval_note }}</dd></div>
                         </dl>

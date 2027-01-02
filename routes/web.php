@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Accounts\ApprovalLimitController;
 use App\Http\Controllers\Accounts\ContractorAttendanceController;
 use App\Http\Controllers\Accounts\ContractorController as AccountContractorController;
 use App\Http\Controllers\Accounts\ContractorJobController;
@@ -583,6 +584,7 @@ Route::post('material-received/{materialReceived}/bill-photos', [MaterialReceive
 Route::prefix('accounts')->name('accounts.')->group(function (): void {
     Route::middleware('permission:accounts.view')->group(function (): void {
         Route::get('bills', [AccountBillController::class, 'index'])->name('bills.index');
+        Route::get('bills/paid', [AccountBillController::class, 'paid'])->name('bills.paid');
         Route::get('bills/excel', [AccountBillController::class, 'export'])->name('bills.export');
         Route::get('bills/{bill}', [AccountBillController::class, 'show'])->name('bills.show')->whereNumber('bill');
         Route::get('monthly', [MonthlyExpenseController::class, 'index'])->name('monthly.index');
@@ -601,6 +603,7 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::get('bills/{bill}/edit', [AccountBillController::class, 'edit'])->name('bills.edit');
         Route::put('bills/{bill}', [AccountBillController::class, 'update'])->name('bills.update');
         Route::post('bills/{bill}/files', [AccountBillController::class, 'addFiles'])->name('bills.files');
+        Route::patch('bills/{bill}/pay-by', [AccountBillController::class, 'payBy'])->name('bills.pay-by');
         Route::patch('bills/{bill}/cancel', [AccountBillController::class, 'cancel'])->name('bills.cancel');
         Route::patch('bills/{bill}/check', [AccountBillController::class, 'check'])->name('bills.check');
         Route::patch('bills/{bill}/send-back', [AccountBillController::class, 'sendBack'])->name('bills.send-back');
@@ -627,6 +630,8 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::post('releases', [VendorReleaseController::class, 'store'])->name('releases.store');
         Route::patch('releases/take-back', [VendorReleaseController::class, 'takeBack'])->name('releases.take-back');
         Route::patch('releases/day', [VendorReleaseController::class, 'day'])->name('releases.day');
+        Route::get('approval-limit', [ApprovalLimitController::class, 'edit'])->name('approval-limit.edit');
+        Route::patch('approval-limit', [ApprovalLimitController::class, 'update'])->name('approval-limit.update');
         Route::get('approvals', [AccountApprovalController::class, 'index'])->name('approvals.index');
         Route::patch('approvals/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
         Route::post('monthly/instructions', [MonthlyExpenseController::class, 'store'])->name('monthly.store');

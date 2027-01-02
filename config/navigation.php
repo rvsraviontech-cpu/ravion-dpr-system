@@ -290,6 +290,12 @@ return [
                 'icon' => 'document',
             ],
             [
+                'title' => 'Bills Paid',
+                'route' => 'accounts.bills.paid',
+                'permission' => 'accounts.view',
+                'icon' => 'check',
+            ],
+            [
                 'title' => 'Payments',
                 'route' => 'accounts.payments.index',
                 'permission' => 'accounts.view',
@@ -354,6 +360,25 @@ return [
                 'route' => 'accounts.money-accounts.index',
                 'permission' => 'accounts.manage',
                 'icon' => 'building',
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | ACCOUNTS MASTERS
+    |--------------------------------------------------------------------------
+    */
+
+    [
+        'title' => 'Accounts Masters',
+        'icon' => 'currency',
+        'items' => [
+            [
+                'title' => 'Approval Limit',
+                'route' => 'accounts.approval-limit.edit',
+                'permission' => 'accounts.approve',
+                'icon' => 'check',
             ],
         ],
     ],

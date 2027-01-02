@@ -1,10 +1,6 @@
 <?php
 
 return [
-    // Materials and the charges on a delivery are paid without the CEO up to this amount. Every other
-    // bill needs the CEO's approval, whatever the amount. It counts the whole bill, not each payment.
-    'approval_limit' => 2000,
-
     // Anything without a vendor's credit days is due this many days after its date.
     'days_to_pay' => 7,
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\AuditHelper;
+use App\Models\AccountBill;
 use App\Models\MaterialDispatch;
 use App\Models\MaterialReceived;
 use App\Models\MaterialReceivedCharge;
@@ -16,6 +17,7 @@ use App\Models\ProjectUnit;
 use App\Models\PurchaseOrder;
 use App\Models\UnitMaster;
 use App\Models\Vendor;
+use App\Services\AccountsService;
 use App\Services\MaterialReceiptService;
 use App\Services\ReceiptBillService;
 use Illuminate\Database\Eloquent\Builder;
@@ -803,6 +805,7 @@ class MaterialReceivedController extends Controller
             DB::transaction(function () use ($request, $bills, $materialReceived, $data, $hasBill, $verified, $values, $oldValues, &$storedPaths): void {
                 if ($hasBill) {
                     $bills->save($materialReceived, $data);
+                    $this->keepPayment($request, $materialReceived->accountBill()->first(), $data);
 
                     if ($files = $request->file('bill_photos')) {
                         $this->storeBillPhotos($files, $materialReceived, $storedPaths);
@@ -832,9 +835,9 @@ class MaterialReceivedController extends Controller
         }
 
         // Paid already: the payment with its reference and proof comes next.
-        $bill = $hasBill && $request->input('payment') === 'paid' && auth()->user()->hasPermission('accounts.manage') ? $materialReceived->fresh()->accountBill : null;
+        $bill = $hasBill && in_array($request->input('payment'), ['paid', 'partly'], true) && auth()->user()->hasPermission('accounts.manage') ? $materialReceived->fresh()->accountBill : null;
         if ($bill && $bill->balance > 0 && ($bill->canBePaid() || $bill->to_release > 0)) {
-            return redirect()->route('accounts.payments.create', ['bill' => $bill->id, 'paid' => 1])->with('success', 'The bill is saved. Now enter how it was paid.');
+            return redirect()->route('accounts.payments.create', ['bill' => $bill->id, 'paid' => 1] + ($request->input('payment') === 'partly' ? ['amount' => $data['part_amount']] : []))->with('success', 'The bill is saved. Now enter how it was paid.');
         }
 
         return redirect()->route('material-received.show', $materialReceived)
@@ -874,6 +877,20 @@ class MaterialReceivedController extends Controller
         $this->storeUploadedPhotos($photos, $receipt, [], $storedPaths);
     }
 
+    /** What the accountant says about paying the bill: the latest date, and a part that is paid already. */
+    private function keepPayment(Request $request, AccountBill $bill, array $data): void
+    {
+        if (! auth()->user()->hasPermission('accounts.manage')) {
+            return;
+        }
+        if (($data['payment'] ?? null) === 'partly' && (float) $data['part_amount'] >= $bill->balance) {
+            throw ValidationException::withMessages(['part_amount' => rupees($bill->balance).' is left to pay on this bill. Choose Paid if all of it is paid, or write a lower amount.']);
+        }
+        if ($request->has('pay_by')) {
+            app(AccountsService::class)->payBy($bill, $data['pay_by'] ?? null);
+        }
+    }
+
     private function validateBill(Request $request, ReceiptBillService $bills, MaterialReceived $receipt): array
     {
         $data = $request->validate([
@@ -898,7 +915,13 @@ class MaterialReceivedController extends Controller
             'items.*.tax' => ['nullable', 'numeric', 'between:0,100'],
             'bill_photos' => ['nullable', 'array', 'max:10'],
             'bill_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+            'payment' => ['nullable', Rule::in(['unpaid', 'partly', 'paid'])],
+            'part_amount' => ['nullable', 'required_if:payment,partly', 'numeric', 'gt:0', 'max:9999999999'],
+            'pay_by' => ['nullable', 'date', 'after_or_equal:'.($request->date('bill_date') ?? $receipt->bill_date ?? $receipt->received_date ?? today())->format('Y-m-d')],
         ], [
+            'part_amount.required_if' => 'Write how much of the bill is paid.',
+            'part_amount.gt' => 'Write how much of the bill is paid.',
+            'pay_by.after_or_equal' => 'The "Pay by" date cannot be before the bill date.',
             'vendor_id.required' => 'Choose the vendor printed on the bill.',
             'charges.*.name.required_with' => 'Enter the name of every charge that has an amount.',
             'separate.*.name.required_with' => 'Enter the name of every charge that has an amount.',

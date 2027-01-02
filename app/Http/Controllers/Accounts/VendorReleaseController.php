@@ -29,6 +29,7 @@ class VendorReleaseController extends Controller
             'name' => $own->first()->payee_name,
             'owed' => round($own->sum('balance'), 2),
             'left' => round($own->sum('to_release'), 2),
+            'due' => $own->where('to_release', '>', 0)->min('due_date'),
             'ready' => round($own->sum('payable_now'), 2),
             'back' => $own->filter(fn (AccountBill $bill): bool => $bill->approval === 'Approved' && $bill->payable_now > 0)->pluck('id'),
             'overdue' => round($own->filter(fn (AccountBill $bill): bool => $bill->due_date->lt(today()))->sum('to_release'), 2),
@@ -37,7 +38,7 @@ class VendorReleaseController extends Controller
         ]);
 
         return view('accounts.releases', [
-            'vendors' => $vendors->where('left', '>', 0)->sortBy(fn (array $vendor): array => [$vendor['urgent'] ? 0 : 1, -$vendor['left']])->values(),
+            'vendors' => $vendors->where('left', '>', 0)->sortBy(fn (array $vendor): array => [$vendor['urgent'] ? 0 : 1, $vendor['due']->format('Y-m-d'), -$vendor['left']])->values(),
             'ready' => $vendors->where('ready', '>', 0)->values(),
             'totals' => ['Owed to vendors' => $bills->sum('balance'), 'Waiting for the CEO' => $vendors->sum('left'), 'Released, not paid yet' => $vendors->sum('ready')],
             'history' => VendorRelease::query()->with(['creator', 'lines.bill'])->latest('id')->limit(10)->get(),

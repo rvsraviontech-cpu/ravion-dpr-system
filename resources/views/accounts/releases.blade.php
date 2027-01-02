@@ -39,7 +39,7 @@
                         money(value) { return '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
             @csrf
             <section class="panel">
-                <h2 class="panel-title">One amount for all vendors<p>Shared over urgent bills first, then the oldest. You can change every amount below before you release it.</p></h2>
+                <h2 class="panel-title">One amount for all vendors<p>Shared over urgent bills first, then the nearest "Pay by" date. You can change every amount below before you release it.</p></h2>
                 <div class="flex flex-wrap items-end gap-2">
                     <label class="min-w-0 flex-1 text-sm font-semibold text-brand sm:max-w-xs">Amount ₹<input type="number" step="0.01" min="0" inputmode="decimal" x-model="whole" @keydown.enter.prevent="shareAll()" class="mt-1 {{ $field }} font-normal"></label>
                     <button type="button" class="btn btn-secondary min-h-11" @click="shareAll()" :disabled="! Number(whole)">Share it out</button>
@@ -53,6 +53,7 @@
                         <div>
                             <h3 class="font-bold text-brand">{{ $vendor['name'] }}@if($vendor['urgent']) <span class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">Urgent</span>@endif</h3>
                             <p class="text-sm text-gray-700">{{ rupees($vendor['left']) }} waiting{{ $vendor['ready'] > 0 ? ', '.rupees($vendor['ready']).' can be paid already' : '' }}@if($vendor['overdue'] > 0)<span class="font-semibold text-red-700">, {{ rupees($vendor['overdue']) }} overdue</span>@endif</p>
+                            <p class="text-sm text-gray-700">{{ $vendor['bills']->count() > 1 ? 'First bill to pay by' : 'Pay by' }} @include('accounts._pay_by', ['bill' => $vendor['bills']->sortBy('due_date')->first()])</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <input type="number" step="0.01" min="0" max="{{ $vendor['left'] }}" inputmode="decimal" placeholder="Release ₹" aria-label="Release for {{ $vendor['name'] }}" x-model="vendors[{{ $index }}].amount" @input="share(vendors[{{ $index }}].amount, vendors[{{ $index }}].bills)" class="{{ $field }} min-h-11">
@@ -67,7 +68,7 @@
                                 <div class="grid grid-cols-1 gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
                                     <div class="min-w-0">
                                         <p><a href="{{ route('accounts.bills.show', $bill) }}" class="font-semibold text-accent hover:underline">{{ $bill->number }}</a> {{ collect([$bill->bill_number ? 'Bill '.$bill->bill_number : null, $bill->place])->filter()->implode(' · ') }}</p>
-                                        <p class="text-gray-700">{{ rupees($bill->to_release) }} waiting{{ $bill->to_release < (float) $bill->amount ? ' of '.rupees($bill->amount) : '' }}, due <span class="{{ $bill->due_date->lt(today()) ? 'font-semibold text-red-700' : '' }}">{{ $bill->due_date->format('d M Y') }}</span></p>
+                                        <p class="text-gray-700">{{ rupees($bill->to_release) }} waiting{{ $bill->to_release < (float) $bill->amount ? ' of '.rupees($bill->amount) : '' }}, pay by @include('accounts._pay_by')</p>
                                         @if($items->isNotEmpty())<p class="text-xs text-gray-600">{{ $items->take(3)->map(fn ($item) => $item->display_name.' '.formatQuantity($item->accepted_quantity).' '.$item->unit?->unit_code)->implode(', ') }}{{ $items->count() > 3 ? ' and '.($items->count() - 3).' more' : '' }}</p>@endif
                                         @if($bill->urgent_at)<p class="mt-1 font-semibold text-red-800">Urgent: {{ $bill->urgent_reason }}</p>@endif
                                         <div class="mt-1">@include('accounts._files', ['files' => $bill->files, 'photos' => $bill->receipts->flatMap->photos->where('photo_type', 'Bill / Invoice')])</div>

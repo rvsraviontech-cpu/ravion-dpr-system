@@ -40,15 +40,16 @@ class AccountsExport extends DefaultValueBinder implements FromArray, ShouldAuto
     public static function bills(Collection $bills): self
     {
         return new self(
-            ['ERP number', 'Type', 'Bill date', 'Bill number', 'To', 'Project', 'For', 'Before GST', 'GST', 'Amount', 'Paid', 'Left to pay', 'Due date', 'Status', 'Approval', 'Description'],
+            ['ERP number', 'Type', 'Bill date', 'Bill number', 'To', 'Project', 'For', 'Moved from', 'Before GST', 'GST', 'Amount', 'Paid', 'Left to pay', 'Pay by', 'Status', 'Approval', 'Description'],
             $bills->map(fn (AccountBill $bill): array => [
                 $bill->number, $bill->kind, $bill->bill_date->format('d-m-Y'), $bill->bill_number, $bill->payee_name, $bill->place, $bill->category,
+                $bill->isMove() ? ($bill->fromProject?->project_name ?? 'Head Office') : null,
                 ...($bill->receipts->isEmpty() ? [null, null] : [
                     (float) $bill->amount - (float) $bill->receipts->sum('tax_amount'), (float) $bill->receipts->sum('tax_amount'),
                 ]),
                 (float) $bill->amount, (float) $bill->paid_amount, $bill->balance, $bill->due_date->format('d-m-Y'), $bill->state, $bill->approval, $bill->description,
             ])->all(),
-            ['H', 'I', 'J', 'K', 'L'],
+            ['I', 'J', 'K', 'L', 'M'],
         );
     }
 

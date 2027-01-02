@@ -47,11 +47,11 @@
                 <h2 class="panel-title">Details</h2>
                 <dl class="sheet-details">
                     <dt>To</dt><dd>{{ $bill->payee_name }}</dd>
-                    <dt>Project</dt><dd>{{ $bill->place }}</dd>
+                    @if($bill->isMove())<dt>From</dt><dd>{{ $bill->fromProject?->project_name ?? 'Head Office' }}</dd><dt>To site</dt><dd>{{ $bill->place }}</dd>@else<dt>Project</dt><dd>{{ $bill->place }}</dd>@endif
                     <dt>For</dt><dd>{{ $bill->category ?: '-' }}</dd>
                     <dt>Bill number</dt><dd>{{ $bill->bill_number ?: '-' }}</dd>
                     <dt>Date</dt><dd>{{ $bill->bill_date->format('d M Y') }}</dd>
-                    <dt>Pay by</dt><dd>{{ $bill->due_date->format('d M Y') }}{{ $bill->vendor?->credit_days ? ' ('.$bill->vendor->credit_days.' days credit)' : '' }}</dd>
+                    <dt>Pay by</dt><dd>@include('accounts._pay_by'){{ ! $bill->pay_by_chosen && $bill->vendor?->credit_days ? ' ('.$bill->vendor->credit_days.' days credit)' : '' }}</dd>
                     <dt>Entered by</dt><dd>{{ $bill->creator?->name ?? '-' }}, {{ $bill->created_at->format('d M Y') }}</dd>
                     <dt>Checked by</dt><dd>{{ $bill->checker?->name ?? ($bill->receipts->isNotEmpty() ? 'With the delivery' : '-') }}</dd>
                     @if($bill->description)<dt>Details</dt><dd class="sheet-wide whitespace-pre-line">{{ $bill->description }}</dd>@endif
@@ -174,6 +174,17 @@
                     <form method="POST" action="{{ route('accounts.contractors.release', $bill) }}" class="mt-3" onsubmit="return confirm('Release {{ rupees($bill->held_amount) }}? It can then be paid.')">@csrf @method('PATCH')<button class="btn btn-success w-full min-h-11">Work is approved, release {{ rupees($bill->held_amount) }}</button></form>
                 @endif
             </section>
+
+            @if($manage && $bill->balance > 0 && in_array($bill->status, ['Open', 'To check'], true))
+                <section class="panel">
+                    <h2 class="panel-title">Pay by<p>The latest day {{ $bill->payee_name }} waits. The CEO sees it too.</p></h2>
+                    <form method="POST" action="{{ route('accounts.bills.pay-by', $bill) }}" class="flex gap-2">
+                        @csrf @method('PATCH')
+                        <input type="date" name="pay_by" min="{{ $bill->bill_date->format('Y-m-d') }}" value="{{ old('pay_by', $bill->due_date->format('Y-m-d')) }}" aria-label="Pay by" class="min-w-0 flex-1 rounded-lg border-blue-300 text-sm">
+                        <button class="btn btn-secondary max-sm:min-h-11">Save</button>
+                    </form>
+                </section>
+            @endif
 
             @if($bill->status === 'To check' && $manage)
                 <section class="panel space-y-3">
