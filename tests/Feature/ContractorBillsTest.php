@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AccountBill;
 use App\Models\ContractorJob;
 use App\Models\ContractorLabourDay;
+use App\Models\ContractType;
 use App\Models\Labour;
 use App\Models\LabourRate;
 use App\Models\Permission;
@@ -69,6 +70,8 @@ class ContractorBillsTest extends TestCase
             'material_received_charges' => [['name', 'paid_to', 'paid_by'], ['material_received_id', 'paid_separately', 'amount', 'tax_percent', 'tax_amount']],
             'material_dispatches' => [['dispatch_number', 'source_type', 'dispatch_date', 'status'], ['project_id', 'source_project_id']],
             'material_dispatch_items' => [['product_name'], ['material_dispatch_id', ...$products, 'accepted_quantity', 'sort_order']],
+            'project_floors' => [['name'], ['project_id', 'project_block_id', 'sequence']],
+            'project_blocks' => [['name'], ['project_id']],
             'client_payment_contracts' => [['status'], ['project_id', 'agreed_amount', 'approved_variations']],
         ]);
         DB::table('roles')->insert([['name' => 'Admin'], ['name' => 'Accountant'], ['name' => 'CEO'], ['name' => 'PMO'], ['name' => 'Engineer']]);
@@ -86,6 +89,8 @@ class ContractorBillsTest extends TestCase
         ]);
         (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
         (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
+        (require database_path('migrations/2027_01_02_200000_create_contract_types.php'))->up();
+        DB::table('project_floors')->insert([['name' => 'Parking', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 1], ['name' => 'First', 'project_id' => 1, 'project_block_id' => null, 'sequence' => 2]]);
         foreach (['approve', 'reject', 'submit', 'view', 'mark_paid'] as $action) {
             $permission = Permission::create(['name' => "weekly_labour_payments.{$action}", 'is_active' => true]);
             $permission->roles()->attach(Role::whereIn('name', ['CEO', 'Accountant'])->pluck('id'));
@@ -180,53 +185,111 @@ class ContractorBillsTest extends TestCase
         $this->assertSame('Paid', $bill->fresh()->state);
     }
 
-    public function test_agreed_work_is_billed_only_after_the_pmo_approves_it(): void
+    public function test_bills_stop_at_the_agreed_quantity_and_amount(): void
     {
-        $data = ['contractor_id' => 2, 'project_id' => 1, 'name' => 'Plastering Block A', 'kind' => 'Measured work', 'hold_percent' => 5,
-            'items' => [['name' => 'Internal plaster', 'unit' => 'sq ft', 'quantity' => 1000, 'rate' => 20], ['name' => 'External plaster', 'unit' => 'sq ft', 'quantity' => 500, 'rate' => 30]]];
-        $this->get(route('accounts.contractors.jobs.create', ['contractor' => 2]))->assertOk();
-        $this->post(route('accounts.contractors.jobs.store'), $data)->assertSessionHas('success');
+        $masonry = ContractType::where('name', 'Masonry')->value('id');
+        $data = ['contractor_id' => 2, 'project_id' => 1, 'contract_type_id' => $masonry, 'basis' => 'Slab area', 'hold_percent' => 5,
+            'items' => [['name' => 'Ground floor', 'unit' => 'sq ft', 'quantity' => 1000, 'rate' => 50], ['name' => 'First floor', 'unit' => 'sq ft', 'quantity' => 500, 'rate' => 50]]];
+        $this->get(route('accounts.contracts.create', ['contractor' => 2]))->assertOk()->assertSee('Parking')->assertSee('Masonry');
+        $this->post(route('accounts.contracts.store'), ['items' => [['name' => 'Ground floor', 'rate' => 50]]] + $data)->assertSessionHasErrors(['items.0.quantity', 'items.0.unit']);
+        $this->post(route('accounts.contracts.store'), $data)->assertSessionHas('success');
         $job = ContractorJob::sole();
-        [$inside, $outside] = $job->items->pluck('id')->all();
-        $billJob = fn (array $quantities) => $this->post(route('accounts.contractors.jobs.bill', $job), ['quantities' => $quantities, 'bill_date' => '2027-01-12']);
+        [$ground, $first] = $job->items->pluck('id')->all();
+        $this->assertSame(['Masonry', 'Draft', 'CON-0001'], [$job->name, $job->status, $job->number]);
+        $approve = fn (array $quantities) => $this->actingAs($this->pmo)->patch(route('accounts.contracts.approve', $job), ['approved' => $quantities]);
+        $bill = fn (array $quantities, array $more = []) => $this->actingAs($this->accountant)->post(route('accounts.contracts.bill', $job), $more + ['quantities' => $quantities, 'bill_date' => '2027-01-12']);
 
-        $billJob([$inside => 100])->assertSessionHasErrors('quantities');
-        $this->patch(route('accounts.contractors.jobs.approve', $job), ['approved' => [$inside => 400]])->assertForbidden();
-        $this->actingAs($this->pmo)->patch(route('accounts.contractors.jobs.approve', $job), ['approved' => [$inside => 400, $outside => 0]])->assertSessionHas('success');
+        // A draft can be changed. An award fixes the figures, until work is approved it can be taken back.
+        $approve([$ground => 1])->assertStatus(422);
+        $this->actingAs($this->accountant)->put(route('accounts.contracts.update', $job), ['items' => [['id' => $ground, 'name' => 'Ground floor', 'unit' => 'sq ft', 'quantity' => 1000, 'rate' => 50]], 'award' => 1] + $data)->assertSessionHas('success');
+        $this->assertSame(['Open', 50000.0], [$job->fresh()->status, $job->fresh()->agreed_amount]);
+        $this->put(route('accounts.contracts.update', $job), $data)->assertStatus(422);
+        $this->actingAs($this->pmo)->patch(route('accounts.contracts.reopen', $job))->assertRedirect(route('accounts.contracts.edit', $job));
+        $this->patch(route('accounts.contracts.award', $job))->assertSessionHas('success');
 
-        $this->actingAs($this->accountant);
+        // Never more than agreed, over all bills together.
+        $bill([$ground => 100])->assertSessionHasErrors('quantities');
+        $approve([$ground => 1200])->assertSessionHasErrors('approved');
+        $approve([$ground => 600])->assertSessionHas('success');
+        $this->patch(route('accounts.contracts.reopen', $job))->assertSessionHasErrors('status');
         $this->assertSame(1, ContractorJob::withWorkToBill()->count());
-        $this->get(route('accounts.contractors.jobs.show', $job))->assertOk()->assertSee('Make the bill');
-        $billJob([$inside => 401])->assertSessionHasErrors('quantities');
-        $billJob([$inside => 400])->assertSessionHas('success');
-        $bill = AccountBill::sole();
-        $this->assertEquals([8000, 400, 'Measured work'], [(float) $bill->amount, (float) $bill->held_amount, $bill->category]);
-        $billJob([$inside => 1])->assertSessionHasErrors('quantities');
+        $bill([$ground => 601])->assertSessionHasErrors('quantities');
+        $bill([$ground => 600], ['deduction' => 1000])->assertSessionHasErrors('deduction_reason');
+        $bill([$ground => 600], ['deduction' => 1000, 'deduction_reason' => 'Water'])->assertSessionHas('success');
+        $made = AccountBill::sole();
+        $this->assertEquals([29000, 1450, 'Masonry'], [(float) $made->amount, (float) $made->held_amount, $made->category]);
         $this->assertSame(0, ContractorJob::withWorkToBill()->count());
+        $approve([$ground => 599])->assertSessionHasErrors('approved');
+        $approve([$ground => 1000])->assertSessionHas('success');
+        $bill([$ground => 400])->assertSessionHas('success');
+        $bill([$ground => 1])->assertSessionHasErrors('quantities');
 
-        // Billed work cannot be un-approved, and an approved rate stays.
-        $this->actingAs($this->pmo)->patch(route('accounts.contractors.jobs.approve', $job), ['approved' => [$inside => 399]])->assertSessionHasErrors('approved');
-        $change = fn (array $items) => $this->put(route('accounts.contractors.jobs.update', $job), ['items' => $items] + $data);
-        $change([['id' => $inside, 'name' => 'Internal plaster', 'unit' => 'sq ft', 'quantity' => 1000, 'rate' => 25]])->assertSessionHasErrors('items');
-        $change([['id' => $inside, 'name' => 'Internal plaster', 'unit' => 'sq ft', 'quantity' => 1200, 'rate' => 20]])->assertSessionHas('success');
-        $this->assertSame([$inside], $job->fresh()->items->pluck('id')->all());
+        // A bill typed by hand cannot go around the contract.
+        $typed = ['kind' => 'Contractor bill', 'contractor_id' => 2, 'project_id' => 1, 'bill_date' => '2027-01-12', 'due_date' => '2027-01-20', 'amount' => 500];
+        $this->post(route('accounts.bills.store'), $typed)->assertSessionHasErrors('contractor_id');
+        $this->post(route('accounts.bills.store'), ['project_id' => 2] + $typed)->assertSessionHas('success');
 
-        // Cancelling the bill makes the work billable again.
-        $this->actingAs($this->accountant)->patch(route('accounts.bills.cancel', $bill), ['reason' => 'Wrong']);
-        $this->assertEquals(400, $job->fresh()->items[0]->to_bill);
+        // Extra work sits beside the agreement and needs the CEO.
+        $extra = ['name' => 'Terrace', 'quantity' => 200, 'unit' => 'sq ft', 'rate' => 50, 'reason' => 'Area grew'];
+        $this->post(route('accounts.contracts.extra', $job), ['reason' => ''] + $extra)->assertSessionHasErrors('reason');
+        $this->post(route('accounts.contracts.extra', $job), $extra)->assertSessionHas('success');
+        $item = $job->items()->where('extra_status', 'Waiting')->sole();
+        $approve([$item->id => 200])->assertSessionHas('error');
+        $this->patch(route('accounts.contracts.extra.decide', [$job, $item]), ['decision' => 'approve'])->assertForbidden();
+        $this->actingAs($this->ceo)->get(route('accounts.contracts.index', ['status' => 'extra']))->assertOk()->assertSee('CON-0001');
+        $this->get(route('accounts.contracts.show', $job))->assertOk()->assertSee('Area grew')->assertSee('needed to reject');
+        $this->patch(route('accounts.contracts.extra.decide', [$job, $item]), ['decision' => 'reject'])->assertSessionHasErrors('note');
+        $this->patch(route('accounts.contracts.extra.decide', [$job, $item]), ['decision' => 'approve'])->assertSessionHas('success');
+        $this->assertSame([50000.0, 10000.0, 60000.0], [$job->fresh()->agreed_amount, $job->fresh()->extra_amount, $job->fresh()->limit]);
+        $approve([$item->id => 200])->assertSessionHas('success');
+        $this->actingAs($this->accountant)->get(route('accounts.contracts.show', $job))->assertOk()->assertSee('Make the bill');
+        $bill([$item->id => 200])->assertSessionHas('success');
+        $this->assertEquals([59000, 0], [$job->fresh()->billed_amount, ContractorJob::withWorkToBill()->count()]);
+
+        // Cancelling a bill makes its work billable again. A closed contract takes no more.
+        $this->patch(route('accounts.bills.cancel', $made), ['reason' => 'Wrong'])->assertSessionHas('success');
+        $this->assertEquals(600, $job->fresh()->items[0]->to_bill);
+        $this->actingAs($this->pmo)->patch(route('accounts.contracts.close', $job))->assertSessionHas('success');
+        $bill([$ground => 600])->assertStatus(422);
+    }
+
+    public function test_a_lump_sum_is_billed_in_percent_up_to_its_amount(): void
+    {
+        $data = ['contractor_id' => 2, 'project_id' => 1, 'contract_type_id' => 1, 'name' => 'Plumbing, whole building', 'basis' => 'Lump sum', 'award' => 1, 'items' => [['name' => 'Whole building', 'rate' => 100000.01]]];
+        $this->post(route('accounts.contracts.store'), $data)->assertSessionHas('success');
+        $job = ContractorJob::sole();
+        $item = $job->items[0]->id;
+        foreach ([33.3, 66.6, 100] as $percent) {
+            $this->actingAs($this->pmo)->patch(route('accounts.contracts.approve', $job), ['approved' => [$item => $percent]])->assertSessionHas('success');
+            $left = round($job->fresh()->items[0]->to_bill * 100, 1);
+            $this->actingAs($this->accountant)->post(route('accounts.contracts.bill', $job), ['quantities' => [$item => $left], 'bill_date' => '2027-01-12'])->assertSessionHas('success');
+        }
+        $this->assertSame(100000.01, $job->fresh()->billed_amount);
+        $this->actingAs($this->pmo)->patch(route('accounts.contracts.approve', $job), ['approved' => [$item => 101]])->assertSessionHasErrors('approved');
+        $this->get(route('accounts.contracts.index'))->assertOk()->assertSee('Plumbing, whole building');
+    }
+
+    public function test_contract_types_can_be_added_and_hidden(): void
+    {
+        $this->post(route('accounts.contracts.types.store'), ['name' => 'Masonry'])->assertSessionHasErrors('name');
+        $this->post(route('accounts.contracts.types.store'), ['name' => 'Lift work'])->assertSessionHas('success');
+        $type = ContractType::where('name', 'Lift work')->sole();
+        $this->get(route('accounts.contracts.types.index'))->assertOk()->assertSee('Lift work');
+        $this->put(route('accounts.contracts.types.update', $type), ['name' => 'Lift work'])->assertSessionHas('success');
+        $this->get(route('accounts.contracts.create'))->assertOk()->assertDontSee('Lift work');
     }
 
     public function test_labour_under_a_contract_is_not_billed_by_the_day(): void
     {
-        $job = ContractorJob::create(['contractor_id' => 1, 'project_id' => 1, 'name' => 'Shuttering', 'kind' => ContractorJob::FIXED]);
+        $job = ContractorJob::create(['contractor_id' => 1, 'project_id' => 1, 'name' => 'Shuttering', 'status' => 'Open']);
         $this->present(1, '2027-01-04');
         $choice = ['project_id' => 1, 'from' => '2027-01-01', 'to' => '2027-01-31', 'labour' => [1]];
         $this->post(route('accounts.contractors.attendance.cover', 1), $choice + ['job_id' => $job->id])->assertSessionHas('success');
         $this->assertCount(0, app(ContractorLabourService::class)->unbilled());
-        $this->get(route('accounts.contractors.jobs.show', $job))->assertOk()->assertSee('Labour days covered');
+        $this->get(route('accounts.contracts.show', $job))->assertOk()->assertSee('Labour days covered');
         $this->bill([1], 800)->assertSessionHasErrors('labour');
 
-        $this->patch(route('accounts.contractors.jobs.uncover', $job), ['from' => '2027-01-04', 'to' => '2027-01-04'])->assertSessionHas('success');
+        $this->patch(route('accounts.contracts.uncover', $job), ['from' => '2027-01-04', 'to' => '2027-01-04'])->assertSessionHas('success');
         $this->bill([1], 800)->assertSessionHas('success');
     }
 

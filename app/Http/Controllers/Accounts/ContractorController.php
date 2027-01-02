@@ -49,7 +49,7 @@ class ContractorController extends Controller
         return view('accounts.contractors.show', [
             'contractor' => $contractor,
             'unbilled' => $this->labour->unbilled($contractor->id),
-            'jobs' => ContractorJob::query()->where('contractor_id', $contractor->id)->with(['project', 'items.billedLines'])->orderByRaw("status = 'Closed'")->latest('id')->get(),
+            'jobs' => ContractorJob::query()->where('contractor_id', $contractor->id)->with(['project', 'type', 'items', 'bills'])->orderByRaw("status = 'Closed'")->latest('id')->get(),
             'bills' => $bills,
             'totals' => [
                 'Billed' => (float) $open->sum('amount'),

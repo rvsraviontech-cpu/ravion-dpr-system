@@ -40,7 +40,7 @@ class ContractorAttendanceController extends Controller
             'from' => $from,
             'to' => $to,
             'projects' => Project::query()->orderBy('project_name')->pluck('project_name', 'id'),
-            'jobs' => ContractorJob::query()->where('contractor_id', $contractor->id)->where('project_id', $projectId)->where('status', 'Open')->pluck('name', 'id'),
+            'jobs' => ContractorJob::query()->where('contractor_id', $contractor->id)->where('project_id', $projectId)->where('status', 'Open')->get()->mapWithKeys(fn (ContractorJob $job): array => [$job->id => "{$job->number}, {$job->name}"]),
         ]);
     }
 
@@ -77,11 +77,11 @@ class ContractorAttendanceController extends Controller
     {
         $data = $request->validate($this->choice() + [
             'job_id' => ['required', Rule::exists('contractor_jobs', 'id')->where('contractor_id', $contractor->id)->where('project_id', $request->integer('project_id'))->where('status', 'Open')],
-        ], ['labour.required' => 'Choose at least one labourer.', 'job_id.required' => 'Choose the work that already pays for these days.']);
+        ], ['labour.required' => 'Choose at least one labourer.', 'job_id.required' => 'Choose the contract that already pays for these days.']);
         $job = ContractorJob::findOrFail($data['job_id']);
         $days = $this->labour->cover($job, $data['from'], $data['to'], $data['labour']);
 
-        return redirect()->route('accounts.contractors.jobs.show', $job)->with('success', "{$days} attendance days are covered by this work and will not be billed.");
+        return redirect()->route('accounts.contracts.show', $job)->with('success', "{$days} attendance days are covered by this contract and will not be billed.");
     }
 
     /** Days put under a contract by mistake can be billed again. */
