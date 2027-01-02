@@ -115,7 +115,7 @@ class SalaryService
         return ($counts[EmployeeAttendance::ABSENT] ?? 0) + ($counts[EmployeeAttendance::HALF] ?? 0) / 2;
     }
 
-    /** @return array<string, array{state: string, hand: bool, used: ?UserActiveDay}> by date */
+    /** @return array<string, array{state: string, off: bool, hand: bool, used: ?UserActiveDay}> by date */
     private function days(Employee $employee, CarbonImmutable $month, array $rules, Collection $marked, Collection $used): array
     {
         $marked = $marked->keyBy(fn (EmployeeAttendance $day): string => $day->date->toDateString());
@@ -125,15 +125,17 @@ class SalaryService
         for ($day = $month; $day->lte($month->endOfMonth()); $day = $day->addDay()) {
             $date = $day->toDateString();
             $hand = $marked->get($date);
+            $off = filled($rules['hr_weekly_off']) && $day->dayOfWeek === (int) $rules['hr_weekly_off'];
             $days[$date] = [
                 'state' => match (true) {
                     ! $employee->worksOn($day) => self::NOT_EMPLOYED,
                     $hand !== null => $hand->status,
-                    $rules['hr_weekly_off'] !== '' && $rules['hr_weekly_off'] !== null && $day->dayOfWeek === (int) $rules['hr_weekly_off'] => self::OFF,
+                    $off => self::OFF,
                     $used->has($date) => EmployeeAttendance::PRESENT,
                     $day->isAfter(today()) => self::TO_COME,
                     default => self::EMPTY,
                 },
+                'off' => $off,
                 'hand' => $hand !== null,
                 'used' => $used->get($date),
             ];

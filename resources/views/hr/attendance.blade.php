@@ -12,7 +12,8 @@
     ];
     $meaning = ['P' => 'Present', 'H' => 'Half day', 'A' => 'Absent', 'O' => 'Holiday', 'W' => 'Weekly off', '?' => 'No entry yet'];
     $today = today()->toDateString();
-    $cells = $rows->map(fn ($row) => collect($row['days'])->map(fn ($day) => $letters[$day['state']]));
+    $markOf = fn ($day) => $day['state'] === Salary::TO_COME && $day['off'] ? 'W' : $letters[$day['state']];
+    $cells = $rows->map(fn ($row) => collect($row['days'])->map($markOf));
     $empty = $rows->sum(fn ($row) => $row['counts'][Salary::EMPTY] ?? 0);
 @endphp
 <div class="bright mx-auto max-w-full space-y-5">
@@ -57,12 +58,12 @@
         <div class="overflow-x-auto">
             <table class="sheet !w-auto">
                 <thead><tr>
-                    <th class="sticky left-0 z-10 min-w-32">Employee</th>
+                    <th class="sticky left-0 z-10 min-w-28">Employee</th>
                     @foreach(array_keys($rows->first()['days']) as $date)
                         @php $day = \Carbon\CarbonImmutable::parse($date); @endphp
-                        <th class="!p-0 text-center"><button type="button" @if($manage) @click="everyone('{{ $date }}')" @else disabled @endif aria-label="{{ $day->format('d M') }} for everyone" @class(['w-8 py-1 text-center leading-4', 'bg-gold text-brand' => $date === $today])>{{ $day->day }}<span class="block text-[10px] font-normal">{{ substr($day->format('D'), 0, 2) }}</span></button></th>
+                        <th class="!p-0 text-center"><button type="button" @if($manage) @click="everyone('{{ $date }}')" @else disabled @endif aria-label="{{ $day->format('d M') }} for everyone" @class(['w-8 py-1 sm:w-6 text-center leading-4', 'bg-gold text-brand' => $date === $today])>{{ $day->day }}<span class="block text-[10px] font-normal">{{ substr($day->format('D'), 0, 2) }}</span></button></th>
                     @endforeach
-                    <th class="sheet-num">Paid days</th><th class="sheet-num">Leave left</th>
+                    <th class="sheet-num">Paid<br>days</th><th class="sheet-num">Leave<br>left</th>
                 </tr></thead>
                 <tbody>
                     @foreach($rows as $id => $row)
@@ -73,14 +74,14 @@
                             </td>
                             @foreach($row['days'] as $date => $day)
                                 @php
-                                    $letter = $letters[$day['state']];
+                                    $mark = $markOf($day);
                                     $used = $day['used'] ? 'used the ERP '.$day['used']->first_used_at->format('h:i A').' to '.$day['used']->last_used_at->format('h:i A') : null;
                                     $title = collect([\Carbon\CarbonImmutable::parse($date)->format('d M'), $day['state'], $day['hand'] ? 'marked by hand' : null, $used])->filter()->implode(', ');
                                 @endphp
-                                <td class="!p-0 text-center">
-                                    <button type="button" title="{{ $title }}" aria-label="{{ $row['employee']->name }}, {{ $title }}" @if($manage) @click="put({{ $id }}, '{{ $date }}')" @endif @disabled(! $manage || $letter === '-')
-                                            class="h-8 w-8 text-xs {{ $day['hand'] ? 'font-bold underline' : '' }} {{ $tones[$letter] }}"
-                                            @if($manage) :class="marks[{{ $id }}]?.['{{ $date }}'] !== undefined && tones[shown[{{ $id }}]['{{ $date }}']] + ' !font-bold ring-2 ring-inset ring-accent'" x-text="shown[{{ $id }}]['{{ $date }}']" @endif>{{ $letter }}</button>
+                                <td class="!p-0 text-center !align-middle">
+                                    <button type="button" title="{{ $title }}" aria-label="{{ $row['employee']->name }}, {{ $title }}" @if($manage) @click="put({{ $id }}, '{{ $date }}')" @endif @disabled(! $manage || $mark === '-')
+                                            class="h-8 w-8 text-xs sm:w-6 {{ $day['hand'] ? 'font-bold underline' : '' }} {{ $manage ? '' : $tones[$mark] }}"
+                                            @if($manage) :class="tones[shown[{{ $id }}]['{{ $date }}']] + (marks[{{ $id }}]?.['{{ $date }}'] !== undefined ? ' !font-bold ring-2 ring-inset ring-accent' : '')" x-text="shown[{{ $id }}]['{{ $date }}']" @endif>{{ $mark }}</button>
                                 </td>
                             @endforeach
                             <td class="sheet-num font-semibold">{{ formatQuantity($row['paid']) }}</td>
@@ -95,7 +96,7 @@
             @foreach($meaning as $letter => $text)<span class="inline-flex items-center gap-1.5"><span class="inline-block w-5 rounded border border-blue-200 text-center leading-5 {{ $tones[$letter] }}">{{ $letter }}</span>{{ $text }}</span>@endforeach
             <span><span class="font-bold underline">Underlined</span> marked by hand</span>
         </div>
-        @if($empty > 0)<p class="mt-3 text-sm text-red-700">{{ $empty }} {{ $empty === 1 ? 'day has' : 'days have' }} no entry yet. Mark {{ $empty === 1 ? 'it' : 'them' }} before the salaries are sent.</p>@endif
+        @if($empty > 0)<p x-show="! count" class="mt-3 text-sm text-red-700">{{ $empty }} {{ $empty === 1 ? 'day has' : 'days have' }} no entry yet. Mark {{ $empty === 1 ? 'it' : 'them' }} before the salaries are sent.</p>@endif
 
         @if($manage)
             <form x-ref="form" method="POST" action="{{ route('hr.attendance.store') }}" @submit="$el.sending = true" x-show="count" x-cloak class="fixed inset-x-4 bottom-20 z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand px-4 py-3 text-white shadow-lg sm:left-auto sm:right-6 lg:bottom-4">
