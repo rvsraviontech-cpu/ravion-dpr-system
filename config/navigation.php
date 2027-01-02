@@ -290,6 +290,12 @@ return [
                 'icon' => 'scale',
             ],
             [
+                'title' => 'Contracts',
+                'route' => 'accounts.contracts.index',
+                'permission' => 'contractor_jobs.view',
+                'icon' => 'document',
+            ],
+            [
                 'title' => 'Contractor Bills',
                 'route' => 'accounts.contractors.index',
                 'permission' => 'contractor_jobs.view',

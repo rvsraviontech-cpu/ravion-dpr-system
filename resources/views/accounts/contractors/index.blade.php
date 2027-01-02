@@ -4,7 +4,7 @@
 <div class="bright mx-auto max-w-full space-y-5">
     <div class="page-hero">
         <h1>Contractor Bills</h1>
-        <p class="mt-1 text-sm text-blue-100">Labour days to bill, work in stages, and the money held back.</p>
+        <p class="mt-1 text-sm text-blue-100">Labour days to bill, work on contracts, and the money held back.</p>
     </div>
 
     @include('accounts._messages')

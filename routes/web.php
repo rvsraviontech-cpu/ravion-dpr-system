@@ -3,6 +3,7 @@
 use App\Http\Controllers\Accounts\ContractorAttendanceController;
 use App\Http\Controllers\Accounts\ContractorController as AccountContractorController;
 use App\Http\Controllers\Accounts\ContractorJobController;
+use App\Http\Controllers\Accounts\ContractTypeController;
 use App\Http\Controllers\Accounts\ProjectCostController;
 use App\Http\Controllers\Accounts\ApprovalController as AccountApprovalController;
 use App\Http\Controllers\Accounts\BillController as AccountBillController;
@@ -613,19 +614,27 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
     Route::middleware('permission:contractor_jobs.view')->group(function (): void {
         Route::get('contractors', [AccountContractorController::class, 'index'])->name('contractors.index');
         Route::get('contractors/{contractor}', [AccountContractorController::class, 'show'])->name('contractors.show');
-        Route::get('jobs/{job}', [ContractorJobController::class, 'show'])->name('contractors.jobs.show')->whereNumber('job');
+        Route::get('contracts', [ContractorJobController::class, 'index'])->name('contracts.index');
+        Route::get('contracts/{job}', [ContractorJobController::class, 'show'])->name('contracts.show')->whereNumber('job');
     });
 
     Route::middleware('permission:contractor_jobs.manage')->group(function (): void {
         Route::patch('contractors/{contractor}/terms', [AccountContractorController::class, 'terms'])->name('contractors.terms');
-        Route::get('jobs/create', [ContractorJobController::class, 'create'])->name('contractors.jobs.create');
-        Route::post('jobs', [ContractorJobController::class, 'store'])->name('contractors.jobs.store');
-        Route::get('jobs/{job}/edit', [ContractorJobController::class, 'edit'])->name('contractors.jobs.edit');
-        Route::put('jobs/{job}', [ContractorJobController::class, 'update'])->name('contractors.jobs.update');
+        Route::get('contracts/create', [ContractorJobController::class, 'create'])->name('contracts.create');
+        Route::post('contracts', [ContractorJobController::class, 'store'])->name('contracts.store');
+        Route::get('contracts/{job}/edit', [ContractorJobController::class, 'edit'])->name('contracts.edit');
+        Route::put('contracts/{job}', [ContractorJobController::class, 'update'])->name('contracts.update');
+        Route::patch('contracts/{job}/award', [ContractorJobController::class, 'award'])->name('contracts.award');
+        Route::post('contracts/{job}/extra', [ContractorJobController::class, 'addExtra'])->name('contracts.extra');
+        Route::get('contract-types', [ContractTypeController::class, 'index'])->name('contracts.types.index');
+        Route::post('contract-types', [ContractTypeController::class, 'store'])->name('contracts.types.store');
+        Route::put('contract-types/{type}', [ContractTypeController::class, 'update'])->name('contracts.types.update');
     });
 
     Route::middleware('permission:contractor_jobs.approve')->group(function (): void {
-        Route::patch('jobs/{job}/approve', [ContractorJobController::class, 'approve'])->name('contractors.jobs.approve');
+        Route::patch('contracts/{job}/approve', [ContractorJobController::class, 'approve'])->name('contracts.approve');
+        Route::patch('contracts/{job}/correct', [ContractorJobController::class, 'reopen'])->name('contracts.reopen');
+        Route::patch('contracts/{job}/close', [ContractorJobController::class, 'close'])->name('contracts.close');
         Route::patch('bills/{bill}/release', [AccountContractorController::class, 'release'])->name('contractors.release');
     });
 
@@ -634,9 +643,11 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::post('contractors/{contractor}/attendance', [ContractorAttendanceController::class, 'store'])->name('contractors.attendance.bill');
         Route::post('contractors/{contractor}/attendance/covered', [ContractorAttendanceController::class, 'cover'])->name('contractors.attendance.cover');
         Route::patch('contractors/{contractor}/missing-rates', [ContractorAttendanceController::class, 'rates'])->name('contractors.rates');
-        Route::patch('jobs/{job}/labour-days', [ContractorAttendanceController::class, 'uncover'])->name('contractors.jobs.uncover');
-        Route::post('jobs/{job}/bill', [ContractorJobController::class, 'bill'])->name('contractors.jobs.bill');
+        Route::patch('contracts/{job}/labour-days', [ContractorAttendanceController::class, 'uncover'])->name('contracts.uncover');
+        Route::post('contracts/{job}/bill', [ContractorJobController::class, 'bill'])->name('contracts.bill');
     });
+
+    Route::patch('contracts/{job}/extra/{item}', [ContractorJobController::class, 'decideExtra'])->name('contracts.extra.decide')->middleware('permission:contract_extras.approve');
 
     Route::middleware('permission:project_costs.view')->group(function (): void {
         Route::get('project-costs', [ProjectCostController::class, 'index'])->name('costs.index');

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccountBill;
 use App\Models\AccountFile;
 use App\Models\Contractor;
+use App\Models\ContractorJob;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\Vendor;
@@ -281,6 +282,15 @@ class BillController extends Controller
         $moved = (new AccountBill($payee))->payee_key !== $bill->payee_key;
         if ($bill->exists && (float) $bill->paid_amount > 0 && ($moved || $kind !== $bill->kind)) {
             throw ValidationException::withMessages(['kind' => "{$bill->number} already has a payment, so who is paid cannot change. Cancel the payment first."]);
+        }
+
+        // A bill for contract work is made on the contract, which knows how much may still be billed.
+        if ($kind === AccountBill::CONTRACTOR && (! $bill->exists || $moved || (float) $data['amount'] > (float) $bill->amount || (int) ($data['project_id'] ?? 0) !== (int) $bill->project_id)) {
+            $contract = ContractorJob::query()->where('contractor_id', $data['contractor_id'])->where('status', 'Open')
+                ->when($data['project_id'] ?? null, fn (Builder $query, $id) => $query->where('project_id', $id))->first();
+            if ($contract) {
+                throw ValidationException::withMessages(['contractor_id' => "This contractor has the contract {$contract->number}, {$contract->name}. Make the bill there, so that it stays within the agreed amount."]);
+            }
         }
 
         if ($kind === AccountBill::VENDOR) {

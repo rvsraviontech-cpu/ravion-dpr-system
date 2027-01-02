@@ -99,11 +99,12 @@
                     </table>
                 </div>
                 @if($jobs->isNotEmpty())
-                    <details class="mt-4 text-sm">
-                        <summary class="cursor-pointer font-semibold text-accent">These days are already paid by a fixed or measured contract</summary>
+                    <p class="mt-4 rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 text-sm text-yellow-900">This contractor has a contract on this project. Bill only the days that the contract does not pay for.</p>
+                    <details class="mt-2 text-sm">
+                        <summary class="cursor-pointer font-semibold text-accent">These days are already paid by the contract</summary>
                         <div class="mt-2 flex flex-col gap-2 rounded-lg bg-brand-soft p-3 sm:flex-row sm:items-end">
                             <label class="{{ $label }} flex-1">Covered by
-                                <select name="job_id" class="{{ $field }}"><option value="">Choose the work</option>@foreach($jobs as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
+                                <select name="job_id" class="{{ $field }}"><option value="">Choose the contract</option>@foreach($jobs as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
                             </label>
                             <button class="btn btn-secondary max-sm:min-h-11" formnovalidate formaction="{{ route('accounts.contractors.attendance.cover', $contractor) }}" :disabled="! chosen.length">Do not bill the chosen people</button>
                         </div>

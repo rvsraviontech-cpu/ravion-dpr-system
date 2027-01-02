@@ -57,7 +57,8 @@ class PermissionCatalogue
         ],
         'Accounts' => [
             'accounts' => 'Bills & Payments',
-            'contractor_jobs' => 'Contractor Bills',
+            'contractor_jobs' => 'Contracts & Contractor Bills',
+            'contract_extras' => 'Extra Work on Contracts',
             'project_costs' => 'Project Cost',
         ],
         'Planning & Reports' => [

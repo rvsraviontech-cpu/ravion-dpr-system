@@ -27,6 +27,10 @@ class WaitingForYou
             $add('Phone approvals to confirm', AccountBill::query()->where('status', 'Open')->where('approval', 'Approved')->where('approved_by_call', true)->whereNull('call_confirmed_at')->count(), route('accounts.approvals.index').'#calls');
         }
 
+        if ($can('contract_extras.approve')) {
+            $add('Extra work to approve', ContractorJob::withExtraWaiting()->count(), route('accounts.contracts.index', ['status' => 'extra']));
+        }
+
         if ($can('contractor_jobs.approve')) {
             $add('Held amounts to release', AccountBill::query()->unpaid()->where('held_amount', '>', 0)->count(), route('accounts.contractors.index'));
         }

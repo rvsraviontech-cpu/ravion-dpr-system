@@ -14,7 +14,7 @@
             <p class="mt-1 text-sm text-blue-100">{{ (float) $contractor->hold_percent ? (float) $contractor->hold_percent.'% held back until the work is approved' : 'Paid in full, nothing held back' }}{{ (float) $contractor->commission_percent ? '. Commission '.(float) $contractor->commission_percent.'% on labour' : '' }}.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            @if($manage)<a href="{{ route('accounts.contractors.jobs.create', ['contractor' => $contractor->id]) }}" class="btn btn-primary max-sm:min-h-11">Add work</a>@endif
+            @if($manage)<a href="{{ route('accounts.contracts.create', ['contractor' => $contractor->id]) }}" class="btn btn-primary max-sm:min-h-11">Award a contract</a>@endif
             <a href="{{ route('accounts.contractors.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </div>
@@ -53,21 +53,22 @@
             </section>
 
             <section class="panel">
-                <h2 class="panel-title">Work by stages or quantity<p>For a fixed contract or measured work. Labour paid by days does not need it.</p></h2>
+                <h2 class="panel-title">Contracts<p>Labour paid by days does not need one.</p></h2>
                 @if($jobs->isEmpty())
                     <p class="text-sm text-gray-600">None yet.</p>
                 @else
                     <div class="overflow-x-auto">
                         <table class="sheet">
-                            <thead><tr><th>Work</th><th class="max-sm:hidden">Project</th><th class="sheet-num max-sm:hidden">Agreed</th><th class="sheet-num">Approved</th><th class="sheet-num">Billed</th></tr></thead>
+                            <thead><tr><th>Contract</th><th class="max-sm:hidden">Project</th><th class="sheet-num">Agreed</th><th class="sheet-num max-sm:hidden">Extra</th><th class="sheet-num">Billed</th><th class="max-sm:hidden">Status</th></tr></thead>
                             <tbody>
                                 @foreach($jobs as $job)
                                     <tr>
-                                        <td><a href="{{ route('accounts.contractors.jobs.show', $job) }}" class="font-semibold text-accent hover:underline">{{ $job->name }}</a><div class="text-xs text-gray-600">{{ $job->kind }}{{ $job->status === 'Closed' ? ', closed' : '' }}</div></td>
+                                        <td><a href="{{ route('accounts.contracts.show', $job) }}" class="font-semibold text-accent hover:underline">{{ $job->number }}</a> {{ $job->name }}<div class="text-xs text-gray-600">{{ $job->basis }}</div></td>
                                         <td class="max-sm:hidden">{{ $job->project?->project_name }}</td>
-                                        <td class="sheet-num whitespace-nowrap max-sm:hidden">{{ rupees($job->items->sum('amount')) }}</td>
-                                        <td class="sheet-num whitespace-nowrap">{{ rupees($job->items->sum(fn ($item) => $item->approved_quantity * $item->rate)) }}</td>
-                                        <td class="sheet-num whitespace-nowrap">{{ rupees($job->items->sum(fn ($item) => $item->billedLines->sum('amount'))) }}</td>
+                                        <td class="sheet-num whitespace-nowrap">{{ rupees($job->agreed_amount) }}</td>
+                                        <td class="sheet-num whitespace-nowrap max-sm:hidden">{{ $job->extra_amount > 0 ? rupees($job->extra_amount) : '-' }}</td>
+                                        <td class="sheet-num whitespace-nowrap">{{ rupees($job->billed_amount) }}</td>
+                                        <td class="max-sm:hidden">@include('accounts.contracts._status')</td>
                                     </tr>
                                 @endforeach
                             </tbody>
