@@ -55,7 +55,10 @@ class Navigation
                     || (str_ends_with($route, '.index')
                         && request()->routeIs(substr($route, 0, -5) . '*'));
 
-                if ($matches && (! $best || strlen($route) > strlen($best['route']))) {
+                // A page with its own entry is that entry, even when a module's list has a longer name.
+                $exact = request()->routeIs($route);
+
+                if ($matches && (! $best || ($exact && ! request()->routeIs($best['route'])) || (! request()->routeIs($best['route']) && strlen($route) > strlen($best['route'])))) {
                     $best = [
                         'section' => $section['title'],
                         'title' => $item['title'],

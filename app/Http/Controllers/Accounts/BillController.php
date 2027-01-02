@@ -6,11 +6,14 @@ use App\Exports\AccountsExport;
 use App\Http\Controllers\Controller;
 use App\Models\AccountBill;
 use App\Models\AccountFile;
+use App\Models\AccountPayment;
+use App\Models\AccountPaymentLine;
 use App\Models\AccountSetting;
 use App\Models\Contractor;
 use App\Models\ExpenseInstruction;
 use App\Models\ExpenseType;
 use App\Models\ContractorJob;
+use App\Models\MoneyAccount;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\Vendor;
@@ -29,14 +32,20 @@ use Maatwebsite\Excel\Facades\Excel;
 class BillController extends Controller
 {
     public const TABS = [
-        'pay' => 'To pay', 'overdue' => 'Overdue', 'waiting' => 'Waiting for CEO', 'check' => 'To check', 'held' => 'Held back',
-        'paid' => 'Paid', 'cancelled' => 'Cancelled', 'all' => 'All',
+        'pay' => 'To pay', 'overdue' => 'Overdue', 'soon' => 'Next 3 days', 'waiting' => 'Waiting for CEO', 'check' => 'To check', 'held' => 'Held back',
     ];
+
+    /** Bills that are done with have a page of their own. */
+    public const DONE_TABS = ['paid' => 'Paid', 'cancelled' => 'Cancelled'];
 
     public function __construct(private AccountsService $accounts) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if (array_key_exists($request->input('tab'), self::DONE_TABS)) {
+            return redirect()->route('accounts.bills.paid', $request->query());
+        }
+
         $tab = array_key_exists($request->input('tab'), self::TABS) ? $request->input('tab') : 'pay';
         $due = fn (): Builder => AccountBill::query()->due();
         $left = fn (Builder $query): float => (float) $query->sum(DB::raw('amount - paid_amount - held_amount'));
@@ -44,12 +53,12 @@ class BillController extends Controller
         return view('accounts.bills.index', [
             'tab' => $tab,
             'tabs' => self::TABS,
-            'bills' => $this->filtered($request, $tab)->with(['project', 'receipts', 'charges'])->paginate(25)->withQueryString(),
+            'bills' => $this->filtered($request, $tab)->with(['project', 'fromProject', 'receipts', 'charges'])->paginate(25)->withQueryString(),
             'projects' => $this->projects(),
             'totals' => [
                 'Left to pay' => [$left($due()), 'pay'],
                 'Overdue' => [$left($due()->where('due_date', '<', today())), 'overdue'],
-                'Due in 7 days' => [$left($due()->whereBetween('due_date', [today(), today()->addDays(7)])), 'pay'],
+                'Pay in the next 3 days' => [$left($due()->whereBetween('due_date', [today(), today()->addDays(AccountBill::SOON)])), 'soon'],
                 'Waiting for CEO' => [round((float) AccountBill::query()->forCeo()->get()->sum('to_release'), 2), 'waiting'],
             ],
             'instructions' => ExpenseInstruction::query()->toNote()->with('creator')->orderBy('id')->get(),
@@ -57,9 +66,25 @@ class BillController extends Controller
         ]);
     }
 
+    /** Bills that are paid in full, the last paid first. */
+    public function paid(Request $request): View
+    {
+        $tab = array_key_exists($request->input('tab'), self::DONE_TABS) ? $request->input('tab') : 'paid';
+        $query = $this->filtered($request, $tab);
+
+        return view('accounts.bills.paid', [
+            'tab' => $tab,
+            'tabs' => self::DONE_TABS,
+            'total' => (float) (clone $query)->reorder()->sum('amount'),
+            'bills' => $query->with(['project', 'fromProject', 'receipts', 'charges', 'lines.payment.account', 'lines.payment.files'])->paginate(25)->withQueryString(),
+            'projects' => $this->projects(),
+        ]);
+    }
+
     public function export(Request $request)
     {
-        $bills = $this->filtered($request, array_key_exists($request->input('tab'), self::TABS) ? $request->input('tab') : 'all')->with(['project', 'receipts', 'charges'])->get();
+        $tab = array_key_exists($request->input('tab'), self::TABS + self::DONE_TABS) ? $request->input('tab') : 'all';
+        $bills = $this->filtered($request, $tab)->with(['project', 'fromProject', 'receipts', 'charges'])->get();
 
         return Excel::download(AccountsExport::bills($bills), 'bills-'.today()->format('Y-m-d').'.xlsx');
     }
@@ -94,7 +119,7 @@ class BillController extends Controller
 
     public function show(AccountBill $bill): View
     {
-        $bill->load(['project', 'vendor', 'creator', 'checker', 'approver', 'files', 'lines.payment.account', 'lines.payment.files',
+        $bill->load(['project', 'fromProject', 'vendor', 'creator', 'checker', 'approver', 'files', 'lines.payment.account', 'lines.payment.files',
             'receipts.project', 'receipts.photos', 'receipts.items.unit', 'receipts.charges', 'charges', 'parts', 'job', 'labourRegister', 'labourDays.labour', 'releases.release.creator']);
 
         return view('accounts.bills.show', [
@@ -105,22 +130,30 @@ class BillController extends Controller
 
     public function create(Request $request): View
     {
-        $kind = in_array($request->input('kind'), AccountBill::TYPED_KINDS, true) ? $request->input('kind') : AccountBill::OTHER;
+        $kind = in_array($request->input('kind'), AccountBill::TYPED_KINDS, true) ? $request->input('kind') : AccountBill::SITE;
 
         return $this->form(new AccountBill(['kind' => $kind, 'bill_date' => today(), 'due_date' => today()]));
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $bill = DB::transaction(function () use ($request): AccountBill {
+        // A site expense is often paid on the spot, so its payment is entered with it.
+        $paid = $request->input('kind') === AccountBill::SITE && $request->input('payment') === 'paid';
+        $payment = $paid ? $this->paidAlready($request) : null;
+
+        $bill = DB::transaction(function () use ($request, $payment): AccountBill {
             $bill = new AccountBill(['created_by' => $request->user()->id, 'checked_by' => $request->user()->id, 'checked_at' => now()]);
             $this->accounts->saveBill($bill, $this->validated($request, $bill));
             AccountFile::keep($bill, $request->file('files', []));
 
+            if ($payment) {
+                AccountFile::keep($this->accounts->payNoted([$bill->id => $bill->amount], $payment, $request->user()), $request->file('proof', []));
+            }
+
             return $bill;
         });
 
-        return redirect()->route('accounts.bills.show', $bill)->with('success', "{$bill->number} is saved.".($bill->approval === 'Waiting' ? ' It is waiting for the CEO’s approval.' : ''));
+        return redirect()->route('accounts.bills.show', $bill)->with('success', $paid ? "{$bill->number} is saved as paid." : "{$bill->number} is saved.".($bill->approval === 'Waiting' ? ' It is waiting for the CEO’s approval.' : ''));
     }
 
     public function edit(AccountBill $bill): View
@@ -140,6 +173,30 @@ class BillController extends Controller
         });
 
         return redirect()->route('accounts.bills.show', $bill)->with('success', "{$bill->number} is saved.");
+    }
+
+    private function paidAlready(Request $request): array
+    {
+        return $request->validate([
+            'call_note' => ['nullable', Rule::requiredIf((float) $request->input('amount') > AccountSetting::approvalLimit()), 'string', 'max:500'],
+            'proof' => ['nullable', 'array', 'max:5'], 'proof.*' => AccountFile::RULES,
+        ] + PaymentController::rules($request), [
+            'call_note.required' => 'Above '.rupees(AccountSetting::approvalLimit()).' the CEO has to approve it. Write who approved it by phone, or save it as not paid yet.',
+            'proof.*.mimes' => 'Only photos and PDFs can be added.', 'proof.*.max' => 'Each photo or PDF may be up to 10 MB.',
+        ] + PaymentController::messages());
+    }
+
+    /** The latest day the payee waits for the money, also for bills that come from a delivery. */
+    public function payBy(Request $request, AccountBill $bill): RedirectResponse
+    {
+        $date = $request->validate(
+            ['pay_by' => ['nullable', 'date', 'after_or_equal:'.$bill->bill_date->format('Y-m-d')]],
+            ['pay_by.after_or_equal' => 'The "Pay by" date cannot be before the bill date.']
+        )['pay_by'] ?? null;
+        abort_unless(in_array($bill->status, ['Open', 'To check'], true) && $bill->balance > 0, 422, 'This bill is not waiting to be paid.');
+        $this->accounts->payBy($bill, $date);
+
+        return back()->with('success', "{$bill->number} is to be paid by {$bill->due_date->format('d M Y')}.");
     }
 
     public function addFiles(Request $request, AccountBill $bill): RedirectResponse
@@ -202,6 +259,7 @@ class BillController extends Controller
             ->when($tab === 'pay', fn (Builder $query) => $query->due())
             ->when($tab === 'held', fn (Builder $query) => $query->unpaid()->where('held_amount', '>', 0))
             ->when($tab === 'overdue', fn (Builder $query) => $query->due()->where('due_date', '<', today()))
+            ->when($tab === 'soon', fn (Builder $query) => $query->due()->whereBetween('due_date', [today(), today()->addDays(AccountBill::SOON)]))
             ->when($tab === 'waiting', fn (Builder $query) => $query->forCeo())
             ->when($tab === 'check', fn (Builder $query) => $query->whereIn('status', ['To check', 'Sent back']))
             ->when($tab === 'paid', fn (Builder $query) => $query->where('status', 'Open')->whereColumn('paid_amount', '>=', 'amount'))
@@ -209,13 +267,16 @@ class BillController extends Controller
             ->when($request->input('kind'), fn (Builder $query, $kind) => $query->where('kind', $kind))
             ->when($request->input('project_id'), fn (Builder $query, $id) => $id === 'none'
                 ? $query->whereNull('project_id')
-                : $query->where(fn (Builder $any) => $any->where('project_id', $id)->orWhereHas('receipts', fn (Builder $receipt) => $receipt->where('project_id', $id))))
+                : $query->where(fn (Builder $any) => $any->where('project_id', $id)->orWhere('from_project_id', $id)->orWhereHas('receipts', fn (Builder $receipt) => $receipt->where('project_id', $id))))
             ->when(trim((string) $request->input('search')), fn (Builder $query, $search) => $query->where(fn (Builder $any) => $any
                 ->where('payee_name', 'like', "%{$search}%")
                 ->orWhere('bill_number', 'like', "%{$search}%")
                 ->orWhere('category', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")
                 ->when(preg_match('/^bill-0*(\d+)$/i', $search, $match), fn (Builder $number) => $number->orWhere('id', $match[1]))))
+            ->when($tab === 'paid', fn (Builder $query) => $query->orderByDesc(AccountPaymentLine::query()->selectRaw('max(account_payments.paid_on)')
+                ->join('account_payments', 'account_payments.id', '=', 'account_payment_lines.account_payment_id')
+                ->whereColumn('account_payment_lines.account_bill_id', 'account_bills.id')->where('account_payments.status', 'Paid')))
             ->when(in_array($tab, ['paid', 'cancelled', 'all'], true), fn (Builder $query) => $query->latest('bill_date')->latest('id'), fn (Builder $query) => $query->orderBy('due_date')->orderBy('id'));
     }
 
@@ -232,6 +293,8 @@ class BillController extends Controller
         return view('accounts.bills.form', [
             'bill' => $bill,
             'projects' => $this->projects(),
+            'accounts' => MoneyAccount::query()->where('is_active', true)->orderBy('id')->get(),
+            'methods' => AccountPayment::METHODS,
             'types' => ExpenseType::query()->orderBy('id')->pluck('name'),
             // What belongs to Monthly Expenses is not offered for another kind of bill.
             'categories' => collect(config('accounts.categories'))->reject(fn (string $name): bool => ExpenseType::like($name) !== null),
@@ -257,7 +320,10 @@ class BillController extends Controller
             'payee_name' => ['nullable', Rule::requiredIf(in_array($kind, [AccountBill::MONTHLY, AccountBill::OTHER], true)), 'string', 'max:255'],
             'expense_type' => ['nullable', Rule::requiredIf($kind === AccountBill::MONTHLY), 'string', 'max:100'],
             'new_type' => ['nullable', Rule::requiredIf($kind === AccountBill::MONTHLY && $request->input('expense_type') === 'new'), 'string', 'max:60'],
-            'project_id' => ['nullable', 'exists:projects,id'],
+            'site_type' => ['nullable', Rule::requiredIf($kind === AccountBill::SITE), Rule::in([...AccountBill::SITE_TYPES, 'other'])],
+            'site_other' => ['nullable', Rule::requiredIf($kind === AccountBill::SITE && $request->input('site_type') === 'other'), 'string', 'max:100'],
+            'from_site' => ['nullable', Rule::requiredIf($kind === AccountBill::SITE && in_array($request->input('site_type'), AccountBill::MOVES, true)), Rule::when($request->input('from_site') !== 'office', ['exists:projects,id', 'different:project_id'])],
+            'project_id' => ['nullable', Rule::requiredIf($kind === AccountBill::SITE), 'exists:projects,id'],
             'category' => ['nullable', Rule::requiredIf(in_array($kind, [AccountBill::OTHER, AccountBill::EXPENSE], true)), 'string', 'max:100'],
             'bill_number' => ['nullable', Rule::requiredIf($kind === AccountBill::VENDOR), 'string', 'max:100'],
             'bill_date' => ['required', 'date', 'before_or_equal:today'],
@@ -270,6 +336,8 @@ class BillController extends Controller
         ], [
             'vendor_id.required' => 'Choose the vendor.', 'contractor_id.required' => 'Choose the contractor.',
             'user_id.required' => 'Choose who spent the money.', 'payee_name.required' => 'Write who is to be paid.', 'category.required' => 'Write what it is for, such as Machinery hire.',
+            'site_type.required' => 'Choose what it was for.', 'site_other.required' => 'Write what it was for.', 'project_id.required' => 'Choose the site.',
+            'from_site.required' => 'Choose the site it came from.', 'from_site.different' => 'Choose two different sites.',
             'expense_type.required' => 'Choose the bill type.', 'new_type.required' => 'Write the name of the new bill type.',
             'bill_number.required' => 'Write the number on the vendor’s bill.',
         ] + self::fileMessages());
@@ -281,16 +349,16 @@ class BillController extends Controller
             AccountBill::VENDOR => ['vendor_id', Vendor::find($data['vendor_id'])->vendor_name],
             AccountBill::EXPENSE => ['user_id', User::find($data['user_id'])->name],
             AccountBill::MONTHLY, AccountBill::OTHER => ['payee_name', $data['payee_name']],
+            // The name of an auto driver or cleaner is often not known.
+            AccountBill::SITE => ['payee_name', filled($data['payee_name'] ?? null) ? $data['payee_name'] : $data['category']],
             default => ['contractor_id', Contractor::find($data['contractor_id'])->contractor_name],
         };
-        $payee[$field] = $data[$field];
+        $payee[$field] = $data[$field] ?? null;
         $payee['payee_name'] = $name;
         $data = $payee + $data;
         $data['hold_percent'] = $kind === AccountBill::CONTRACTOR ? (float) ($data['hold_percent'] ?? 0) : 0;
         $data['bill_number'] = filled($data['bill_number'] ?? null) ? trim($data['bill_number']) : null;
-        $data['due_date'] ??= now()->parse($data['bill_date'])->addDays($kind === AccountBill::VENDOR
-            ? max(0, (int) Vendor::find($data['vendor_id'])->credit_days)
-            : config('accounts.days_to_pay'));
+        $data['due_date'] ??= AccountsService::usualDueDate(now()->parse($data['bill_date']), $kind === AccountBill::VENDOR ? Vendor::find($data['vendor_id']) : null);
 
         $moved = (new AccountBill($payee))->payee_key !== $bill->payee_key;
         if ($bill->exists && (float) $bill->paid_amount > 0 && ($moved || $kind !== $bill->kind)) {
@@ -321,7 +389,19 @@ class BillController extends Controller
     {
         $type = $data['expense_type'] ?? null;
         $new = Str::squish($data['new_type'] ?? '');
-        unset($data['files'], $data['expense_type'], $data['new_type']);
+        $site = ['type' => $data['site_type'] ?? null, 'other' => Str::squish($data['site_other'] ?? ''), 'from' => $data['from_site'] ?? null];
+        unset($data['files'], $data['expense_type'], $data['new_type'], $data['site_type'], $data['site_other'], $data['from_site']);
+        $data['from_project_id'] = null;
+
+        if ($kind === AccountBill::SITE) {
+            $data['category'] = $site['type'] === 'other' ? Str::ucfirst($site['other']) : $site['type'];
+            if ($monthly = ExpenseType::like($data['category'])) {
+                throw ValidationException::withMessages(['site_other' => "\"{$monthly->name}\" is part of Monthly Expenses. Add it there."]);
+            }
+            $data['from_project_id'] = in_array($site['type'], AccountBill::MOVES, true) && $site['from'] !== 'office' ? $site['from'] : null;
+
+            return $data;
+        }
 
         if ($kind === AccountBill::OTHER && $monthly = ExpenseType::like($data['category'])) {
             throw ValidationException::withMessages(['category' => "\"{$monthly->name}\" is part of Monthly Expenses. Choose Monthly expense above."]);

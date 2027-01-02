@@ -61,6 +61,8 @@ class PaymentController extends Controller
             'bill' => $bill,
             'bills' => $already ? collect([$bill]) : $others->prepend($bill)->values(),
             'already' => $already,
+            // Partly paid: the amount that was written on the delivery.
+            'part' => $request->filled('amount') ? min($already ? $bill->due_now : $bill->payable_now, max(0, round($request->float('amount'), 2))) : null,
             'all' => $request->boolean('all'),
             'accounts' => MoneyAccount::query()->where('is_active', true)->orderBy('id')->get(),
             'advanceLeft' => $bill->contractor_id && $bill->kind === AccountBill::CONTRACTOR ? $this->accounts->advanceLeft($bill->contractor_id) : 0,
@@ -69,45 +71,46 @@ class PaymentController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $fromAdvance = $request->input('method') === AccountPayment::FROM_ADVANCE;
         $data = $request->validate([
             'amounts' => ['required', 'array'],
             'amounts.*' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'paid_on' => ['required', 'date', 'before_or_equal:today'],
             'method' => ['required', Rule::in([...AccountPayment::METHODS, AccountPayment::FROM_ADVANCE])],
-            'money_account_id' => ['nullable', Rule::requiredIf(! $fromAdvance), Rule::exists('money_accounts', 'id')->where('is_active', true)],
-            'reference' => ['nullable', Rule::requiredIf(! $fromAdvance && $request->input('method') !== 'Cash'), 'string', 'max:100'],
-            'note' => ['nullable', 'string', 'max:500'],
-            'call_note' => ['nullable', 'string', 'max:500'],
             'files' => ['nullable', 'array', 'max:5'],
             'files.*' => AccountFile::RULES,
-        ], [
-            'money_account_id.required' => 'Choose the account it was paid from.',
-            'reference.required' => 'Write the UPI or bank reference number.',
-            'paid_on.before_or_equal' => 'The payment date cannot be after today.',
-        ] + BillController::fileMessages());
+        ] + self::rules($request), self::messages() + BillController::fileMessages());
 
         $payment = DB::transaction(function () use ($request, $data): AccountPayment {
-            // The CEO approved it by phone, and confirms that later.
-            if (filled($data['call_note'] ?? null)) {
-                foreach (AccountBill::query()->whereKey(array_keys(array_filter($data['amounts'])))->orderBy('id')->lockForUpdate()->get() as $bill) {
-                    $short = round((float) $data['amounts'][$bill->id] - $bill->payable_now, 2);
-                    if ($short > 0 && $bill->to_release > 0) {
-                        $this->accounts->approve($bill, $request->user(), byCall: true, note: $data['call_note'], amount: $short);
-                    }
-                }
-            }
-
-            $payment = $this->accounts->pay($data['amounts'], [
-                'paid_on' => $data['paid_on'], 'method' => $data['method'], 'money_account_id' => $data['money_account_id'] ?? null,
-                'reference' => isset($data['reference']) ? trim($data['reference']) : null, 'note' => $data['note'] ?? null,
-            ]);
+            $payment = $this->accounts->payNoted($data['amounts'], $data, $request->user());
             AccountFile::keep($payment, $request->file('files', []));
 
             return $payment;
         });
 
         return redirect()->route('accounts.payments.show', $payment)->with('success', rupees($payment->amount)." to {$payment->payee_name} is recorded.");
+    }
+
+    /** How something was paid, asked here and when a site expense is entered as paid. */
+    public static function rules(Request $request): array
+    {
+        $fromAdvance = $request->input('method') === AccountPayment::FROM_ADVANCE;
+
+        return [
+            'paid_on' => ['required', 'date', 'before_or_equal:today'],
+            'method' => ['required', Rule::in(AccountPayment::METHODS)],
+            'money_account_id' => ['nullable', Rule::requiredIf(! $fromAdvance), Rule::exists('money_accounts', 'id')->where('is_active', true)],
+            'reference' => ['nullable', Rule::requiredIf(! $fromAdvance && $request->input('method') !== 'Cash'), 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'call_note' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    public static function messages(): array
+    {
+        return [
+            'money_account_id.required' => 'Choose the account it was paid from.',
+            'reference.required' => 'Write the UPI or bank reference number.',
+            'paid_on.before_or_equal' => 'The payment date cannot be after today.',
+        ];
     }
 
     public function show(AccountPayment $payment): View

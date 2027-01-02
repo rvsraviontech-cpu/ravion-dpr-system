@@ -23,6 +23,19 @@ class AccountBill extends Model
 
     public const OTHER = 'Other';
 
+    /** A day to day cost of a site, such as an auto between two sites, cleaning or food. */
+    public const SITE = 'Site expense';
+
+    public const MOVE_MATERIAL = 'Auto for shifting material';
+
+    public const MOVE_LABOUR = 'Auto for shifting labour';
+
+    /** The ones that go from one site to another. */
+    public const MOVES = [self::MOVE_MATERIAL, self::MOVE_LABOUR];
+
+    /** What a site expense can be for. Anything else is written out. */
+    public const SITE_TYPES = [self::MOVE_MATERIAL, self::MOVE_LABOUR, 'Site cleaning', 'Food on site'];
+
     /** Salaries, rent and the other bills of Monthly Expenses. The category is the name of an ExpenseType. */
     public const MONTHLY = 'Monthly expense';
 
@@ -32,14 +45,17 @@ class AccountBill extends Model
     /** What an engineer chooses for materials bought directly from a shop. */
     public const MATERIALS = 'Materials';
 
-    public const KINDS = [self::MONTHLY, self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER, self::WAGES];
+    public const KINDS = [self::MONTHLY, self::SITE, self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER, self::WAGES];
 
     /** The ones a person can add. */
-    public const TYPED_KINDS = [self::MONTHLY, self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER];
+    public const TYPED_KINDS = [self::MONTHLY, self::SITE, self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER];
+
+    /** A "Pay by" date this many days ahead stands out. */
+    public const SOON = 3;
 
     protected $fillable = [
-        'kind', 'status', 'vendor_id', 'contractor_id', 'user_id', 'payee_name', 'project_id', 'category',
-        'bill_number', 'bill_date', 'due_date', 'description', 'amount', 'paid_amount',
+        'kind', 'status', 'vendor_id', 'contractor_id', 'user_id', 'payee_name', 'project_id', 'from_project_id', 'category',
+        'bill_number', 'bill_date', 'due_date', 'pay_by_chosen', 'description', 'amount', 'paid_amount',
         'approval', 'approved_amount', 'approved_by', 'approved_at', 'approved_by_call', 'call_confirmed_at', 'approval_note',
         'created_by', 'checked_by', 'checked_at', 'reason',
         'contractor_job_id', 'labour_register_id', 'hold_percent', 'held_amount', 'hold_released_by', 'hold_released_at',
@@ -51,6 +67,7 @@ class AccountBill extends Model
     protected $casts = [
         'bill_date' => 'date',
         'due_date' => 'date',
+        'pay_by_chosen' => 'boolean',
         'amount' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'approved_amount' => 'decimal:2',
@@ -82,6 +99,12 @@ class AccountBill extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /** Where the material or the labour was moved from. Empty when it came from the Head Office store. */
+    public function fromProject(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'from_project_id');
     }
 
     public function creator(): BelongsTo
@@ -173,6 +196,40 @@ class AccountBill extends Model
     public function isForMaterials(): bool
     {
         return $this->kind === self::VENDOR || ($this->kind === self::EXPENSE && $this->category === self::MATERIALS);
+    }
+
+    /** What needs the CEO only above the approval limit. */
+    public function isFreeWhenSmall(): bool
+    {
+        return $this->isForMaterials() || $this->kind === self::SITE;
+    }
+
+    public function isMove(): bool
+    {
+        return $this->kind === self::SITE && in_array($this->category, self::MOVES, true);
+    }
+
+    /** Where a move came from, for lists that show the site it went to. */
+    public function getMovedFromAttribute(): ?string
+    {
+        return $this->isMove() ? 'from '.($this->fromProject?->project_name ?? 'Head Office') : null;
+    }
+
+    /** How near the "Pay by" date is, when it is close enough to matter. */
+    public function getPayByNoteAttribute(): ?string
+    {
+        if ($this->status !== 'Open' || $this->balance <= 0) {
+            return null;
+        }
+        $days = (int) today()->diffInDays($this->due_date, false);
+
+        return match (true) {
+            $days < 0 => abs($days).' '.(abs($days) === 1 ? 'day' : 'days').' late',
+            $days === 0 => 'Today',
+            $days === 1 => 'Tomorrow',
+            $days <= self::SOON => "In {$days} days",
+            default => null,
+        };
     }
 
     /** What may be paid now: only what the CEO approved. Small amounts for materials need no approval. */

@@ -294,11 +294,13 @@
                     ['accounts.approvals.index', 'accounts.approve', 'Payments to Approve', 'Expenses and contractor bills'],
                     ['accounts.monthly.index', 'accounts.view', 'Monthly Expenses', 'What was spent, and instructions'],
                     ['accounts.bills.index', 'accounts.view', 'Bills to Pay', 'What the company owes'],
+                    ['accounts.bills.paid', 'accounts.view', 'Bills Paid', 'Paid in full, with the payment'],
                     ['accounts.contracts.index', 'contractor_jobs.view', 'Contracts', 'Awarded work, billed and left'],
                     ['accounts.contractors.index', 'contractor_jobs.view', 'Contractor Bills', 'Labour days, work and held amounts'],
                     ['accounts.costs.index', 'project_costs.view', 'Project Cost', 'What each project costs'],
                     ['accounts.spending.index', 'project_costs.view', 'Spending Report', 'By project and trade category'],
                     ['accounts.prices.index', 'project_costs.view', 'Item Prices', 'How the price of each item changes'],
+                    ['accounts.approval-limit.edit', 'accounts.approve', 'Approval Limit', 'Above this amount the CEO approves'],
                     ['accounts.expenses.index', 'accounts.expenses', 'My Expenses', 'Paid with your own money'],
                 ] as [$accountsRoute, $accountsPermission, $accountsTitle, $accountsText])
                     @if(auth()->user()?->hasPermission($accountsPermission))

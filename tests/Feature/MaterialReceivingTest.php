@@ -89,6 +89,7 @@ class MaterialReceivingTest extends TestCase
         (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
         (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
         (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
+        (require database_path('migrations/2027_01_03_160000_add_pay_by_and_sites_to_account_bills.php'))->up();
 
         $this->engineer = $this->user('Engineer', ['material_received.view', 'material_received.create']);
         $this->pmo = $this->user('PMO', ['material_received.view', 'material_received.approve', 'material_dispatches.create', 'material_dispatches.dispatch', 'material_dispatches.view']);

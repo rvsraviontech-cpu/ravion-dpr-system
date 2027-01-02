@@ -6,14 +6,17 @@ use App\Helpers\AuditHelper;
 use App\Models\AccountBill;
 use App\Models\AccountPayment;
 use App\Models\AccountPaymentLine;
+use App\Models\AccountSetting;
 use App\Models\Contractor;
 use App\Models\ContractorLabourDay;
 use App\Models\MaterialReceived;
 use App\Models\MaterialReceivedCharge;
 use App\Models\User;
+use App\Models\Vendor;
 use App\Models\VendorRelease;
 use App\Models\WeeklyLabourPaymentRegister;
 use App\Notifications\UrgentPaymentNotification;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +28,7 @@ class AccountsService
 
     /**
      * Saves a bill and works out again whether the CEO has to approve it. Everything needs it, apart
-     * from small amounts for materials: the PMO has already approved the material requirement.
+     * from small amounts for materials, where the PMO has approved the requirement, and small site expenses.
      */
     public function saveBill(AccountBill $bill, array $values, bool $onDelivery = false): AccountBill
     {
@@ -53,7 +56,7 @@ class AccountsService
         }
         $refused = $bill->approval === 'Rejected' && ! $bill->isDirty('amount');
 
-        if (($onDelivery || $bill->isForMaterials()) && (float) $bill->amount <= config('accounts.approval_limit')) {
+        if (($onDelivery || $bill->isFreeWhenSmall()) && (float) $bill->amount <= AccountSetting::approvalLimit()) {
             $this->clearApproval($bill, 'Not needed');
         } elseif (! $covered && ! $refused) {
             $this->clearApproval($bill, 'Waiting');
@@ -62,6 +65,22 @@ class AccountsService
         $bill->save();
 
         return $bill;
+    }
+
+    /** The latest day to pay, as agreed with the payee. Without a date the usual days count again. */
+    public function payBy(AccountBill $bill, ?string $date): void
+    {
+        if ($date === null && ! $bill->pay_by_chosen) {
+            return;
+        }
+
+        $bill->update(['pay_by_chosen' => $date !== null, 'due_date' => $date ?? self::usualDueDate($bill->bill_date, $bill->vendor)]);
+    }
+
+    /** After the vendor's credit days; anything else after the usual days. */
+    public static function usualDueDate(CarbonInterface $billDate, ?Vendor $vendor = null): CarbonInterface
+    {
+        return $billDate->copy()->addDays((int) $vendor?->credit_days > 0 ? (int) $vendor->credit_days : config('accounts.days_to_pay'));
     }
 
     private function clearApproval(AccountBill $bill, string $approval): void
@@ -424,7 +443,8 @@ class AccountsService
             return;
         }
 
-        $this->saveBill($bill, $this->fromReceipts($receipts));
+        $values = $this->fromReceipts($receipts);
+        $this->saveBill($bill, $bill->pay_by_chosen ? collect($values)->except('due_date')->all() : $values);
     }
 
     /** @param Collection<int, MaterialReceived> $receipts */
@@ -441,7 +461,7 @@ class AccountsService
             'category' => 'Materials',
             'bill_number' => $first->bill_number,
             'bill_date' => $date,
-            'due_date' => $date->copy()->addDays(max(0, (int) $first->vendor?->credit_days)),
+            'due_date' => self::usualDueDate($date, $first->vendor),
             'amount' => round($receipts->sum(fn (MaterialReceived $receipt): float => (float) $receipt->grand_total), 2),
         ];
     }
@@ -561,6 +581,30 @@ class AccountsService
             $this->followRegister($bills, $payment);
 
             return $payment;
+        });
+    }
+
+    /**
+     * Records a payment that was already made. What the CEO approved by phone, and confirms later, is noted with it.
+     *
+     * @param  array<int, float|string>  $amounts  bill id => amount
+     */
+    public function payNoted(array $amounts, array $data, User $user): AccountPayment
+    {
+        return DB::transaction(function () use ($amounts, $data, $user): AccountPayment {
+            if (filled($data['call_note'] ?? null)) {
+                foreach (AccountBill::query()->whereKey(array_keys(array_filter($amounts)))->orderBy('id')->lockForUpdate()->get() as $bill) {
+                    $short = round((float) $amounts[$bill->id] - $bill->payable_now, 2);
+                    if ($short > 0 && $bill->to_release > 0) {
+                        $this->approve($bill, $user, byCall: true, note: $data['call_note'], amount: $short);
+                    }
+                }
+            }
+
+            return $this->pay($amounts, [
+                'paid_on' => $data['paid_on'], 'method' => $data['method'], 'money_account_id' => $data['money_account_id'] ?? null,
+                'reference' => isset($data['reference']) ? trim($data['reference']) : null, 'note' => $data['note'] ?? null,
+            ]);
         });
     }
 

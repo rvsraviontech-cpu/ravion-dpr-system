@@ -27,19 +27,19 @@ class ProjectCostService
     {
         $entries = collect();
         $bills = AccountBill::query()->where('status', 'Open')->where('kind', '!=', AccountBill::ADVANCE)
-            ->whereDate('bill_date', '>=', $from)->whereDate('bill_date', '<=', $to)->with(['receipts', 'charges'])->get();
+            ->whereDate('bill_date', '>=', $from)->whereDate('bill_date', '<=', $to)->with(['receipts', 'charges', 'fromProject'])->get();
 
         foreach ($bills as $bill) {
             $group = match (true) {
                 $bill->kind === AccountBill::VENDOR, $bill->charges->isNotEmpty() => 'materials',
                 $bill->kind === AccountBill::WAGES => 'labour',
                 $bill->kind === AccountBill::CONTRACTOR => 'contractors',
-                $bill->kind === AccountBill::EXPENSE => 'expenses',
+                in_array($bill->kind, [AccountBill::EXPENSE, AccountBill::SITE], true) => 'expenses',
                 default => 'other',
             };
             foreach ($this->parts($bill) as $part) {
                 $entries->push(['project_id' => $part[0], 'group' => $group, 'amount' => $part[1], 'receipts' => $part[2] ?? null, 'date' => $bill->bill_date, 'bill' => $bill,
-                    'name' => $bill->payee_name, 'text' => collect([$bill->category, $bill->bill_number ? 'bill '.$bill->bill_number : null])->filter()->implode(', ')]);
+                    'name' => $bill->payee_name, 'text' => collect([$bill->category, $bill->moved_from, $bill->bill_number ? 'bill '.$bill->bill_number : null])->filter()->implode(', ')]);
             }
         }
 

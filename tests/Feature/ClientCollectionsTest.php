@@ -58,7 +58,7 @@ class ClientCollectionsTest extends TestCase
         DB::table('roles')->insert([['name' => 'Admin'], ['name' => 'Accountant'], ['name' => 'CEO'], ['name' => 'PMO'], ['name' => 'Engineer'], ['name' => 'Sales']]);
         DB::table('permissions')->insert([['name' => 'client_control.payments.receipts.record']]);
         DB::table('permission_role')->insert(['permission_id' => 1, 'role_id' => 6]);
-        foreach (['2027_01_02_100000_create_accounts_tables', '2027_01_02_150000_create_contractor_work_tables', '2027_01_02_200000_create_contract_types', '2026_11_19_120000_create_client_payment_milestone_tables', '2026_11_19_130000_create_client_payment_stage_masters', '2027_01_03_100000_add_client_collections'] as $migration) {
+        foreach (['2027_01_02_100000_create_accounts_tables', '2027_01_02_150000_create_contractor_work_tables', '2027_01_02_200000_create_contract_types', '2027_01_02_220000_create_vendor_releases', '2026_11_19_120000_create_client_payment_milestone_tables', '2026_11_19_130000_create_client_payment_stage_masters', '2027_01_03_100000_add_client_collections', '2027_01_03_160000_add_pay_by_and_sites_to_account_bills'] as $migration) {
             (require database_path("migrations/{$migration}.php"))->up();
         }
         DB::table('projects')->insert([['project_name' => 'Lotus Villas', 'status' => 'Active', 'contract_value' => 900], ['project_name' => 'Green Heights', 'status' => 'Active', 'contract_value' => null]]);

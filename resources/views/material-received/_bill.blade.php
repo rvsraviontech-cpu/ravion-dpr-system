@@ -11,7 +11,7 @@
     $billPhotos = $materialReceived->photos->where('photo_type', 'Bill / Invoice');
     $billPdfs = $billPhotos->where('mime_type', 'application/pdf');
     $billImages = $billPhotos->diff($billPdfs);
-    $billErrors = collect(['items', 'items.*', 'vendor_id', 'bill_number', 'bill_total', 'bill_date', 'charges', 'charges.*', 'separate', 'separate.*', 'same_bill', 'bill_photos', 'bill_photos.*'])
+    $billErrors = collect(['items', 'items.*', 'vendor_id', 'bill_number', 'bill_total', 'bill_date', 'charges', 'charges.*', 'separate', 'separate.*', 'same_bill', 'bill_photos', 'bill_photos.*', 'payment', 'part_amount', 'pay_by'])
         ->flatMap(fn ($key) => \Illuminate\Support\Arr::flatten($errors->get($key)))->unique();
     $charges = $materialReceived->charges;
     $separate = $charges->where('paid_separately', true);
@@ -23,6 +23,8 @@
     $separateRows = $keyed(old('bill_total') !== null
         ? array_map(fn ($row) => array_map(fn ($value) => $value ?? '', $row), old('separate', []))
         : $separate->map(fn ($charge) => ['id' => $charge->id, 'name' => $charge->name, 'amount' => (float) $charge->amount, 'paid_to' => $charge->paid_to ?? '', 'paid_by' => $charge->paid_by ?? '']));
+    $accountBill = $materialReceived->accountBill;
+    $paidBefore = $accountBill?->paid_amount ?? 0;
     $input = 'w-full rounded-md border border-blue-300 bg-white px-1.5 py-1 text-sm font-normal text-gray-900';
 @endphp
 
@@ -32,7 +34,7 @@
     @if($materialReceived->accountBill && auth()->user()->hasPermission('accounts.view'))
         <p class="mb-3 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand">
             In Accounts as <a href="{{ route('accounts.bills.show', $materialReceived->accountBill) }}" class="font-semibold text-accent hover:underline">{{ $materialReceived->accountBill->number }}</a>.
-            {{ $materialReceived->accountBill->balance > 0 ? rupees($materialReceived->accountBill->balance).' left to pay' : 'Paid in full' }}.
+            {{ $accountBill->balance > 0 ? rupees($accountBill->balance).' left to pay, by '.$accountBill->due_date->format('d M Y') : 'Paid in full' }}.
         </p>
     @endif
 
@@ -111,6 +113,9 @@
                           blank(name = '') { return { key: this.next++, id: '', name: name, fixed: false, amount: '', tax: '', paid_to: '', paid_by: '' } },
                           total: @js(old('bill_total', $billed ? (float) $materialReceived->grand_total : '')),
                           files: [],
+                          payment: @js(old('payment', 'unpaid')),
+                          part: @js(old('part_amount', '')),
+                          paidBefore: {{ (float) $paidBefore }},
                           round(value, places = 2) { return Number(Math.round(Number(value + 'e' + places)) + 'e-' + places) || 0 },
                           fromRate(row) { row.amount = row.rate === '' ? '' : this.round(row.quantity * row.rate - Number(row.discount || 0)) },
                           fromAmount(row) { row.rate = row.amount === '' || ! row.quantity ? '' : this.round((Number(row.amount) + Number(row.discount || 0)) / row.quantity, 4) },
@@ -246,11 +251,23 @@
                                     <input type="checkbox" name="same_bill" value="1" class="mt-0.5"> Yes, this bill covers both deliveries. I entered only this delivery's part.
                                 </label>
                             @endif
-                            @if((! $billed || ($materialReceived->accountBill?->balance ?? 0) > 0) && auth()->user()->hasPermission('accounts.manage'))
+                            @if((! $billed || ($accountBill?->balance ?? 0) > 0) && auth()->user()->hasPermission('accounts.manage'))
                                 <fieldset class="mt-4">
-                                    <legend class="font-semibold">Is this bill paid?</legend>
-                                    <label class="mt-1 flex items-start gap-2"><input type="radio" name="payment" value="unpaid" @checked(old('payment', 'unpaid') === 'unpaid') class="mt-0.5 border-blue-300 text-accent"> <span>Unpaid, it goes to Who We Owe</span></label>
-                                    <label class="mt-1 flex items-start gap-2"><input type="radio" name="payment" value="paid" @checked(old('payment') === 'paid') class="mt-0.5 border-blue-300 text-accent"> <span>Paid, enter the payment next</span></label>
+                                    <legend class="font-semibold">{{ $paidBefore > 0 ? 'Is the rest paid?' : 'Is this bill paid?' }}</legend>
+                                    @if($paidBefore > 0)<p class="text-xs">{{ rupees($paidBefore) }} is paid already.</p>@endif
+                                    @foreach(['unpaid' => 'Unpaid', 'partly' => 'Partly paid', 'paid' => 'Paid in full'] as $answer => $answerLabel)
+                                        <label class="mt-1 flex items-center gap-2 max-sm:min-h-10"><input type="radio" name="payment" value="{{ $answer }}" x-model="payment" class="border-blue-300 text-accent"> {{ $answerLabel }}</label>
+                                    @endforeach
+                                    <label class="mt-2 block font-semibold" x-show="payment === 'partly'" x-cloak>{{ $paidBefore > 0 ? 'Amount paid now ₹' : 'Amount paid ₹' }}
+                                        <input type="number" name="part_amount" step="0.01" min="0.01" inputmode="decimal" class="mt-1 {{ $input }}" x-model="part" :required="payment === 'partly'" :disabled="payment !== 'partly'">
+                                        {{-- A bill shared by two deliveries has more in it than this page shows. --}}
+                                        @unless($errors->has('same_bill') || ($accountBill?->receipts()->count() ?? 1) > 1)<span class="block text-xs font-normal" x-show="Number(part) > 0 && round(sum - paidBefore - part) >= 0" x-text="money(round(sum - paidBefore - part)) + ' stays to be paid'"></span>@endunless
+                                    </label>
+                                    <p class="mt-1 text-xs" x-show="payment !== 'unpaid'" x-cloak>After saving you enter how it was paid.</p>
+                                    <label class="mt-3 block font-semibold" x-show="payment !== 'paid'">Pay by
+                                        <input type="date" name="pay_by" class="mt-1 {{ $input }}" value="{{ old('pay_by', $accountBill?->pay_by_chosen ? $accountBill->due_date->format('Y-m-d') : '') }}">
+                                        <span class="block text-xs font-normal">The latest day the vendor waits. Empty: {{ $materialReceived->vendor?->credit_days ?: config('accounts.days_to_pay') }} days after the bill date.</span>
+                                    </label>
                                 </fieldset>
                             @endif
                             <div class="mt-auto pt-4">

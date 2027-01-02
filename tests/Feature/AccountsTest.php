@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorRelease;
 use App\Services\ReceiptBillService;
+use App\Support\Navigation;
 use App\Support\WaitingForYou;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
@@ -86,6 +87,7 @@ class AccountsTest extends TestCase
         (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
         (require database_path('migrations/2027_01_02_240000_send_every_expense_to_the_ceo.php'))->up();
         (require database_path('migrations/2027_01_03_140000_create_expense_types.php'))->up();
+        (require database_path('migrations/2027_01_03_160000_add_pay_by_and_sites_to_account_bills.php'))->up();
         Role::where('name', 'Engineer')->first()->permissions()->attach(Permission::create(['name' => 'material_received.view', 'is_active' => true])->id);
 
         $this->accountant = $this->user('Accountant');
@@ -414,8 +416,15 @@ class AccountsTest extends TestCase
         foreach (['bills.index', 'bills.create', 'payments.index', 'balances', 'money-accounts.index', 'expenses.index', 'monthly.index'] as $page) {
             $this->get(route('accounts.'.$page))->assertOk();
         }
-        foreach (['pay', 'overdue', 'waiting', 'check', 'paid', 'cancelled', 'all'] as $tab) {
-            $this->get(route('accounts.bills.index', ['tab' => $tab, 'search' => 'bill-0001', 'kind' => 'Other', 'project_id' => 1]))->assertOk();
+        $search = ['search' => 'bill-0001', 'kind' => 'Other', 'project_id' => 1];
+        foreach (['pay', 'overdue', 'soon', 'waiting', 'check', 'held'] as $tab) {
+            $this->get(route('accounts.bills.index', ['tab' => $tab] + $search))->assertOk();
+        }
+        $this->get(route('accounts.bills.paid'))->assertOk();
+        $this->assertSame('Bills Paid', Navigation::current()['title']);
+        foreach (['paid', 'cancelled'] as $tab) {
+            $this->get(route('accounts.bills.paid', ['tab' => $tab] + $search))->assertOk();
+            $this->get(route('accounts.bills.index', ['tab' => $tab]))->assertRedirect(route('accounts.bills.paid', ['tab' => $tab]));
         }
         $labels = fn (User $user) => collect(WaitingForYou::for($user))->pluck('count', 'label')->all();
         $this->assertSame(['Payments without proof' => 1], $labels($this->accountant));
@@ -542,6 +551,104 @@ class AccountsTest extends TestCase
         $this->assertSame(0, Vendor::query()->incomplete()->count());
         $this->get(route('vendors.index', ['missing' => 1]))->assertOk()->assertSee('No vendor found');
         $this->get(route('vendors.index'))->assertOk()->assertSee('Has none');
+    }
+
+    public function test_a_delivery_bill_is_marked_partly_paid_and_moves_to_bills_paid_at_the_end(): void
+    {
+        $this->travelTo('2027-01-02 12:00');
+        Schema::table('material_receiveds', function (Blueprint $table): void {
+            $table->unsignedBigInteger('accountant_verified_by')->nullable();
+            $table->timestamp('accountant_verified_at')->nullable();
+        });
+        $this->accountant->role->permissions()->attach(Permission::create(['name' => 'material_received.accountant_verify', 'is_active' => true])->id);
+        $this->actingAs($this->accountant->fresh());
+        $receipt = $this->receipt(1);
+        $values = ['bill_number' => 'S-1', 'bill_total' => 50000, 'items' => [['id' => $receipt->items()->value('id'), 'rate' => 5000, 'amount' => 50000]]];
+        $verify = fn (array $more) => $this->patch(route('material-received.accountant-verify', $receipt), $more + $values);
+
+        $verify(['payment' => 'partly'])->assertSessionHasErrors('part_amount');
+        $verify(['payment' => 'partly', 'part_amount' => 50000])->assertSessionHasErrors('part_amount');
+        $verify(['payment' => 'unpaid', 'pay_by' => '2026-12-30'])->assertSessionHasErrors('pay_by');
+        $this->assertSame(0, AccountBill::count());
+
+        $verify(['payment' => 'partly', 'part_amount' => 20000, 'pay_by' => '2027-01-04'])->assertRedirect(route('accounts.payments.create', ['bill' => 1, 'paid' => 1, 'amount' => 20000]));
+        $bill = AccountBill::sole();
+        $this->assertSame(['2027-01-04', 'In 2 days'], [$bill->due_date->format('Y-m-d'), $bill->pay_by_note]);
+        $this->assertEquals(20000, $this->get(route('accounts.payments.create', ['bill' => 1, 'paid' => 1, 'amount' => 20000]))->assertOk()->viewData('part'));
+        $this->pay($bill, 20000, ['call_note' => 'CEO at noon'])->assertSessionHas('success');
+
+        // Partly paid: it stays in Bills to Pay. Correcting the amounts keeps the date that was chosen.
+        $this->get(route('accounts.bills.index'))->assertOk()->assertSee('₹20,000.00 paid')->assertSee('In 2 days');
+        $this->get(route('accounts.bills.index', ['tab' => 'soon']))->assertSee('BILL-0001');
+        $this->get(route('accounts.bills.paid'))->assertOk()->assertDontSee('BILL-0001');
+        $this->billed($receipt, 'S-1', 10, 5000);
+        $this->assertSame('2027-01-04', $bill->fresh()->due_date->format('Y-m-d'));
+        $this->actingAs($this->ceo)->get(route('accounts.releases.index'))->assertOk()->assertSee('In 2 days');
+        $this->patch(route('accounts.bills.pay-by', $bill), ['pay_by' => '2027-01-05'])->assertForbidden();
+
+        $this->actingAs($this->accountant)->patch(route('accounts.bills.pay-by', $bill), ['pay_by' => '2027-01-03'])->assertSessionHas('success', 'BILL-0001 is to be paid by 03 Jan 2027.');
+        $this->patch(route('accounts.bills.pay-by', $bill), ['pay_by' => ''])->assertSessionHas('success');
+        $this->assertSame('2027-01-30', $bill->fresh()->due_date->format('Y-m-d'));
+        $this->pay($bill, 30000, ['call_note' => 'CEO at 4 pm', 'reference' => 'UPI-2'])->assertSessionHas('success');
+        $this->get(route('accounts.bills.index'))->assertDontSee('BILL-0001');
+        $this->get(route('accounts.bills.paid'))->assertOk()->assertSee('BILL-0001')->assertSee('in 2 parts')->assertSee('UPI-2');
+    }
+
+    public function test_small_site_expenses_are_entered_as_paid_and_larger_ones_go_to_the_ceo(): void
+    {
+        $move = ['kind' => 'Site expense', 'site_type' => 'Auto for shifting material', 'from_site' => 2, 'project_id' => 1, 'bill_date' => today()->format('Y-m-d'), 'amount' => 800, 'payment' => 'paid',
+            'paid_on' => today()->format('Y-m-d'), 'method' => 'UPI', 'money_account_id' => 1, 'reference' => 'AUTO-1'];
+        $add = fn (array $values = []) => $this->post(route('accounts.bills.store'), $values + $move);
+        $this->get(route('accounts.bills.create'))->assertOk()->assertSee('Auto for shifting labour')->assertSee('name="proof[]"', false);
+
+        $add(['from_site' => 1])->assertSessionHasErrors('from_site');
+        $add(['from_site' => ''])->assertSessionHasErrors('from_site');
+        $add(['project_id' => ''])->assertSessionHasErrors('project_id');
+        $add(['reference' => ''])->assertSessionHasErrors('reference');
+        $add(['site_type' => 'other', 'site_other' => 'Salary'])->assertSessionHasErrors('site_other');
+        $this->assertSame(0, AccountBill::count());
+
+        $add(['proof' => [$this->photo()]])->assertSessionHas('success', 'BILL-0001 is saved as paid.');
+        $bill = AccountBill::sole();
+        $this->assertSame(['Paid', 'Not needed', 'from Green Heights', 'Auto for shifting material', 1], [$bill->state, $bill->approval, $bill->moved_from, $bill->payee_name, AccountFile::whereNotNull('account_payment_id')->count()]);
+        $this->get(route('accounts.bills.show', $bill))->assertOk()->assertSee('Green Heights');
+        $this->get(route('accounts.bills.paid'))->assertOk()->assertSee('from Green Heights');
+        $this->get(route('accounts.bills.edit', $bill))->assertOk();
+        // The same reference again is refused, and the expense is not left behind unpaid.
+        $add()->assertSessionHasErrors('reference');
+        $this->assertSame(1, AccountBill::count());
+
+        // Above the limit it needs the CEO, by phone when it is paid already.
+        $add(['amount' => 2001, 'reference' => 'A-2'])->assertSessionHasErrors('call_note');
+        $add(['amount' => 2001, 'reference' => 'A-2', 'call_note' => 'CEO at 10 am'])->assertSessionHas('success');
+        $this->assertSame([true, 'Paid'], [AccountBill::latest('id')->first()->approved_by_call, AccountBill::latest('id')->first()->state]);
+        $add(['amount' => 2001, 'payment' => 'unpaid', 'site_type' => 'Food on site'])->assertSessionHas('success');
+        $food = AccountBill::latest('id')->first();
+        $this->assertSame(['Waiting', null], [$food->approval, $food->from_project_id]);
+        $add(['amount' => 2000, 'payment' => 'unpaid', 'site_type' => 'other', 'site_other' => 'machinery hire', 'from_site' => 'office'])->assertSessionHas('success');
+        $hire = AccountBill::latest('id')->first();
+        $this->assertSame(['Not needed', 'Machinery hire', 'To pay'], [$hire->approval, $hire->category, $hire->state]);
+        $this->actingAs($this->ceo)->get(route('accounts.approvals.index'))->assertOk()->assertSee('Food on site')->assertDontSee('Machinery hire');
+        $this->get(route('accounts.monthly.index'))->assertOk()->assertDontSee('Food on site');
+    }
+
+    public function test_the_ceo_changes_the_approval_limit_for_new_bills(): void
+    {
+        $this->get(route('accounts.approval-limit.edit'))->assertForbidden();
+        $this->patch(route('accounts.approval-limit.update'), ['limit' => 9000])->assertForbidden();
+        $site = ['kind' => 'Site expense', 'site_type' => 'Site cleaning', 'project_id' => 1, 'payment' => 'unpaid'];
+        $waiting = $this->bill(3000, $site);
+
+        $this->actingAs($this->ceo)->get(route('accounts.approval-limit.edit'))->assertOk()->assertSee('value="2000"', false)->assertSee('Not changed yet');
+        $this->patch(route('accounts.approval-limit.update'), ['limit' => -1])->assertSessionHasErrors('limit');
+        $this->patch(route('accounts.approval-limit.update'), ['limit' => 3000])->assertSessionHas('success');
+        $this->get(route('accounts.approval-limit.edit'))->assertOk()->assertSee('₹2,000.00')->assertSee('₹3,000.00');
+
+        $this->actingAs($this->accountant)->get(route('accounts.bills.create'))->assertOk()->assertSee('Up to ₹3,000.00');
+        $this->assertSame(['Waiting', 'Not needed', 'Waiting'], [$waiting->fresh()->approval, $this->bill(3000, $site)->approval, $this->bill(3001, $site)->approval]);
+        $this->assertSame('Waiting', $this->monthly('Internet Bill', 100)->approval);
+        $this->billed($this->receipt(1), 'S-1', 10, 300);
+        $this->assertSame('Not needed', AccountBill::where('kind', 'Vendor bill')->sole()->approval);
     }
 
     private function user(string $role, ?string $name = null): User
