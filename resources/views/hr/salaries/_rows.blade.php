@@ -48,7 +48,7 @@
                 <div class="col-start-2 text-xs text-gray-600 lg:col-start-auto lg:text-right">Monthly salary<span class="ml-1 text-gray-900 lg:ml-0 lg:block lg:text-sm">{{ rupees($row['salary']) }}</span></div>
                 <div class="col-start-2 flex flex-wrap items-center gap-2 lg:col-start-auto lg:block lg:text-right">
                     <span class="font-bold text-brand" @if($open) x-text="money(pay(rows[{{ $id }}]))" @endif>{{ rupees($row['bill']?->amount ?? $row['amount']) }}</span>
-                    @if($row['bill'])<a href="{{ route('accounts.bills.show', $row['bill']) }}" class="lg:mt-1 lg:block">@include('accounts._state', ['state' => $row['bill']->state])</a>@if($row['bill']->canBePaid() && auth()->user()->hasPermission('accounts.manage')) <a href="{{ route('accounts.payments.create', ['bill' => $row['bill']->id]) }}" class="font-semibold text-accent hover:underline">Pay</a>@endif @endif
+                    @if($row['bill'])<a href="{{ route('accounts.bills.show', $row['bill']) }}" class="lg:mt-1 lg:block">@include('accounts._state', ['state' => $row['bill']->state])</a>@if($row['bill']->canBePaid() && auth()->user()->hasPermission('accounts.manage')) <a href="{{ route('accounts.payments.create', ['bill' => $row['bill']->id]) }}" class="font-semibold text-accent hover:underline">Pay</a>@endif @include('accounts._change', ['bill' => $row['bill']]) @endif
                 </div>
             </div>
         @endforeach

@@ -27,6 +27,7 @@
                 <form method="POST" action="{{ route('accounts.contracts.award', $job) }}" class="contents" onsubmit="return confirm('Award this contract? The agreed figures cannot be changed after that.')">@csrf @method('PATCH')<button class="btn btn-success max-sm:min-h-11">Award</button></form>
                 <a href="{{ route('accounts.contracts.edit', $job) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>
             @endif
+            @if($accounts)<x-testing-delete label="Delete" :url="route('accounts.contracts.destroy', $job)" :ask="'Delete the contract '.$job->number.', '.$job->name.'? Its extra work, its bills and what was paid on them are deleted too.'" />@endif
             <a href="{{ route('accounts.contractors.show', $job->contractor_id) }}" class="btn btn-secondary max-sm:min-h-11">Contractor</a>
             <a href="{{ route('accounts.contracts.index') }}" class="btn btn-secondary max-sm:min-h-11">All contracts</a>
         </div>

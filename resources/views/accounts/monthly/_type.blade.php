@@ -48,7 +48,7 @@
                                 <td class="whitespace-nowrap max-sm:hidden">{{ $bill->bill_date->format('d M Y') }}</td>
                                 <td class="max-sm:hidden">@include('accounts._pay_by')</td>
                                 <td class="sheet-num whitespace-nowrap">{{ rupees($bill->amount) }}</td>
-                                <td>@include('accounts._state', ['state' => $bill->state])@if($bill->canBePaid() && auth()->user()->hasPermission('accounts.manage')) <a href="{{ route('accounts.payments.create', ['bill' => $bill->id]) }}" class="ml-1 text-sm font-semibold text-accent hover:underline">Pay</a>@endif</td>
+                                <td>@include('accounts._state', ['state' => $bill->state])@if($bill->canBePaid() && auth()->user()->hasPermission('accounts.manage')) <a href="{{ route('accounts.payments.create', ['bill' => $bill->id]) }}" class="ml-1 text-sm font-semibold text-accent hover:underline">Pay</a>@endif @include('accounts._change')</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -58,6 +58,7 @@
             <p class="text-sm text-gray-600">No bill in {{ $month->format('F Y') }}.</p>
         @endif
 
+        @if($id = $unused[$row['topic']] ?? null)<x-testing-delete label="Delete this bill type" class="float-right" :url="route('accounts.monthly.remove-type', $id)" :ask="'Delete the bill type '.$row['topic'].'? It has no bills.'" />@endif
         @if($canAdd)
             <form method="POST" action="{{ route('accounts.monthly.add') }}" enctype="multipart/form-data" class="space-y-3"
                   x-data="{ rows: @js($entries->all()), blank: @js($blank), next: 1000,

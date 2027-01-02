@@ -206,6 +206,30 @@ class OdooHistoryTest extends TestCase
         $this->actingAs($this->user('Engineer'))->get(route('accounts.odoo.index'))->assertForbidden();
     }
 
+    public function test_in_testing_mode_a_deleted_bill_puts_the_entry_back_to_sort(): void
+    {
+        $this->testingMode();
+        $this->addAll();
+        $entry = $this->entry('BILL/26-27/08/0003');
+        $this->move($entry, ['cost' => 'contractor', 'payee' => 'contractor-1', 'left' => 4000], [[1, 7500], [2, 2500]])->assertSessionHasNoErrors();
+        $bills = AccountBill::orderBy('id')->get();
+        $accounts = app(AccountsService::class);
+        $accounts->approve($bills[0], User::first());
+        $accounts->pay([$bills[0]->id => 3000], ['paid_on' => '2027-01-12', 'method' => 'Cash', 'money_account_id' => 1]);
+
+        $this->get(route('accounts.bills.show', $bills[1]))->assertOk()->assertSee('testing-delete');
+        $this->delete(route('accounts.bills.destroy', $bills[1]))->assertSessionHas('success', "{$bills[1]->number} and 1 more bill made with it are deleted.");
+        $this->assertSame(['To sort', 0], [$entry->fresh()->state, AccountBill::count()]);
+        $this->move($entry, ['cost' => 'contractor', 'payee' => 'contractor-1', 'left' => 4000], [[2, 10000]])->assertSessionHasNoErrors();
+    }
+
+    private function testingMode(): void
+    {
+        config(['accounts.testing_mode' => true]);
+        $this->createSimpleTables(['departments' => [['name'], []], 'employee_designations' => [['name'], []]]);
+        (require database_path('migrations/2027_01_03_200000_create_hr_tables.php'))->up();
+    }
+
     private function addAll(): TestResponse
     {
         $bills = $this->sheet(self::BILLS, [

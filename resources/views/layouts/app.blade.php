@@ -103,6 +103,10 @@
 
         {{-- Mobile Content Padding --}}
         <div class="px-4 py-4 lg:p-0">
+            @if(\App\Support\TestingMode::on() && request()->routeIs('accounts.*', 'hr.*', 'material-received.show'))
+                <p class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900"><span class="font-semibold">Testing mode.</span> Entries can be changed and deleted at any stage. The Audit Trail keeps a record.</p>
+                <form id="testing-delete" method="POST" class="hidden">@csrf @method('DELETE')</form>
+            @endif
             @yield('content')
         </div>
 

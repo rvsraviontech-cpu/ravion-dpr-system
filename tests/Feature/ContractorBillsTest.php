@@ -393,6 +393,71 @@ class ContractorBillsTest extends TestCase
 
     /* ------------------------------------------------------------ */
 
+    public function test_in_testing_mode_a_contract_goes_with_its_bills(): void
+    {
+        $this->testingMode();
+        $data = ['contractor_id' => 2, 'project_id' => 1, 'contract_type_id' => ContractType::where('name', 'Masonry')->value('id'), 'basis' => 'Slab area', 'hold_percent' => 5,
+            'items' => [['name' => 'Ground floor', 'unit' => 'sq ft', 'quantity' => 1000, 'rate' => 50]]];
+        $this->post(route('accounts.contracts.store'), $data + ['award' => 1])->assertSessionHas('success');
+        $job = ContractorJob::sole();
+        $ground = $job->items()->value('id');
+        $this->actingAs($this->pmo)->patch(route('accounts.contracts.approve', $job), ['approved' => [$ground => 1000]])->assertSessionHas('success');
+        $this->delete(route('accounts.contracts.destroy', $job))->assertForbidden();
+        $this->actingAs($this->accountant)->post(route('accounts.contracts.bill', $job), ['quantities' => [$ground => 600], 'bill_date' => '2027-01-12'])->assertSessionHas('success');
+        $bill = AccountBill::sole();
+
+        // The amount is corrected by hand, within the contract.
+        $this->get(route('accounts.bills.edit', $bill))->assertOk()->assertSee('The ERP worked out this amount');
+        $save = fn (float $amount) => $this->put(route('accounts.bills.update', $bill), ['amount' => $amount, 'bill_date' => '2027-01-12', 'due_date' => '2027-01-20']);
+        $save(50001)->assertSessionHasErrors('amount');
+        $save(29000)->assertSessionHasNoErrors();
+        $this->assertEquals([29000, 1450, 29000, -1000], [$bill->fresh()->amount, $bill->fresh()->held_amount, $bill->parts()->sum('amount'), $bill->parts()->where('name', 'Corrected by hand')->value('amount')]);
+        $save(30000)->assertSessionHasNoErrors();
+        $this->assertSame(1, $bill->parts()->count());
+
+        $this->get(route('accounts.contracts.show', $job))->assertOk()->assertSee('testing-delete');
+        $this->delete(route('accounts.contracts.destroy', $job))->assertRedirect(route('accounts.contracts.index'));
+        $this->assertSame([0, 0, 0], [ContractorJob::count(), AccountBill::count(), DB::table('account_bill_lines')->count()]);
+    }
+
+    public function test_in_testing_mode_a_week_of_wages_is_deleted_as_a_whole(): void
+    {
+        $this->testingMode();
+        $this->present(3, '2027-01-04', project: 1);
+        $this->present(3, '2027-01-05', project: 2);
+        $register = WeeklyLabourPaymentRegister::create(['register_number' => 'WLP-1', 'week_start_date' => '2027-01-03', 'week_end_date' => '2027-01-09', 'status' => 'draft', 'is_active' => true]);
+        app(WeeklyLabourPaymentCalculationService::class)->generate($register);
+        $this->post(route('weekly-labour-payments.submit', $register))->assertSessionHas('success');
+        $this->actingAs($this->ceo)->post(route('weekly-labour-payments.approve', $register))->assertSessionHas('success');
+        $bills = AccountBill::orderBy('id')->get();
+        $this->actingAs($this->accountant)->pay($bills->mapWithKeys(fn ($bill) => [$bill->id => (float) $bill->amount])->all())->assertSessionHas('success');
+        $this->assertSame('paid', $register->fresh()->status);
+
+        $this->get(route('accounts.bills.edit', $bills[0]))->assertStatus(422);
+        $this->delete(route('accounts.bills.destroy', $bills[0]))->assertSessionHas('success');
+        $this->assertSame(['rejected', 0, 0], [$register->fresh()->status, AccountBill::count(), DB::table('account_payments')->count()]);
+        $this->post(route('weekly-labour-payments.submit', $register))->assertSessionHas('success');
+    }
+
+    public function test_in_testing_mode_days_of_a_deleted_bill_can_be_billed_again(): void
+    {
+        $this->testingMode();
+        $this->present(1, '2027-01-04');
+        $people = $this->get(route('accounts.contractors.attendance', ['contractor' => 1, 'project_id' => 1, 'from' => '2027-01-01', 'to' => '2027-01-31']));
+        $people->assertOk();
+        $this->bill([1], 800)->assertSessionHas('success');
+        $this->delete(route('accounts.bills.destroy', AccountBill::sole()))->assertSessionHas('success');
+        $this->assertSame(0, DB::table('contractor_labour_days')->count());
+        $this->bill([1], 800)->assertSessionHas('success');
+    }
+
+    private function testingMode(): void
+    {
+        config(['accounts.testing_mode' => true]);
+        $this->createSimpleTables(['departments' => [['name'], []], 'employee_designations' => [['name'], []]]);
+        (require database_path('migrations/2027_01_03_200000_create_hr_tables.php'))->up();
+    }
+
     private function user(string $role): User
     {
         return User::forceCreate(['name' => $role, 'email' => $role.'@example.test', 'password' => 'x', 'role_id' => Role::where('name', $role)->value('id'), 'account_status' => 'Active', 'must_change_password' => 0]);

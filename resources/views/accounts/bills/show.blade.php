@@ -24,7 +24,10 @@
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             @if($manage && ($bill->canBePaid() || $alreadyPaid))<a href="{{ route('accounts.payments.create', ['bill' => $bill->id] + ($bill->canBePaid() ? [] : ['paid' => 1])) }}" class="btn btn-primary max-sm:min-h-11">{{ $bill->saidPaid() ? 'Enter the payment' : 'Record a payment' }}</a>@endif
-            @if($manage && ! $fromReceipt && ! $workedOut && $bill->status !== 'Cancelled')<a href="{{ route('accounts.bills.edit', $bill) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
+            @php $testing = $manage && \App\Support\TestingMode::on(); @endphp
+            @if($testing && ($to = \App\Support\TestingMode::editUrl($bill)))<a href="{{ $to }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>
+            @elseif($manage && ! $fromReceipt && ! $workedOut && $bill->status !== 'Cancelled')<a href="{{ route('accounts.bills.edit', $bill) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
+            @if($testing)<x-testing-delete label="Delete" :url="route('accounts.bills.destroy', $bill)" :ask="\App\Support\TestingMode::question($bill)" />@endif
             <a href="{{ route('accounts.bills.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </div>

@@ -160,6 +160,12 @@ class OdooHistoryService
         });
     }
 
+    /** Its bills were deleted while testing, so it can be sorted again. */
+    public function backToSort(OdooEntry $entry, User $user): void
+    {
+        $this->sorted($entry, OdooEntry::TO_SORT, $user, null);
+    }
+
     public function notNeeded(OdooEntry $entry, User $user, ?string $note): void
     {
         $this->sortOut($entry, OdooEntry::NOT_NEEDED, $user, $note);

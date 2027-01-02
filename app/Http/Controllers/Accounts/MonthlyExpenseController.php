@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Accounts;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountBill;
 use App\Models\AccountFile;
 use App\Models\ExpenseInstruction;
 use App\Models\ExpenseType;
 use App\Models\Project;
 use App\Services\MonthlyExpenseService;
 use App\Services\SalaryService;
+use App\Services\TestingEntriesService;
+use App\Support\TestingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,6 +48,9 @@ class MonthlyExpenseController extends Controller
             'total' => $this->sums($now) + ['before' => round($rows->sum('before'), 2)],
             'open' => $request->input('topic'),
             'canAdd' => $canAdd,
+            // In testing mode a type without any bill can be deleted.
+            'unused' => TestingMode::on() && $request->user()->hasPermission('accounts.manage') ? ExpenseType::query()->where('name', '!=', SalaryService::type())
+                ->whereNotIn('name', AccountBill::query()->where('kind', AccountBill::MONTHLY)->whereNotNull('category')->select('category'))->pluck('id', 'name') : collect(),
             'projects' => $canAdd ? Project::query()->orderBy('project_name')->get(['id', 'project_name']) : collect(),
             'instructions' => ExpenseInstruction::query()->whereDate('month', $month)->whereNull('withdrawn_at')->with(['creator', 'noter'])->orderBy('id')->get(),
         ]);
@@ -99,6 +105,14 @@ class MonthlyExpenseController extends Controller
         $type = ExpenseType::add($name, $request->user());
 
         return redirect()->route('accounts.monthly.index', ['month' => $month->format('Y-m'), 'topic' => $type->name])->with('success', "\"{$type->name}\" is in the list now. Add its bills under it.");
+    }
+
+    /** In testing mode only. */
+    public function removeType(ExpenseType $type, TestingEntriesService $testing): RedirectResponse
+    {
+        $testing->deleteType($type);
+
+        return back()->with('success', "{$type->name} is deleted from the list.");
     }
 
     public function note(Request $request, ExpenseInstruction $instruction): RedirectResponse

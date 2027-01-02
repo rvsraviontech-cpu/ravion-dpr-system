@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Helpers\AuditHelper;
+use App\Support\TestingMode;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -36,7 +37,8 @@ class Employee extends Model
                 $employee->log('Changed', "Employee {$employee->name} changed: {$fields->implode(', ')}.");
             }
         });
-        static::deleting(fn () => throw new LogicException('An employee who left gets a last working day and is never deleted.'));
+        static::deleting(fn () => TestingMode::on() ?: throw new LogicException('An employee who left gets a last working day and is never deleted.'));
+        static::deleted(fn (self $employee) => $employee->log('Deleted', "Employee {$employee->name} deleted while testing."));
     }
 
     public function log(string $action, string $text): void

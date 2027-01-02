@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
             'project.access' => \App\Http\Middleware\EnsureProjectIsAccessible::class,
             'password.changed' => \App\Http\Middleware\EnsurePasswordIsChanged::class,
+            'testing' => \App\Http\Middleware\OnlyWhileTesting::class,
             'account.active' => \App\Http\Middleware\EnsureUserAccountIsActive::class,
         ]);
 

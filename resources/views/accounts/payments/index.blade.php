@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+@php $change = \App\Support\TestingMode::on() && auth()->user()->hasPermission('accounts.manage'); @endphp
 <div class="bright mx-auto max-w-full space-y-5">
     <div class="page-hero flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div><h1>Payments</h1><p class="mt-1 text-sm text-blue-100">{{ rupees($total) }} paid in this list. To record a payment, open the bill.</p></div>
@@ -36,7 +37,7 @@
             </div>
             <div class="hidden overflow-x-auto sm:block">
                 <table class="sheet">
-                    <thead><tr><th>Number</th><th>Date</th><th>To</th><th>Bills</th><th>Paid from</th><th>How</th><th>Reference</th><th>Proof</th><th class="sheet-num">Amount</th></tr></thead>
+                    <thead><tr><th>Number</th><th>Date</th><th>To</th><th>Bills</th><th>Paid from</th><th>How</th><th>Reference</th><th>Proof</th><th class="sheet-num">Amount</th>@if($change)<th></th>@endif</tr></thead>
                     <tbody>
                         @foreach($payments as $payment)
                             <tr>
@@ -49,6 +50,7 @@
                                 <td>{{ $payment->reference ?: '-' }}</td>
                                 <td>@if($payment->files->isNotEmpty()) Yes @elseif($payment->status === 'Paid' && in_array($payment->method, ['UPI', 'Bank transfer'])) <span class="font-semibold text-red-700">Missing</span> @else - @endif</td>
                                 <td class="sheet-num whitespace-nowrap font-semibold">@if($payment->status === 'Cancelled') @include('accounts._state', ['state' => 'Cancelled']) @endif <span @class(['line-through text-gray-500' => $payment->status === 'Cancelled'])>{{ rupees($payment->amount) }}</span></td>
+                                @if($change)<td class="whitespace-nowrap"><span class="inline-flex items-center gap-1">@if($payment->status === 'Paid')<a href="{{ route('accounts.payments.edit', $payment) }}" class="action-icon" title="Edit" aria-label="Edit {{ $payment->number }}"><x-action-icon name="edit" /></a>@endif <x-testing-delete :url="route('accounts.payments.destroy', $payment)" :ask="'Delete '.$payment->number.', '.rupees($payment->amount).' to '.$payment->payee_name.'? '.($payment->status === 'Paid' ? 'Its bills are open again.' : '')" /></span></td>@endif
                             </tr>
                         @endforeach
                     </tbody>

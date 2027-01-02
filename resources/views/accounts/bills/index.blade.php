@@ -67,6 +67,7 @@
                                 @if($manage)
                                     <td class="whitespace-nowrap">
                                         @if($bill->canBePaid() || ($bill->saidPaid() && $bill->to_release > 0))<a href="{{ route('accounts.payments.create', ['bill' => $bill->id] + ($bill->canBePaid() ? [] : ['paid' => 1])) }}" class="font-semibold text-accent hover:underline">{{ $bill->saidPaid() ? 'Enter payment' : 'Pay' }}</a>@endif
+                                        @include('accounts._change')
                                     </td>
                                 @endif
                             </tr>
