@@ -13,7 +13,7 @@
 
     @include('accounts._messages')
 
-    <form method="POST" enctype="multipart/form-data" class="panel space-y-5" x-data="{ kind: @js(old('kind', $bill->kind)) }"
+    <form method="POST" enctype="multipart/form-data" class="panel space-y-5" x-data="{ kind: @js(old('kind', $bill->kind)), hold: @js(old('hold_percent', $bill->exists ? (float) $bill->hold_percent : '')) }"
           action="{{ $bill->exists ? route('accounts.bills.update', $bill) : route('accounts.bills.store') }}">
         @csrf
         @if($bill->exists) @method('PUT') @endif
@@ -23,7 +23,7 @@
             <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach([
                     \App\Models\AccountBill::OTHER => 'Rent, fuel, electricity, salary, repairs',
-                    \App\Models\AccountBill::CONTRACTOR => 'Work done or labour supplied',
+                    \App\Models\AccountBill::CONTRACTOR => 'Only if it is not made under Contractor Bills',
                     \App\Models\AccountBill::ADVANCE => 'Money given before the work',
                     \App\Models\AccountBill::VENDOR => 'An old bill, or one with no delivery here',
                     \App\Models\AccountBill::EXPENSE => 'Someone paid with their own money',
@@ -44,9 +44,9 @@
                 </select>
             </label>
             <label class="{{ $label }}" x-show="kind.startsWith('Contractor')" x-cloak>Contractor
-                <select name="contractor_id" class="{{ $field }}" :disabled="! kind.startsWith('Contractor')">
+                <select name="contractor_id" class="{{ $field }}" :disabled="! kind.startsWith('Contractor')" @change="hold = $event.target.selectedOptions[0].dataset.hold ?? ''">
                     <option value="">Choose the contractor</option>
-                    @foreach($contractors as $contractor)<option value="{{ $contractor->id }}" @selected(old('contractor_id', $bill->contractor_id) == $contractor->id)>{{ $contractor->contractor_name }}</option>@endforeach
+                    @foreach($contractors as $contractor)<option value="{{ $contractor->id }}" data-hold="{{ (float) $contractor->hold_percent }}" @selected(old('contractor_id', $bill->contractor_id) == $contractor->id)>{{ $contractor->contractor_name }}</option>@endforeach
                 </select>
             </label>
             <label class="{{ $label }}" x-show="kind === 'Engineer expense'" x-cloak>Who spent the money
@@ -67,6 +67,11 @@
             <label class="{{ $label }}">Amount ₹, with GST
                 <input type="number" name="amount" step="0.01" min="0.01" required inputmode="decimal" value="{{ old('amount', $bill->amount) }}" class="{{ $field }}">
             </label>
+            @unless($bill->hold_released_at)
+                <label class="{{ $label }}" x-show="kind === 'Contractor bill'" x-cloak>Hold back % <span class="font-normal text-gray-600">(until the work is approved)</span>
+                    <input type="number" name="hold_percent" step="0.01" min="0" max="100" x-model="hold" class="{{ $field }}" :disabled="kind !== 'Contractor bill'">
+                </label>
+            @endunless
             <label class="{{ $label }}">What for
                 <input type="text" name="category" maxlength="100" list="categories" value="{{ old('category', $bill->category) }}" class="{{ $field }}">
                 <datalist id="categories">@foreach(config('accounts.categories') as $category)<option value="{{ $category }}">@endforeach</datalist>

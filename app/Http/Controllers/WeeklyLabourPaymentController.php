@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\AuditHelper;
+use App\Models\AccountBill;
 use App\Models\WeeklyLabourPaymentDetail;
 use App\Models\WeeklyLabourPaymentRegister;
+use App\Services\AccountsService;
+use App\Services\ContractorLabourService;
 use App\Services\WeeklyLabourPaymentCalculationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -20,7 +23,8 @@ use Throwable;
 class WeeklyLabourPaymentController extends Controller
 {
     public function __construct(
-        private readonly WeeklyLabourPaymentCalculationService $calculationService
+        private readonly WeeklyLabourPaymentCalculationService $calculationService,
+        private readonly AccountsService $accounts
     ) {
     }
 
@@ -202,6 +206,8 @@ class WeeklyLabourPaymentController extends Controller
             'weekly-labour-payments.show',
             [
                 'register' => $weeklyLabourPayment,
+                'bills' => AccountBill::query()->where('labour_register_id', $weeklyLabourPayment->id)
+                    ->where('status', '!=', 'Cancelled')->with(['project', 'charges'])->orderBy('id')->get(),
             ]
         );
     }
@@ -405,6 +411,10 @@ class WeeklyLabourPaymentController extends Controller
             );
         }
 
+        if ($twice = $this->alsoBilled($weeklyLabourPayment)) {
+            return back()->with('error', $twice);
+        }
+
         $oldValues = $weeklyLabourPayment->toArray();
 
         $weeklyLabourPayment->update([
@@ -444,16 +454,34 @@ class WeeklyLabourPaymentController extends Controller
             );
         }
 
+        if ($twice = $this->alsoBilled($weeklyLabourPayment)) {
+            return back()->with('error', $twice);
+        }
+
         $oldValues = $weeklyLabourPayment->toArray();
 
-        $weeklyLabourPayment->update([
-            'status' => 'approved',
-            'approved_by' => auth()->id(),
-            'approved_at' => now(),
-            'rejected_by' => null,
-            'rejected_at' => null,
-            'rejection_reason' => null,
-        ]);
+        $approved = DB::transaction(function () use ($weeklyLabourPayment): bool {
+            // Two people pressing Approve together must not make the bills twice.
+            if (WeeklyLabourPaymentRegister::query()->lockForUpdate()->findOrFail($weeklyLabourPayment->id)->status !== 'submitted') {
+                return false;
+            }
+
+            $weeklyLabourPayment->update([
+                'status' => 'approved',
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
+                'rejected_by' => null,
+                'rejected_at' => null,
+                'rejection_reason' => null,
+            ]);
+            $this->accounts->billLabourRegister($weeklyLabourPayment, auth()->user());
+
+            return true;
+        });
+
+        if (! $approved) {
+            return back()->with('error', 'This register is already approved.');
+        }
 
         AuditHelper::log(
             'Weekly Labour Payments',
@@ -467,7 +495,7 @@ class WeeklyLabourPaymentController extends Controller
 
         return back()->with(
             'success',
-            'Weekly Labour Payment Register approved successfully.'
+            'Register approved. Accounts can now pay it under Bills to Pay.'
         );
     }
 
@@ -520,6 +548,14 @@ class WeeklyLabourPaymentController extends Controller
         );
     }
 
+    private function alsoBilled(WeeklyLabourPaymentRegister $register): ?string
+    {
+        $names = ContractorLabourService::alsoBilled($register);
+
+        return $names->isEmpty() ? null : 'A contractor is already paid for days of '.$names->take(5)->implode(', ')
+            .($names->count() > 5 ? ' and '.($names->count() - 5).' more' : '').'. Calculate the register again to leave those days out.';
+    }
+
     public function markPaid(
         Request $request,
         WeeklyLabourPaymentRegister $weeklyLabourPayment
@@ -529,6 +565,10 @@ class WeeklyLabourPaymentController extends Controller
                 'error',
                 'Only an Approved Labour Payment Register can be marked as Paid.'
             );
+        }
+
+        if (AccountBill::query()->where('labour_register_id', $weeklyLabourPayment->id)->where('status', '!=', 'Cancelled')->exists()) {
+            return back()->with('error', 'Record this payment under Bills to Pay. The register is then marked as paid by itself.');
         }
 
         $validated = $request->validate([

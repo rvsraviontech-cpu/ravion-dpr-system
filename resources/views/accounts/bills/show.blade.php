@@ -6,6 +6,7 @@
     $manage = $user->hasPermission('accounts.manage');
     $approver = $user->hasPermission('accounts.approve');
     $fromReceipt = $bill->comesFromReceipt();
+    $workedOut = $bill->isWorkedOut();
     $open = $bill->status === 'Open';
     $unconfirmed = $open && $bill->approval === 'Approved' && $bill->approved_by_call && ! $bill->call_confirmed_at;
     $billPhotos = $bill->receipts->flatMap->photos->where('photo_type', 'Bill / Invoice');
@@ -17,8 +18,8 @@
             <p class="mt-1 text-sm text-blue-100">{{ $bill->payee_name }} · {{ $bill->kind }}</p>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            @if($manage && $bill->canBePaid())<a href="{{ route('accounts.payments.create', ['bill' => $bill->id]) }}" class="btn btn-primary max-sm:min-h-11">Record a payment</a>@endif
-            @if($manage && ! $fromReceipt && $bill->status !== 'Cancelled')<a href="{{ route('accounts.bills.edit', $bill) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
+            @if($manage && $bill->canBePaid())<a href="{{ route('accounts.payments.create', ['bill' => $bill->id]) }}" class="btn btn-primary max-sm:min-h-11">{{ $bill->saidPaid() ? 'Enter the payment' : 'Record a payment' }}</a>@endif
+            @if($manage && ! $fromReceipt && ! $workedOut && $bill->status !== 'Cancelled')<a href="{{ route('accounts.bills.edit', $bill) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
             <a href="{{ route('accounts.bills.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
     </div>
@@ -27,6 +28,12 @@
 
     @if($bill->reason)
         <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"><span class="font-semibold">{{ $bill->status }}:</span> {{ $bill->reason }}</div>
+    @endif
+
+    @if($bill->saidPaid())
+        <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">The delivery says Accounts already paid this by UPI. Do not pay it again: enter that payment's date and reference. If it was not paid, correct "Paid by" on the delivery.</div>
+    @elseif($bill->kind === 'Vendor bill' && $open && ! $bill->vendor_id && $bill->payee_name === 'Vendor not named' && $bill->receipts->isNotEmpty())
+        <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">The delivery has no vendor. <a href="{{ route('material-received.show', $bill->receipts->first()) }}#bill" class="font-semibold underline">Open the delivery</a>, press "Correct the amounts" and choose the vendor printed on the bill.</div>
     @endif
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -71,6 +78,37 @@
                 <p class="text-sm text-gray-700">This charge was entered with a <a href="{{ route('material-received.show', $charge->material_received_id) }}" class="font-semibold text-accent hover:underline">delivery</a>. Correct it there.</p>
             @endif
 
+            @if($bill->parts->isNotEmpty())
+                <section class="panel">
+                    <h2 class="panel-title">How it was worked out</h2>
+                    <div class="overflow-x-auto">
+                        <table class="sheet">
+                            <thead><tr><th>For</th><th class="sheet-num">Quantity</th><th class="sheet-num">Rate</th><th class="sheet-num">Amount</th></tr></thead>
+                            <tbody>
+                                @foreach($bill->parts as $part)
+                                    <tr>
+                                        <td>{{ $part->name }}</td>
+                                        <td class="sheet-num whitespace-nowrap">{{ $part->quantity === null ? '-' : formatQuantity($part->quantity).' '.$part->unit }}</td>
+                                        <td class="sheet-num whitespace-nowrap">{{ $part->rate === null ? '-' : rupees($part->rate) }}</td>
+                                        <td class="sheet-num whitespace-nowrap">{{ rupees($part->amount) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @if($bill->labourDays->isNotEmpty())
+                        <h3 class="mb-2 mt-4 text-sm font-semibold text-brand">Labour on this bill</h3>
+                        @include('accounts.contractors._people', ['people' => \App\Models\ContractorLabourDay::byPerson($bill->labourDays)])
+                    @endif
+                </section>
+            @endif
+            @if($bill->job)
+                <p class="text-sm text-gray-700">Made from approved work: @if($user->hasPermission('contractor_jobs.view'))<a href="{{ route('accounts.contractors.jobs.show', $bill->job) }}" class="font-semibold text-accent hover:underline">{{ $bill->job->name }}</a>@else{{ $bill->job->name }}@endif.</p>
+            @endif
+            @if($bill->labourRegister)
+                <p class="text-sm text-gray-700">Made from @if($user->hasPermission('weekly_labour_payments.view'))<a href="{{ route('weekly-labour-payments.show', $bill->labourRegister) }}" class="font-semibold text-accent hover:underline">{{ $bill->labourRegister->register_number }}</a>@else{{ $bill->labourRegister->register_number }}@endif, which lists what each person gets. Every project has its own bill, and one payment can cover them all.</p>
+            @endif
+
             <section class="panel">
                 <h2 class="panel-title">Payments</h2>
                 @if($bill->lines->isEmpty())
@@ -112,8 +150,17 @@
                     <div class="flex justify-between gap-2"><dt>Bill</dt><dd class="font-semibold">{{ rupees($bill->amount) }}</dd></div>
                     <div class="flex justify-between gap-2"><dt>Paid</dt><dd class="font-semibold">{{ rupees($bill->paid_amount) }}</dd></div>
                     @if($bill->status !== 'Cancelled')<div class="flex items-baseline justify-between gap-2 border-t border-blue-200 pt-2 font-bold"><dt>Left to pay</dt><dd class="text-lg">{{ rupees($bill->balance) }}</dd></div>@endif
+                    @if($open && $bill->held_amount > 0)
+                        <div class="flex justify-between gap-2"><dt>Held back ({{ (float) $bill->hold_percent }}%)</dt><dd class="font-semibold">{{ rupees($bill->held_amount) }}</dd></div>
+                        <div class="flex justify-between gap-2"><dt>Can be paid now</dt><dd class="font-semibold">{{ rupees($bill->payable_now) }}</dd></div>
+                    @elseif($bill->hold_released_at)
+                        <p class="text-gray-700">Held amount released on {{ $bill->hold_released_at->format('d M Y') }}.</p>
+                    @endif
                     @if($advanceLeft > 0)<div class="rounded-md bg-gold-soft px-2 py-1.5 font-semibold">{{ rupees($advanceLeft) }} of advance can be taken off. Use "Record a payment".</div>@endif
                 </dl>
+                @if($open && $bill->held_amount > 0 && $user->hasPermission('contractor_jobs.approve'))
+                    <form method="POST" action="{{ route('accounts.contractors.release', $bill) }}" class="mt-3" onsubmit="return confirm('Release {{ rupees($bill->held_amount) }}? It can then be paid.')">@csrf @method('PATCH')<button class="btn btn-success w-full min-h-11">Work is approved, release {{ rupees($bill->held_amount) }}</button></form>
+                @endif
             </section>
 
             @if($bill->status === 'To check' && $manage)
@@ -152,7 +199,7 @@
             @endif
 
             @if($manage && ! $fromReceipt && $bill->status !== 'Cancelled')
-                <section class="panel">@include('accounts._reason', ['action' => route('accounts.bills.cancel', $bill), 'button' => 'Cancel this entry', 'label' => 'Why is it cancelled?'])</section>
+                <section class="panel">@include('accounts._reason', ['action' => route('accounts.bills.cancel', $bill), 'button' => $bill->labour_register_id ? 'Cancel the whole week' : 'Cancel this entry', 'label' => $bill->labour_register_id ? 'What is wrong? The register can then be corrected.' : 'Why is it cancelled?'])</section>
             @endif
         </div>
     </div>

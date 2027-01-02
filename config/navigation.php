@@ -290,6 +290,18 @@ return [
                 'icon' => 'scale',
             ],
             [
+                'title' => 'Contractor Bills',
+                'route' => 'accounts.contractors.index',
+                'permission' => 'contractor_jobs.view',
+                'icon' => 'users',
+            ],
+            [
+                'title' => 'Project Cost',
+                'route' => 'accounts.costs.index',
+                'permission' => 'project_costs.view',
+                'icon' => 'scale',
+            ],
+            [
                 'title' => 'My Expenses',
                 'route' => 'accounts.expenses.index',
                 'permission' => 'accounts.expenses',

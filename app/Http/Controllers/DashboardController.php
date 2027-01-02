@@ -306,7 +306,7 @@ class DashboardController extends Controller
             'ordersThisMonth' => \App\Models\PurchaseOrder::query()
                 ->whereBetween('po_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
                 ->count(),
-            'wageSheetsToPay' => \App\Models\WeeklyWageSheet::query()->where('status', 'approved')->count(),
+            'registersToPay' => \App\Models\WeeklyLabourPaymentRegister::query()->where('status', 'approved')->count(),
             'canSee' => fn (string $permission): bool => auth()->user()->hasPermission($permission),
         ]);
     }

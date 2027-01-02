@@ -78,6 +78,8 @@ class MaterialReceivingTest extends TestCase
             ],
             'material_received_items' => [['material_condition', 'remarks'], ['material_received_id', 'purchase_order_item_id', 'purchase_order_item_allocation_id', 'material_requirement_item_id', 'material_dispatch_item_id', 'pending_material_classification_id', ...self::MATERIAL, ...$receiptQuantities, 'excess_quantity', 'rate', 'discount_amount', 'tax_percent', 'tax_amount', 'line_amount', 'sort_order']],
             'material_received_charges' => [['name', 'paid_to', 'paid_by'], ['material_received_id', 'paid_separately', 'amount', 'tax_percent', 'tax_amount']],
+            'labours' => [['full_name', 'wage_basis'], ['current_daily_rate', 'current_hourly_rate', 'current_monthly_rate', 'normal_shift_hours']],
+            'weekly_labour_payment_registers' => [['register_number', 'status'], []],
             'material_received_photos' => [['photo_type', 'file_path', 'original_name', 'mime_type', 'caption'], ['material_received_id', 'material_received_item_id', 'uploaded_by', 'file_size', 'sort_order']],
             'notifications' => [['notifiable_type', 'type', 'data', 'read_at'], ['notifiable_id']],
             'pending_material_classifications' => [['status'], []],
@@ -85,6 +87,7 @@ class MaterialReceivingTest extends TestCase
             'material_consumed_items' => [[], ['material_consumed_id', ...self::MATERIAL, 'quantity_consumed', 'wastage_quantity', 'sort_order']],
         ]);
         (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
+        (require database_path('migrations/2027_01_02_150000_create_contractor_work_tables.php'))->up();
 
         $this->engineer = $this->user('Engineer', ['material_received.view', 'material_received.create']);
         $this->pmo = $this->user('PMO', ['material_received.view', 'material_received.approve', 'material_dispatches.create', 'material_dispatches.dispatch', 'material_dispatches.view']);
@@ -315,6 +318,26 @@ class MaterialReceivingTest extends TestCase
         $this->get(route('material-received.show', 1))->assertOk()->assertSee('4,900.00')->assertSee('Open bill PDF');
         $this->actingAs($this->engineer)->get(route('material-received.show', 1))->assertOk()->assertDontSee('4,900.00');
         $this->patch(route('material-received.accountant-verify', 1), $bill(1))->assertForbidden();
+    }
+
+    public function test_a_delivery_without_a_vendor_gets_it_from_the_bill(): void
+    {
+        $accountant = $this->user('Accountant', ['material_received.view', 'material_received.accountant_verify']);
+        $this->approvedStock(1, 10);
+        $this->approvedStock(1, 10);
+        DB::table('vendors')->insert(['vendor_name' => 'Siddipet Cement']);
+        $vendorId = DB::table('vendors')->max('id');
+        $save = fn (int $id, array $extra) => $this->actingAs($accountant)->patch(route('material-received.accountant-verify', $id), $extra + ['bill_number' => 'B-1', 'bill_total' => 1000, 'items' => [['id' => $id, 'amount' => 1000]]]);
+
+        $this->actingAs($accountant)->get(route('material-received.show', 1))->assertOk()->assertSee('Vendor printed on the bill');
+        $save(1, [])->assertSessionHasErrors('vendor_id');
+        $save(1, ['vendor_id' => $vendorId])->assertSessionHasNoErrors();
+        $this->assertSame([$vendorId, 'Siddipet Cement'], [MaterialReceived::find(1)->vendor_id, MaterialReceived::find(1)->accountBill->payee_name]);
+
+        // The same bill on another delivery is noticed, and becomes one bill to pay.
+        $save(2, ['vendor_id' => $vendorId])->assertSessionHasErrors('same_bill');
+        $save(2, ['vendor_id' => $vendorId, 'same_bill' => 1])->assertSessionHasNoErrors();
+        $this->assertEquals(2000, \App\Models\AccountBill::sole()->amount);
     }
 
     public function test_material_from_our_own_store_is_verified_without_amounts(): void

@@ -408,7 +408,10 @@ class MaterialReceivedController extends Controller
         $billRows = $showBill ? $bills->rows($materialReceived) : [];
         $billCharges = $showBill ? $bills->chargeRows($materialReceived) : [];
 
-        return view('material-received.show', compact('materialReceived', 'sameChallan', 'showBill', 'billRows', 'billCharges'));
+        // A delivery can arrive without the vendor's name. The bill has it.
+        $billVendors = $showBill && ! $materialReceived->vendor_id ? Vendor::query()->where('is_active', true)->orderBy('vendor_name')->pluck('vendor_name', 'id') : collect();
+
+        return view('material-received.show', compact('materialReceived', 'sameChallan', 'showBill', 'billRows', 'billCharges', 'billVendors'));
     }
 
     /**
@@ -868,6 +871,7 @@ class MaterialReceivedController extends Controller
     private function validateBill(Request $request, ReceiptBillService $bills, MaterialReceived $receipt): array
     {
         $data = $request->validate([
+            'vendor_id' => ['nullable', Rule::requiredIf(! $receipt->vendor_id && ! $receipt->vendor_name), 'exists:vendors,id'],
             'bill_number' => ['required', 'string', 'max:100'],
             'bill_date' => ['nullable', 'date', 'before_or_equal:today'],
             'bill_total' => ['required', 'numeric', 'min:0', 'max:9999999999'],
@@ -889,6 +893,7 @@ class MaterialReceivedController extends Controller
             'bill_photos' => ['nullable', 'array', 'max:10'],
             'bill_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
         ], [
+            'vendor_id.required' => 'Choose the vendor printed on the bill.',
             'charges.*.name.required_with' => 'Enter the name of every charge that has an amount.',
             'separate.*.name.required_with' => 'Enter the name of every charge that has an amount.',
             'items.*.amount.required' => 'Enter the amount of every item.',
@@ -896,7 +901,9 @@ class MaterialReceivedController extends Controller
             'bill_photos.*.max' => 'Each bill photo or PDF may be up to 10 MB.',
         ]);
 
-        $other = $request->boolean('same_bill') ? null : $bills->sameBill($receipt, trim($data['bill_number']));
+        $like = clone $receipt;
+        $like->vendor_id ??= $data['vendor_id'] ?? null;
+        $other = $request->boolean('same_bill') ? null : $bills->sameBill($like, trim($data['bill_number']));
 
         if ($other) {
             throw ValidationException::withMessages(['same_bill' => "Bill {$data['bill_number']} from this vendor is already entered on "

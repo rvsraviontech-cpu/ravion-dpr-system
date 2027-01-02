@@ -2,12 +2,16 @@
 
 namespace App\Services;
 
+use App\Helpers\AuditHelper;
 use App\Models\AccountBill;
 use App\Models\AccountPayment;
 use App\Models\AccountPaymentLine;
+use App\Models\Contractor;
+use App\Models\ContractorLabourDay;
 use App\Models\MaterialReceived;
 use App\Models\MaterialReceivedCharge;
 use App\Models\User;
+use App\Models\WeeklyLabourPaymentRegister;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +26,13 @@ class AccountsService
     {
         $bill->fill($values);
 
-        if (round((float) $bill->amount, 2) < round((float) $bill->paid_amount, 2)) {
+        if (! $bill->hold_released_at) {
+            $bill->held_amount = $bill->kind === AccountBill::CONTRACTOR ? round((float) $bill->amount * (float) $bill->hold_percent / 100, 2) : 0;
+        }
+
+        if (round((float) $bill->amount - (float) $bill->held_amount, 2) < round((float) $bill->paid_amount, 2)) {
             $this->refuse('amount', $this->money($bill->paid_amount).' is already paid on '.($bill->exists ? $bill->number : 'this bill')
-                .', so its amount cannot be lower. Cancel the payment first if it was wrong.');
+                .', so the amount that can be paid cannot be lower. Cancel the payment first if it was wrong.');
         }
 
         // An approval covers the amount that was approved, never a higher one.
@@ -84,7 +92,135 @@ class AccountsService
             $this->refuse('reason', "{$bill->number} has a payment of {$this->money($bill->paid_amount)} on it. Cancel the payment first.");
         }
 
+        if ($bill->labour_register_id) {
+            $this->cancelRegisterBills($bill, $reason);
+
+            return;
+        }
+
         $bill->update(['status' => 'Cancelled', 'reason' => $reason]);
+        // The labour days on it can be billed again.
+        ContractorLabourDay::query()->where('account_bill_id', $bill->id)->update(['active_key' => null]);
+    }
+
+    /* ------------------------------------------------------------ Contractors */
+
+    /**
+     * A bill worked out from attendance or from approved work, with its parts.
+     *
+     * @param  list<array<string, mixed>>  $parts
+     */
+    public function contractorBill(Contractor $contractor, int $projectId, array $parts, float $holdPercent, array $values): AccountBill
+    {
+        $parts = array_values(array_filter($parts, fn (array $part): bool => (float) $part['amount'] !== 0.0));
+        $amount = round(array_sum(array_column($parts, 'amount')), 2);
+
+        if ($amount <= 0) {
+            $this->refuse('amount', 'The bill comes to '.$this->money($amount).', so there is nothing to pay.');
+        }
+        if ($number = $values['bill_number'] ?? null) {
+            $same = AccountBill::query()->where('contractor_id', $contractor->id)->where('bill_number', $number)->where('status', '!=', 'Cancelled')->first();
+            if ($same) {
+                $this->refuse('bill_number', "{$contractor->contractor_name}'s bill {$number} is already entered as {$same->number}.");
+            }
+        }
+
+        $bill = $this->saveBill(new AccountBill, $values + [
+            'kind' => AccountBill::CONTRACTOR, 'contractor_id' => $contractor->id, 'payee_name' => $contractor->contractor_name, 'project_id' => $projectId,
+            'due_date' => now()->parse($values['bill_date'])->addDays(config('accounts.days_to_pay')), 'amount' => $amount,
+            'hold_percent' => $holdPercent,
+            'created_by' => auth()->id(), 'checked_by' => auth()->id(), 'checked_at' => now(),
+        ]);
+        $bill->parts()->createMany($parts);
+
+        return $bill;
+    }
+
+    /** The work is good, so the part held back can be paid. */
+    public function releaseHeld(AccountBill $bill, User $user): void
+    {
+        DB::transaction(function () use ($bill, $user): void {
+            $bill = AccountBill::lockForUpdate()->findOrFail($bill->id);
+
+            if ($bill->status !== 'Open' || (float) $bill->held_amount <= 0) {
+                $this->refuse('held', "Nothing is held back on {$bill->number}.");
+            }
+
+            $bill->update(['held_amount' => 0, 'hold_released_by' => $user->id, 'hold_released_at' => now(),
+                'due_date' => $bill->due_date->lt(today()) ? today() : $bill->due_date]);
+        });
+    }
+
+    /* ------------------------------------------------------------ Labour paid by the company */
+
+    /** An approved week becomes one bill for each project. Nothing else pays it. */
+    public function billLabourRegister(WeeklyLabourPaymentRegister $register, User $approver): void
+    {
+        $projects = [];
+
+        foreach ($register->details()->where('is_active', true)->with('allocations')->get() as $detail) {
+            $wages = (float) $detail->allocations->sum('total_wage');
+            $left = (float) $detail->net_payable;
+
+            // Additions and deductions are shared over the projects the person worked on.
+            foreach ($detail->allocations->values() as $index => $allocation) {
+                $share = match (true) {
+                    $index === $detail->allocations->count() - 1 => $left,
+                    $wages > 0 => round((float) $detail->net_payable * (float) $allocation->total_wage / $wages, 2),
+                    default => 0.0,
+                };
+                $projects[$allocation->project_id] = ($projects[$allocation->project_id] ?? 0) + $share;
+                $left = round($left - $share, 2);
+            }
+        }
+
+        foreach ($projects as $projectId => $amount) {
+            if (round($amount, 2) <= 0) {
+                continue;
+            }
+
+            $bill = $this->saveBill(new AccountBill, [
+                'kind' => AccountBill::WAGES, 'labour_register_id' => $register->id, 'project_id' => $projectId,
+                'payee_name' => 'Labour wages '.$register->register_number, 'category' => 'Labour wages', 'amount' => round($amount, 2),
+                'bill_date' => $register->week_end_date, 'due_date' => today()->max($register->week_end_date),
+                'description' => 'Week '.$register->week_start_date->format('d M Y').' to '.$register->week_end_date->format('d M Y'),
+                'created_by' => $approver->id, 'checked_by' => $approver->id, 'checked_at' => now(),
+            ]);
+
+            // The week is approved once: a CEO who approves the register has approved its bills.
+            if ($bill->approval === 'Waiting' && $approver->hasPermission('accounts.approve')) {
+                $this->approve($bill, $approver);
+            }
+        }
+    }
+
+    /** A week is approved as a whole, so it is taken back as a whole. It can then be corrected and sent again. */
+    private function cancelRegisterBills(AccountBill $bill, string $reason): void
+    {
+        $bills = AccountBill::query()->where('labour_register_id', $bill->labour_register_id)->where('status', '!=', 'Cancelled')->orderBy('id')->lockForUpdate()->get();
+
+        if ($paid = $bills->first(fn (AccountBill $one): bool => (float) $one->paid_amount > 0)) {
+            $this->refuse('reason', "{$paid->number}, for the same week, has a payment of {$this->money($paid->paid_amount)} on it. Cancel the payment first.");
+        }
+
+        $bills->each(fn (AccountBill $one) => $one->update(['status' => 'Cancelled', 'reason' => $reason]));
+        $register = WeeklyLabourPaymentRegister::query()->findOrFail($bill->labour_register_id);
+        $register->update(['status' => 'rejected', 'rejected_by' => auth()->id(), 'rejected_at' => now(), 'rejection_reason' => $reason, 'approved_by' => null, 'approved_at' => null]);
+        AuditHelper::log('Weekly Labour Payments', 'Rejected', WeeklyLabourPaymentRegister::class, $register->id, "{$register->register_number} was taken back from Accounts: {$reason}");
+    }
+
+    /** Keeps the register's own status in step with its bills. */
+    private function followRegister(Collection $bills, ?AccountPayment $payment = null): void
+    {
+        foreach ($bills->pluck('labour_register_id')->filter()->unique() as $id) {
+            $register = WeeklyLabourPaymentRegister::query()->findOrFail($id);
+            $paid = AccountBill::query()->where('labour_register_id', $id)->unpaid()->doesntExist();
+
+            $register->update($paid
+                ? ['status' => 'paid', 'paid_by' => auth()->id(), 'paid_at' => now(), 'payment_date' => $payment?->paid_on,
+                    'payment_method' => str_replace(' ', '_', strtolower((string) $payment?->method)), 'payment_reference' => $payment?->reference]
+                : ['status' => 'approved', 'paid_by' => null, 'paid_at' => null, 'payment_date' => null, 'payment_method' => null, 'payment_reference' => null]);
+        }
     }
 
     /* ------------------------------------------------------------ Bills from deliveries */
@@ -246,12 +382,13 @@ class AccountsService
                     $this->refuse('amounts', "{$bill->number} cannot be paid: ".match (true) {
                         $bill->status === 'Open' && $bill->approval === 'Waiting' => 'it is waiting for the CEO’s approval.',
                         $bill->status === 'Open' && $bill->approval === 'Rejected' => 'the CEO rejected it.',
+                        $bill->status === 'Open' && $bill->balance > 0 => 'the rest is held back until the work is approved.',
                         $bill->status === 'Open' => 'it is already paid in full.',
                         default => 'its status is '.$bill->status.'.',
                     });
                 }
-                if ($amounts[$bill->id] > $bill->balance) {
-                    $this->refuse('amounts', "Only {$this->money($bill->balance)} is left to pay on {$bill->number}.");
+                if ($amounts[$bill->id] > $bill->payable_now) {
+                    $this->refuse('amounts', "Only {$this->money($bill->payable_now)} can be paid on {$bill->number} now.".((float) $bill->held_amount > 0 ? " {$this->money($bill->held_amount)} is held back." : ''));
                 }
             }
 
@@ -281,6 +418,8 @@ class AccountsService
                 $bill->update(['paid_amount' => round((float) $bill->paid_amount + $amounts[$bill->id], 2)]);
             }
 
+            $this->followRegister($bills, $payment);
+
             return $payment;
         });
     }
@@ -295,7 +434,8 @@ class AccountsService
             }
 
             $lines = $payment->lines()->get();
-            foreach (AccountBill::query()->whereKey($lines->pluck('account_bill_id'))->orderBy('id')->lockForUpdate()->get() as $bill) {
+            $bills = AccountBill::query()->whereKey($lines->pluck('account_bill_id'))->orderBy('id')->lockForUpdate()->get();
+            foreach ($bills as $bill) {
                 $amount = (float) $lines->firstWhere('account_bill_id', $bill->id)->amount;
 
                 if ($bill->kind === AccountBill::ADVANCE && $this->advanceLeft($bill->contractor_id, lock: true) < $amount) {
@@ -305,6 +445,7 @@ class AccountsService
                 $bill->update(['paid_amount' => round((float) $bill->paid_amount - $amount, 2)]);
             }
 
+            $this->followRegister($bills);
             $payment->update(['status' => 'Cancelled', 'cancelled_by' => auth()->id(), 'cancelled_at' => now(), 'cancel_reason' => $reason]);
         });
     }

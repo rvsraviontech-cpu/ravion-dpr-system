@@ -19,10 +19,10 @@
         :href="$canSee('purchase_orders.view') ? route('purchase-orders.index') : null"
     />
     <x-rds.stats-card
-        title="Wage sheets awaiting payment"
-        :value="$wageSheetsToPay"
+        title="Labour registers awaiting payment"
+        :value="$registersToPay"
         description="Approved, not marked as paid"
-        :href="$canSee('weekly_wage_sheets.view') ? route('weekly-wage-sheets.index') : null"
+        :href="$canSee('weekly_labour_payments.view') ? route('weekly-labour-payments.index', ['status' => 'approved']) : null"
     />
 </div>
 

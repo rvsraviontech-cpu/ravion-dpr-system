@@ -82,6 +82,14 @@ class Labour extends Model
         'is_active' => 'boolean',
     ];
 
+    /** Set before saving when a new rate does not start today. */
+    public ?string $rateStartsOn = null;
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $labour) => LabourRate::follow($labour));
+    }
+
     protected $hidden = [
         'current_daily_rate',
         'current_hourly_rate',

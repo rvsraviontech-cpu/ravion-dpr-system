@@ -74,12 +74,6 @@
         )
         && $status === 'submitted';
 
-    $canMarkPaid =
-        auth()->user()->hasPermission(
-            'weekly_wage_sheets.mark_paid'
-        )
-        && $status === 'approved';
-
     $wageDetailsByGroup = $weeklyWageSheet->details
         ->sortBy(fn ($detail) => sprintf(
             '%08d|%s|%s',
@@ -96,7 +90,7 @@
 
 <x-rds.page-header
     title="Weekly Wage Sheet"
-    subtitle="Review labour attendance-based wage calculations, adjustments, site charges, approval, and payment."
+    subtitle="Review labour attendance-based wage calculations, adjustments, site charges, and approval."
 >
     <x-slot:actions>
 
@@ -1154,76 +1148,8 @@
 
             </div>
 
-            @if($canMarkPaid)
-                <form
-                    method="POST"
-                    action="{{ route(
-                        'weekly-wage-sheets.mark-paid',
-                        $weeklyWageSheet
-                    ) }}"
-                    class="rounded-xl border border-green-200 bg-green-50 p-4"
-                >
-                    @csrf
-
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-
-                        <x-rds.input
-                            name="payment_date"
-                            label="Payment Date"
-                            type="date"
-                            value="{{ old(
-                                'payment_date',
-                                now()->toDateString()
-                            ) }}"
-                            required
-                        />
-
-                        <x-rds.select
-                            name="payment_method"
-                            label="Payment Method"
-                            required
-                        >
-                            <option value="">
-                                Select Method
-                            </option>
-
-                            @foreach([
-                                'cash' => 'Cash',
-                                'bank_transfer' => 'Bank Transfer',
-                                'upi' => 'UPI',
-                                'cheque' => 'Cheque',
-                                'other' => 'Other',
-                            ] as $methodValue => $methodLabel)
-                                <option
-                                    value="{{ $methodValue }}"
-                                    @selected(
-                                        old('payment_method')
-                                        === $methodValue
-                                    )
-                                >
-                                    {{ $methodLabel }}
-                                </option>
-                            @endforeach
-                        </x-rds.select>
-
-                        <x-rds.input
-                            name="payment_reference"
-                            label="Payment Reference"
-                            value="{{ old('payment_reference') }}"
-                            placeholder="Transaction or voucher reference"
-                        />
-
-                    </div>
-
-                    <div class="mt-4 flex justify-end">
-                        <x-rds.button
-                            type="submit"
-                            variant="success"
-                        >
-                            Mark as Paid
-                        </x-rds.button>
-                    </div>
-                </form>
+            @if($status === 'approved')
+                <p class="rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand">This sheet is a report. Company labour is paid from the Labour Payment Register, and contractors under Contractor Bills.</p>
             @endif
 
             @if($status === 'paid')

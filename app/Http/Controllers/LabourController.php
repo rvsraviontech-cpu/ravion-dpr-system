@@ -329,6 +329,7 @@ class LabourController extends Controller
 
                 $data['updated_by'] = auth()->id();
 
+                $labour->rateStartsOn = $validated['rate_starts_on'] ?? null;
                 $labour->update($data);
 
                 $labour->refresh();

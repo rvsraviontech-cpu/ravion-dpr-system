@@ -16,9 +16,25 @@ class MaterialReceivedCharge extends Model
     public const ROUND_OFF = 'Round-off';
 
     /** Who paid a charge that is not on the vendor's bill. */
-    public const PAYERS = ['Accounts by UPI', self::BY_ENGINEER, 'Not paid yet'];
+    public const PAYERS = [self::BY_ACCOUNTS, self::BY_ENGINEER, self::NOT_PAID];
+
+    /** As shown to the accountant: says plainly what is still to be paid. */
+    public const PAYER_LABELS = [
+        self::BY_ACCOUNTS => 'Accounts, already paid by UPI',
+        self::BY_ENGINEER => self::BY_ENGINEER,
+        self::NOT_PAID => 'Not paid yet, Accounts will pay',
+    ];
+
+    public const BY_ACCOUNTS = 'Accounts by UPI';
+
+    public const NOT_PAID = 'Not paid yet';
 
     public const BY_ENGINEER = 'Engineer, to be paid back';
+
+    public function accountBill(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AccountBill::class);
+    }
 
     protected $fillable = ['name', 'paid_separately', 'amount', 'tax_percent', 'tax_amount', 'paid_to', 'paid_by', 'account_bill_id'];
 
