@@ -139,6 +139,12 @@ class AccountBill extends Model
         return $this->hasMany(AccountPaymentLine::class);
     }
 
+    /** The entry in Odoo History that it was made from. */
+    public function odooEntry(): BelongsTo
+    {
+        return $this->belongsTo(OdooEntry::class);
+    }
+
     public function files(): HasMany
     {
         return $this->hasMany(AccountFile::class);

@@ -14,6 +14,7 @@ use App\Http\Controllers\Accounts\ExpenseController as AccountExpenseController;
 use App\Http\Controllers\Accounts\FileController as AccountFileController;
 use App\Http\Controllers\Accounts\MoneyAccountController;
 use App\Http\Controllers\Accounts\MonthlyExpenseController;
+use App\Http\Controllers\Accounts\OdooHistoryController;
 use App\Http\Controllers\Accounts\ClientCollectionController;
 use App\Http\Controllers\Accounts\ClientReceiptController;
 use App\Http\Controllers\Accounts\PaymentController as AccountPaymentController;
@@ -586,6 +587,9 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::get('bills/{bill}', [AccountBillController::class, 'show'])->name('bills.show')->whereNumber('bill');
         Route::get('monthly', [MonthlyExpenseController::class, 'index'])->name('monthly.index');
         Route::get('balances', [AccountBillController::class, 'balances'])->name('balances');
+        Route::get('odoo', [OdooHistoryController::class, 'index'])->name('odoo.index');
+        Route::get('odoo/excel', [OdooHistoryController::class, 'export'])->name('odoo.export');
+        Route::get('odoo/{entry}', [OdooHistoryController::class, 'show'])->name('odoo.show')->whereNumber('entry');
         Route::get('payments', [AccountPaymentController::class, 'index'])->name('payments.index');
         Route::get('payments/excel', [AccountPaymentController::class, 'export'])->name('payments.export');
         Route::get('payments/{payment}', [AccountPaymentController::class, 'show'])->name('payments.show')->whereNumber('payment');
@@ -608,6 +612,11 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::post('payments/{payment}/files', [AccountPaymentController::class, 'addFiles'])->name('payments.files');
         Route::patch('payments/{payment}/cancel', [AccountPaymentController::class, 'cancel'])->name('payments.cancel');
         Route::patch('monthly/instructions/{instruction}/noted', [MonthlyExpenseController::class, 'note'])->name('monthly.note');
+        Route::post('odoo/sheets', [OdooHistoryController::class, 'import'])->name('odoo.import');
+        Route::post('odoo/move', [OdooHistoryController::class, 'moveSeveral'])->name('odoo.move-several');
+        Route::post('odoo/{entry}/move', [OdooHistoryController::class, 'move'])->name('odoo.move')->whereNumber('entry');
+        Route::patch('odoo/sort', [OdooHistoryController::class, 'sort'])->name('odoo.sort');
+
         Route::get('money-accounts', [MoneyAccountController::class, 'index'])->name('money-accounts.index');
         Route::post('money-accounts', [MoneyAccountController::class, 'store'])->name('money-accounts.store');
         Route::put('money-accounts/{moneyAccount}', [MoneyAccountController::class, 'update'])->name('money-accounts.update');

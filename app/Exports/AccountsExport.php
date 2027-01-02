@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Models\AccountBill;
 use App\Models\AccountPayment;
 use App\Models\AccountPaymentLine;
+use App\Models\OdooEntry;
 use App\Services\ProjectCostService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromArray;
@@ -90,6 +91,20 @@ class AccountsExport extends DefaultValueBinder implements FromArray, ShouldAuto
                     $rows[0]['key'] ? round($rows->sum('quantity'), 3) : null, $rows[0]['unit'], round($rows->sum('amount'), 2),
                 ])->filter(fn (array $row): bool => $row[8] != 0)->sortBy([[0, 'asc'], [1, 'asc'], [2, 'asc'], [3, 'asc'], [4, 'asc']])->values()->all(),
             ['I'],
+        );
+    }
+
+    /** Entries from Odoo as they were there, and what became of each. */
+    public static function odoo(Collection $entries): self
+    {
+        return new self(
+            ['Date', 'Bill date', 'Number', 'Journal', 'Name', 'Reference', 'Amount', 'GST', 'Status in Odoo', 'Sorted as', 'In the ERP', 'Project', 'Note'],
+            $entries->map(fn (OdooEntry $entry): array => [
+                $entry->entry_date->format('d-m-Y'), $entry->bill_date?->format('d-m-Y'), $entry->number, $entry->journal, $entry->party, $entry->reference,
+                (float) $entry->amount, $entry->tax === null ? null : (float) $entry->tax, $entry->odoo_status ?? $entry->journal_status, $entry->state,
+                $entry->bills->pluck('number')->implode(', '), $entry->bills->pluck('place')->implode(', '), $entry->note,
+            ])->all(),
+            ['G', 'H'],
         );
     }
 

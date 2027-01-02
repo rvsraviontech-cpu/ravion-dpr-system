@@ -97,7 +97,7 @@ class BillController extends Controller
 
         return view('accounts.bills.show', [
             'bill' => $bill,
-            'advanceLeft' => $bill->kind === AccountBill::CONTRACTOR ? $this->accounts->advanceLeft($bill->contractor_id) : 0,
+            'advanceLeft' => $bill->contractor_id && $bill->kind === AccountBill::CONTRACTOR ? $this->accounts->advanceLeft($bill->contractor_id) : 0,
         ]);
     }
 
@@ -221,6 +221,7 @@ class BillController extends Controller
     {
         abort_if($bill->status === 'Cancelled', 422, 'A cancelled bill cannot be changed.');
         abort_if($bill->comesFromReceipt(), 422, 'This comes from a delivery. Correct the amounts on the Material Receipt.');
+        abort_if($bill->odoo_entry_id !== null, 422, 'This comes from Odoo History. Undo it there and move it again if something is wrong.');
         abort_if($bill->isWorkedOut(), 422, 'The ERP worked out this bill. Cancel it and make it again if something is wrong.');
     }
 

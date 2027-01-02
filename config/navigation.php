@@ -344,6 +344,12 @@ return [
                 'icon' => 'briefcase',
             ],
             [
+                'title' => 'Odoo History',
+                'route' => 'accounts.odoo.index',
+                'permission' => 'accounts.view',
+                'icon' => 'document',
+            ],
+            [
                 'title' => 'Paying Accounts',
                 'route' => 'accounts.money-accounts.index',
                 'permission' => 'accounts.manage',

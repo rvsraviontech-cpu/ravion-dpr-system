@@ -222,6 +222,10 @@ class AccountsService
     /** Puts a bill out of use. One with a payment on it has to have the payment cancelled first. */
     public function cancelBill(AccountBill $bill, string $reason): void
     {
+        if ($bill->odoo_entry_id) {
+            $this->refuse('reason', "{$bill->number} comes from Odoo History. Undo it there.");
+        }
+
         if ((float) $bill->paid_amount > 0) {
             $this->refuse('reason', "{$bill->number} has a payment of {$this->money($bill->paid_amount)} on it. Cancel the payment first.");
         }

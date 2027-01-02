@@ -63,7 +63,7 @@ class PaymentController extends Controller
             'already' => $already,
             'all' => $request->boolean('all'),
             'accounts' => MoneyAccount::query()->where('is_active', true)->orderBy('id')->get(),
-            'advanceLeft' => $bill->kind === AccountBill::CONTRACTOR ? $this->accounts->advanceLeft($bill->contractor_id) : 0,
+            'advanceLeft' => $bill->contractor_id && $bill->kind === AccountBill::CONTRACTOR ? $this->accounts->advanceLeft($bill->contractor_id) : 0,
         ]);
     }
 

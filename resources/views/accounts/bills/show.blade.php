@@ -6,7 +6,8 @@
     $manage = $user->hasPermission('accounts.manage');
     $approver = $user->hasPermission('accounts.approve');
     $fromReceipt = $bill->comesFromReceipt();
-    $workedOut = $bill->isWorkedOut();
+    $odoo = $bill->odooEntry;
+    $workedOut = $bill->isWorkedOut() || $odoo;
     $open = $bill->status === 'Open';
     $unconfirmed = $open && $bill->approval === 'Approved' && $bill->approved_by_call && ! $bill->call_confirmed_at;
     $waits = $bill->to_release > 0;
@@ -113,10 +114,14 @@
                 <p class="text-sm text-gray-700">Made from @if($user->hasPermission('weekly_labour_payments.view'))<a href="{{ route('weekly-labour-payments.show', $bill->labourRegister) }}" class="font-semibold text-accent hover:underline">{{ $bill->labourRegister->register_number }}</a>@else{{ $bill->labourRegister->register_number }}@endif, which lists what each person gets. Every project has its own bill, and one payment can cover them all.</p>
             @endif
 
+            @if($odoo)
+                <p class="text-sm text-gray-700">Brought in from Odoo: <a href="{{ route('accounts.odoo.show', $odoo) }}" class="font-semibold text-accent hover:underline">{{ $odoo->title }}</a>. To correct it, undo it there and move it again.</p>
+            @endif
+
             <section class="panel">
                 <h2 class="panel-title">Payments</h2>
                 @if($bill->lines->isEmpty())
-                    <p class="text-sm text-gray-600">Nothing paid yet.</p>
+                    <p class="text-sm text-gray-600">{{ $odoo && $bill->paid_amount != 0 ? rupees($bill->paid_amount).' was paid while Odoo was used. Those payments are in Odoo History.' : 'Nothing paid yet.' }}</p>
                 @else
                     <div class="overflow-x-auto">
                         <table class="sheet">
@@ -229,7 +234,7 @@
                 </section>
             @endif
 
-            @if($manage && ! $fromReceipt && $bill->status !== 'Cancelled')
+            @if($manage && ! $fromReceipt && ! $odoo && $bill->status !== 'Cancelled')
                 <section class="panel">@include('accounts._reason', ['action' => route('accounts.bills.cancel', $bill), 'button' => $bill->labour_register_id ? 'Cancel the whole week' : 'Cancel this entry', 'label' => $bill->labour_register_id ? 'What is wrong? The register can then be corrected.' : 'Why is it cancelled?'])</section>
             @endif
         </div>
