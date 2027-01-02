@@ -23,16 +23,19 @@ class AccountBill extends Model
 
     public const OTHER = 'Other';
 
+    /** Salaries, rent and the other bills of Monthly Expenses. The category is the name of an ExpenseType. */
+    public const MONTHLY = 'Monthly expense';
+
     /** Made when a Labour Payment Register is approved, one for each project. */
     public const WAGES = 'Labour wages';
 
     /** What an engineer chooses for materials bought directly from a shop. */
     public const MATERIALS = 'Materials';
 
-    public const KINDS = [self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER, self::WAGES];
+    public const KINDS = [self::MONTHLY, self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER, self::WAGES];
 
     /** The ones a person can add. */
-    public const TYPED_KINDS = [self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER];
+    public const TYPED_KINDS = [self::MONTHLY, self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER];
 
     protected $fillable = [
         'kind', 'status', 'vendor_id', 'contractor_id', 'user_id', 'payee_name', 'project_id', 'category',
