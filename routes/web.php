@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Accounts\ContractorAttendanceController;
+use App\Http\Controllers\Accounts\ContractorController as AccountContractorController;
+use App\Http\Controllers\Accounts\ContractorJobController;
+use App\Http\Controllers\Accounts\ProjectCostController;
 use App\Http\Controllers\Accounts\ApprovalController as AccountApprovalController;
 use App\Http\Controllers\Accounts\BillController as AccountBillController;
 use App\Http\Controllers\Accounts\ExpenseController as AccountExpenseController;
@@ -604,6 +608,39 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::patch('approvals/{bill}/approve', [AccountApprovalController::class, 'approve'])->name('approvals.approve');
         Route::patch('approvals/{bill}/reject', [AccountApprovalController::class, 'reject'])->name('approvals.reject');
         Route::patch('approvals/{bill}/confirm-call', [AccountApprovalController::class, 'confirmCall'])->name('approvals.confirm-call');
+    });
+
+    Route::middleware('permission:contractor_jobs.view')->group(function (): void {
+        Route::get('contractors', [AccountContractorController::class, 'index'])->name('contractors.index');
+        Route::get('contractors/{contractor}', [AccountContractorController::class, 'show'])->name('contractors.show');
+        Route::get('jobs/{job}', [ContractorJobController::class, 'show'])->name('jobs.show')->whereNumber('job');
+    });
+
+    Route::middleware('permission:contractor_jobs.manage')->group(function (): void {
+        Route::patch('contractors/{contractor}/terms', [AccountContractorController::class, 'terms'])->name('contractors.terms');
+        Route::get('jobs/create', [ContractorJobController::class, 'create'])->name('jobs.create');
+        Route::post('jobs', [ContractorJobController::class, 'store'])->name('jobs.store');
+        Route::get('jobs/{job}/edit', [ContractorJobController::class, 'edit'])->name('jobs.edit');
+        Route::put('jobs/{job}', [ContractorJobController::class, 'update'])->name('jobs.update');
+    });
+
+    Route::middleware('permission:contractor_jobs.approve')->group(function (): void {
+        Route::patch('jobs/{job}/approve', [ContractorJobController::class, 'approve'])->name('jobs.approve');
+        Route::patch('bills/{bill}/release', [AccountContractorController::class, 'release'])->name('contractors.release');
+    });
+
+    Route::middleware('permission:accounts.manage')->group(function (): void {
+        Route::get('contractors/{contractor}/attendance', [ContractorAttendanceController::class, 'show'])->name('contractors.attendance');
+        Route::post('contractors/{contractor}/attendance', [ContractorAttendanceController::class, 'store'])->name('contractors.attendance.bill');
+        Route::post('contractors/{contractor}/attendance/covered', [ContractorAttendanceController::class, 'cover'])->name('contractors.attendance.cover');
+        Route::patch('contractors/{contractor}/missing-rates', [ContractorAttendanceController::class, 'rates'])->name('contractors.rates');
+        Route::patch('jobs/{job}/labour-days', [ContractorAttendanceController::class, 'uncover'])->name('jobs.uncover');
+        Route::post('jobs/{job}/bill', [ContractorJobController::class, 'bill'])->name('jobs.bill');
+    });
+
+    Route::middleware('permission:project_costs.view')->group(function (): void {
+        Route::get('project-costs', [ProjectCostController::class, 'index'])->name('costs.index');
+        Route::get('project-costs/{project}', [ProjectCostController::class, 'show'])->name('costs.show');
     });
 
     Route::resource('expenses', AccountExpenseController::class)->only(['index', 'create', 'store', 'edit', 'update'])->middleware('permission:accounts.expenses');
@@ -1689,13 +1726,6 @@ Route::get(
     )
         ->middleware('permission:weekly_wage_sheets.reject')
         ->name('weekly-wage-sheets.reject');
-
-    Route::post(
-        '/weekly-wage-sheets/{weeklyWageSheet}/mark-paid',
-        [WeeklyWageSheetController::class, 'markPaid']
-    )
-        ->middleware('permission:weekly_wage_sheets.mark_paid')
-        ->name('weekly-wage-sheets.mark-paid');
 });
 
 Route::get(

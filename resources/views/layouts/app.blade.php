@@ -292,6 +292,8 @@
                 @foreach([
                     ['accounts.approvals.index', 'accounts.approve', 'Payments to Approve', 'Bills above the limit'],
                     ['accounts.bills.index', 'accounts.view', 'Bills to Pay', 'What the company owes'],
+                    ['accounts.contractors.index', 'contractor_jobs.view', 'Contractor Bills', 'Labour days, work and held amounts'],
+                    ['accounts.costs.index', 'project_costs.view', 'Project Cost', 'What each project costs'],
                     ['accounts.expenses.index', 'accounts.expenses', 'My Expenses', 'Paid with your own money'],
                 ] as [$accountsRoute, $accountsPermission, $accountsTitle, $accountsText])
                     @if(auth()->user()?->hasPermission($accountsPermission))

@@ -24,7 +24,7 @@ use Maatwebsite\Excel\Facades\Excel;
 class BillController extends Controller
 {
     public const TABS = [
-        'pay' => 'To pay', 'overdue' => 'Overdue', 'waiting' => 'Waiting for CEO', 'check' => 'To check',
+        'pay' => 'To pay', 'overdue' => 'Overdue', 'waiting' => 'Waiting for CEO', 'check' => 'To check', 'held' => 'Held back',
         'paid' => 'Paid', 'cancelled' => 'Cancelled', 'all' => 'All',
     ];
 
@@ -34,18 +34,19 @@ class BillController extends Controller
     {
         $tab = array_key_exists($request->input('tab'), self::TABS) ? $request->input('tab') : 'pay';
         $unpaid = fn (): Builder => AccountBill::query()->unpaid();
-        $left = fn (Builder $query): float => (float) $query->sum(DB::raw('amount - paid_amount'));
+        $due = fn (): Builder => AccountBill::query()->due();
+        $left = fn (Builder $query): float => (float) $query->sum(DB::raw('amount - paid_amount - held_amount'));
 
         return view('accounts.bills.index', [
             'tab' => $tab,
             'tabs' => self::TABS,
-            'bills' => $this->filtered($request, $tab)->with(['project', 'receipts'])->paginate(25)->withQueryString(),
+            'bills' => $this->filtered($request, $tab)->with(['project', 'receipts', 'charges'])->paginate(25)->withQueryString(),
             'projects' => $this->projects(),
             'totals' => [
-                'Left to pay' => [$left($unpaid()), 'pay'],
-                'Overdue' => [$left($unpaid()->where('due_date', '<', today())), 'overdue'],
-                'Due in 7 days' => [$left($unpaid()->whereBetween('due_date', [today(), today()->addDays(7)])), 'pay'],
-                'Waiting for CEO' => [$left($unpaid()->where('approval', 'Waiting')), 'waiting'],
+                'Left to pay' => [$left($due()), 'pay'],
+                'Overdue' => [$left($due()->where('due_date', '<', today())), 'overdue'],
+                'Due in 7 days' => [$left($due()->whereBetween('due_date', [today(), today()->addDays(7)])), 'pay'],
+                'Waiting for CEO' => [(float) $unpaid()->where('approval', 'Waiting')->sum(DB::raw('amount - paid_amount')), 'waiting'],
             ],
             'toCheck' => AccountBill::query()->where('status', 'To check')->count(),
         ]);
@@ -53,7 +54,7 @@ class BillController extends Controller
 
     public function export(Request $request)
     {
-        $bills = $this->filtered($request, array_key_exists($request->input('tab'), self::TABS) ? $request->input('tab') : 'all')->with(['project', 'receipts'])->get();
+        $bills = $this->filtered($request, array_key_exists($request->input('tab'), self::TABS) ? $request->input('tab') : 'all')->with(['project', 'receipts', 'charges'])->get();
 
         return Excel::download(AccountsExport::bills($bills), 'bills-'.today()->format('Y-m-d').'.xlsx');
     }
@@ -71,7 +72,8 @@ class BillController extends Controller
             },
             'bills' => $bills->count(),
             'owed' => $bills->sum('balance'),
-            'overdue' => $bills->filter(fn (AccountBill $bill) => $bill->due_date->lt(today()))->sum('balance'),
+            'held' => $bills->sum(fn (AccountBill $bill): float => (float) $bill->held_amount),
+            'overdue' => $bills->filter(fn (AccountBill $bill) => $bill->due_date->lt(today()))->sum('payable_now'),
             'oldest' => $bills->min('due_date'),
         ])->sortByDesc('owed')->values();
 
@@ -86,7 +88,7 @@ class BillController extends Controller
     public function show(AccountBill $bill): View
     {
         $bill->load(['project', 'vendor', 'creator', 'checker', 'approver', 'files', 'lines.payment.account', 'lines.payment.files',
-            'receipts.project', 'receipts.photos', 'receipts.items.unit', 'receipts.charges', 'charges']);
+            'receipts.project', 'receipts.photos', 'receipts.items.unit', 'receipts.charges', 'charges', 'parts', 'job', 'labourRegister', 'labourDays.labour']);
 
         return view('accounts.bills.show', [
             'bill' => $bill,
@@ -96,7 +98,7 @@ class BillController extends Controller
 
     public function create(Request $request): View
     {
-        $kind = in_array($request->input('kind'), AccountBill::KINDS, true) ? $request->input('kind') : AccountBill::OTHER;
+        $kind = in_array($request->input('kind'), AccountBill::TYPED_KINDS, true) ? $request->input('kind') : AccountBill::OTHER;
 
         return $this->form(new AccountBill(['kind' => $kind, 'bill_date' => today(), 'due_date' => today()]));
     }
@@ -190,8 +192,9 @@ class BillController extends Controller
     private function filtered(Request $request, string $tab): Builder
     {
         return AccountBill::query()
-            ->when($tab === 'pay', fn (Builder $query) => $query->unpaid())
-            ->when($tab === 'overdue', fn (Builder $query) => $query->unpaid()->where('due_date', '<', today()))
+            ->when($tab === 'pay', fn (Builder $query) => $query->due())
+            ->when($tab === 'held', fn (Builder $query) => $query->unpaid()->where('held_amount', '>', 0))
+            ->when($tab === 'overdue', fn (Builder $query) => $query->due()->where('due_date', '<', today()))
             ->when($tab === 'waiting', fn (Builder $query) => $query->unpaid()->where('approval', 'Waiting'))
             ->when($tab === 'check', fn (Builder $query) => $query->whereIn('status', ['To check', 'Sent back']))
             ->when($tab === 'paid', fn (Builder $query) => $query->where('status', 'Open')->whereColumn('paid_amount', '>=', 'amount'))
@@ -213,6 +216,7 @@ class BillController extends Controller
     {
         abort_if($bill->status === 'Cancelled', 422, 'A cancelled bill cannot be changed.');
         abort_if($bill->comesFromReceipt(), 422, 'This comes from a delivery. Correct the amounts on the Material Receipt.');
+        abort_if($bill->isWorkedOut(), 422, 'The ERP worked out this bill. Cancel it and make it again if something is wrong.');
     }
 
     private function form(AccountBill $bill): View
@@ -221,7 +225,7 @@ class BillController extends Controller
             'bill' => $bill,
             'projects' => $this->projects(),
             'vendors' => Vendor::query()->where('is_active', true)->orderBy('vendor_name')->get(['id', 'vendor_name', 'credit_days']),
-            'contractors' => Contractor::query()->orderBy('contractor_name')->get(['id', 'contractor_name']),
+            'contractors' => Contractor::query()->orderBy('contractor_name')->get(['id', 'contractor_name', 'hold_percent']),
             'users' => User::query()->where('account_status', 'Active')->orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -235,7 +239,7 @@ class BillController extends Controller
     {
         $kind = $request->input('kind');
         $data = $request->validate([
-            'kind' => ['required', Rule::in(AccountBill::KINDS)],
+            'kind' => ['required', Rule::in(AccountBill::TYPED_KINDS)],
             'vendor_id' => ['nullable', Rule::requiredIf($kind === AccountBill::VENDOR), 'exists:vendors,id'],
             'contractor_id' => ['nullable', Rule::requiredIf(in_array($kind, [AccountBill::CONTRACTOR, AccountBill::ADVANCE], true)), 'exists:contractors,id'],
             'user_id' => ['nullable', Rule::requiredIf($kind === AccountBill::EXPENSE), 'exists:users,id'],
@@ -247,6 +251,7 @@ class BillController extends Controller
             'due_date' => ['nullable', 'date', 'after_or_equal:bill_date'],
             'description' => ['nullable', 'string', 'max:2000'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
+            'hold_percent' => ['nullable', 'numeric', 'between:0,100'],
             'files' => ['nullable', 'array', 'max:10'],
             'files.*' => AccountFile::RULES,
         ], [
@@ -267,6 +272,7 @@ class BillController extends Controller
         $payee[$field] = $data[$field];
         $payee['payee_name'] = $name;
         $data = $payee + $data;
+        $data['hold_percent'] = $kind === AccountBill::CONTRACTOR ? (float) ($data['hold_percent'] ?? 0) : 0;
         $data['bill_number'] = filled($data['bill_number'] ?? null) ? trim($data['bill_number']) : null;
         $data['due_date'] ??= now()->parse($data['bill_date'])->addDays($kind === AccountBill::VENDOR
             ? max(0, (int) Vendor::find($data['vendor_id'])->credit_days)

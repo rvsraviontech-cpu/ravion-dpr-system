@@ -128,6 +128,12 @@ class ReceiptBillService
             $item->update(collect($lines[$index])->except('amount')->all());
         }
 
+        // The bill shows who the vendor is, even when the site did not know.
+        if (! $receipt->vendor_id && ($data['vendor_id'] ?? null)) {
+            $receipt->vendor()->associate($data['vendor_id']);
+            $receipt->vendor_name = $receipt->vendor->vendor_name;
+        }
+
         $receipt->update([
             'bill_number' => trim($data['bill_number']),
             'bill_date' => $data['bill_date'] ?? $receipt->bill_date ?? $receipt->received_date,

@@ -255,7 +255,17 @@
         </div>
     @endif
 
-    @if($register->status === 'approved' && auth()->user()->hasPermission('weekly_labour_payments.mark_paid'))
+    @if($bills->isNotEmpty())
+        <div class="mt-5 rounded-xl border border-blue-200 bg-brand-soft p-4 text-sm text-brand">
+            <h3 class="font-bold">Payment in Accounts</h3>
+            <p class="mt-1">One bill for each project. One payment can cover them all, and this register is then marked as paid by itself.</p>
+            <ul class="mt-2 space-y-1">
+                @foreach($bills as $bill)
+                    <li>@if(auth()->user()->hasPermission('accounts.view'))<a href="{{ route('accounts.bills.show', $bill) }}" class="font-semibold text-accent hover:underline">{{ $bill->number }}</a>@else{{ $bill->number }}@endif {{ $bill->project?->project_name }}: {{ rupees($bill->amount) }}, {{ strtolower($bill->state) === 'paid' ? 'paid' : $bill->state }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @elseif($register->status === 'approved' && auth()->user()->hasPermission('weekly_labour_payments.mark_paid'))
         <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
             <h3 class="font-bold text-emerald-900">Mark Register as Paid</h3>
 

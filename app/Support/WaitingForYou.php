@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\AccountBill;
 use App\Models\AccountPayment;
+use App\Models\ContractorJob;
 use App\Models\MaterialReceived;
 use App\Models\User;
 
@@ -26,6 +27,10 @@ class WaitingForYou
             $add('Phone approvals to confirm', AccountBill::query()->where('status', 'Open')->where('approval', 'Approved')->where('approved_by_call', true)->whereNull('call_confirmed_at')->count(), route('accounts.approvals.index').'#calls');
         }
 
+        if ($can('contractor_jobs.approve')) {
+            $add('Held amounts to release', AccountBill::query()->unpaid()->where('held_amount', '>', 0)->count(), route('accounts.contractors.index'));
+        }
+
         if ($can('material_received.approve') && $can('material_received.view')) {
             $add('Receipts to approve', MaterialReceived::query()->where('status', 'Submitted')->count(), route('material-received.index', ['status' => 'Submitted']));
         }
@@ -39,6 +44,7 @@ class WaitingForYou
             $add('Expenses to check', AccountBill::query()->where('status', 'To check')->count(), route('accounts.bills.index', ['tab' => 'check']));
             $add('Payments due this week', AccountBill::query()->payable()->where('due_date', '<=', today()->addDays(7))->count(), route('accounts.bills.index', ['tab' => 'pay']));
             $add('Bills the CEO rejected', AccountBill::query()->unpaid()->where('approval', 'Rejected')->count(), route('accounts.bills.index', ['tab' => 'pay']));
+            $add('Approved contractor work to bill', ContractorJob::withWorkToBill()->count(), route('accounts.contractors.index'));
             $add('Payments without proof', AccountPayment::query()->where('status', 'Paid')->whereIn('method', ['UPI', 'Bank transfer'])->doesntHave('files')->count(), route('accounts.payments.index', ['proof' => 'missing']));
         }
 

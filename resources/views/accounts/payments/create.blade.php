@@ -4,7 +4,7 @@
 @php
     $field = 'mt-1 w-full rounded-lg border-blue-300 text-sm font-normal text-gray-900';
     $label = 'block text-sm font-semibold text-brand';
-    $amounts = $bills->mapWithKeys(fn ($row) => [$row->id => old('amounts.'.$row->id, old('amounts') === null && $row->is($bill) ? $row->balance : '')]);
+    $amounts = $bills->mapWithKeys(fn ($row) => [$row->id => old('amounts.'.$row->id, old('amounts') === null && $row->is($bill) ? $row->payable_now : '')]);
     $methods = [...\App\Models\AccountPayment::METHODS, ...($advanceLeft > 0 ? [\App\Models\AccountPayment::FROM_ADVANCE] : [])];
 @endphp
 <div class="bright mx-auto max-w-5xl space-y-5">
@@ -14,6 +14,10 @@
     </div>
 
     @include('accounts._messages')
+
+    @if($bill->saidPaid())
+        <p class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">The delivery says Accounts already paid this by UPI. Do not pay it again: enter that payment's date and reference here.</p>
+    @endif
 
     <form method="POST" action="{{ route('accounts.payments.store') }}" enctype="multipart/form-data" class="space-y-5"
           x-data="{ amounts: @js((object) $amounts->all()), method: @js(old('method', 'UPI')),
@@ -29,10 +33,10 @@
                         <div>
                             <a href="{{ route('accounts.bills.show', $row) }}" target="_blank" class="font-semibold text-accent hover:underline">{{ $row->number }}</a>
                             <span class="text-gray-800">{{ collect([$row->bill_number ? 'Bill '.$row->bill_number : $row->category, $row->place])->filter()->implode(' · ') }}</span>
-                            <div class="text-xs text-gray-600">{{ rupees($row->balance) }} left, due {{ $row->due_date->format('d M Y') }}
-                                <button type="button" class="ml-1 font-semibold text-accent hover:underline" @click="amounts[{{ $row->id }}] = {{ $row->balance }}">Full amount</button></div>
+                            <div class="text-xs text-gray-600">{{ rupees($row->payable_now) }} left, due {{ $row->due_date->format('d M Y') }}{{ $row->held_amount > 0 ? '. '.rupees($row->held_amount).' is held back' : '' }}
+                                <button type="button" class="ml-1 font-semibold text-accent hover:underline" @click="amounts[{{ $row->id }}] = {{ $row->payable_now }}">Full amount</button></div>
                         </div>
-                        <input type="number" step="0.01" min="0" max="{{ $row->balance }}" inputmode="decimal" name="amounts[{{ $row->id }}]" x-model="amounts[{{ $row->id }}]" aria-label="Amount for {{ $row->number }}" class="w-full rounded-lg border-blue-300 text-right text-sm">
+                        <input type="number" step="0.01" min="0" max="{{ $row->payable_now }}" inputmode="decimal" name="amounts[{{ $row->id }}]" x-model="amounts[{{ $row->id }}]" aria-label="Amount for {{ $row->number }}" class="w-full rounded-lg border-blue-300 text-right text-sm">
                     </div>
                 @endforeach
             </div>

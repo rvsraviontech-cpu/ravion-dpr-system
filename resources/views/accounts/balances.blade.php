@@ -13,7 +13,7 @@
         @else
             <div class="overflow-x-auto">
                 <table class="sheet">
-                    <thead><tr><th>Name</th><th class="max-sm:hidden">Type</th><th class="sheet-num">Bills</th><th class="max-sm:hidden">Oldest due</th><th class="sheet-num">Overdue</th><th class="sheet-num">Owed</th></tr></thead>
+                    <thead><tr><th>Name</th><th class="max-sm:hidden">Type</th><th class="sheet-num">Bills</th><th class="max-sm:hidden">Oldest due</th><th class="sheet-num">Overdue</th><th class="sheet-num">Held back</th><th class="sheet-num">Owed</th></tr></thead>
                     <tbody>
                         @foreach($payees as $payee)
                             <tr>
@@ -22,6 +22,7 @@
                                 <td class="sheet-num">{{ $payee['bills'] }}</td>
                                 <td class="whitespace-nowrap max-sm:hidden">{{ $payee['oldest']->format('d M Y') }}</td>
                                 <td class="sheet-num whitespace-nowrap {{ $payee['overdue'] > 0 ? 'font-semibold text-red-700' : '' }}">{{ $payee['overdue'] > 0 ? rupees($payee['overdue']) : '-' }}</td>
+                                <td class="sheet-num whitespace-nowrap">{{ $payee['held'] > 0 ? rupees($payee['held']) : '-' }}</td>
                                 <td class="sheet-num whitespace-nowrap font-semibold">{{ rupees($payee['owed']) }}</td>
                             </tr>
                         @endforeach

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Labour;
 use App\Models\LabourAttendanceDetail;
+use App\Models\LabourRate;
 use App\Models\WeeklyWageSheet;
 use App\Models\WeeklyWageSheetDetail;
 use Carbon\Carbon;
@@ -33,6 +34,7 @@ class WeeklyWageCalculationService
 
             [$weekStart, $weekEnd] = $this->normaliseWeek($lockedSheet);
 
+            $this->rateDate = $weekEnd->toDateString();
             $attendanceDetails = $this->approvedAttendanceDetails(
                 projectId: (int) $lockedSheet->project_id,
                 weekStart: $weekStart,
@@ -413,11 +415,18 @@ class WeeklyWageCalculationService
         ) === 'additional_work';
     }
 
+    /** The rate that applied in the week, also when it was raised afterwards. */
+    private ?string $rateDate = null;
+
     private function resolveDailyRate(
         Labour $labour,
         string $wageBasis,
         float $standardHours
     ): float {
+        if ($this->rateDate && $rate = LabourRate::on($labour->id, $this->rateDate)) {
+            return $rate;
+        }
+
         return match ($wageBasis) {
             'hourly' => round(
                 (float) $labour->current_hourly_rate * $standardHours,

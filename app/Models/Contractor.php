@@ -29,6 +29,8 @@ class Contractor extends Model
         'is_preferred',
         'status',
         'remarks',
+        'commission_percent',
+        'hold_percent',
     ];
 
     protected $casts = [

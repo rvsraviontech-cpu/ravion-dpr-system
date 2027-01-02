@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Labour;
 use App\Models\LabourAttendanceDetail;
+use App\Models\LabourRate;
 use App\Models\WeeklyLabourPaymentAllocation;
 use App\Models\WeeklyLabourPaymentDetail;
 use App\Models\WeeklyLabourPaymentRegister;
@@ -35,6 +36,7 @@ class WeeklyLabourPaymentCalculationService
 
                 [$weekStart, $weekEnd] = $this->normaliseWeek($lockedRegister);
 
+                $this->rateDate = $weekEnd->toDateString();
                 $attendanceDetails = $this->approvedAttendanceDetails(
                     weekStart: $weekStart,
                     weekEnd: $weekEnd
@@ -629,7 +631,8 @@ class WeeklyLabourPaymentCalculationService
             ])
             ->orderBy('labour_id')
             ->orderBy('labour_attendance_id')
-            ->get();
+            ->get()
+            ->pipe(ContractorLabourService::companyLabourOnly(...));
     }
 
     private function isAdditionalWork(
@@ -672,11 +675,18 @@ class WeeklyLabourPaymentCalculationService
         );
     }
 
+    /** The rate that applied in the week, also when it was raised afterwards. */
+    private ?string $rateDate = null;
+
     private function resolveDailyRate(
         Labour $labour,
         string $wageBasis,
         float $standardHours
     ): float {
+        if ($this->rateDate && $rate = LabourRate::on($labour->id, $this->rateDate)) {
+            return $rate;
+        }
+
         return match ($wageBasis) {
             'hourly' => round(
                 (float) $labour->current_hourly_rate * $standardHours,

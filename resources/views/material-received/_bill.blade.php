@@ -11,7 +11,7 @@
     $billPhotos = $materialReceived->photos->where('photo_type', 'Bill / Invoice');
     $billPdfs = $billPhotos->where('mime_type', 'application/pdf');
     $billImages = $billPhotos->diff($billPdfs);
-    $billErrors = collect(['items', 'items.*', 'bill_number', 'bill_total', 'bill_date', 'charges', 'charges.*', 'separate', 'separate.*', 'same_bill', 'bill_photos', 'bill_photos.*'])
+    $billErrors = collect(['items', 'items.*', 'vendor_id', 'bill_number', 'bill_total', 'bill_date', 'charges', 'charges.*', 'separate', 'separate.*', 'same_bill', 'bill_photos', 'bill_photos.*'])
         ->flatMap(fn ($key) => \Illuminate\Support\Arr::flatten($errors->get($key)))->unique();
     $charges = $materialReceived->charges;
     $separate = $charges->where('paid_separately', true);
@@ -65,7 +65,7 @@
                         @foreach($separate as $charge)
                             <tr>
                                 <td colspan="6">{{ $charge->name }}
-                                    <span class="text-xs text-gray-600">{{ collect(["Not on the vendor's bill", $charge->paid_to ? 'Paid to: '.$charge->paid_to : null, $charge->paid_by === 'Not paid yet' ? $charge->paid_by : ($charge->paid_by ? 'Paid by: '.$charge->paid_by : null)])->filter()->implode('. ') }}</span></td>
+                                    <span class="text-xs text-gray-600">{{ collect(["Not on the vendor's bill", $charge->paid_to ? 'Paid to: '.$charge->paid_to : null, $charge->accountBill ? ($charge->accountBill->balance <= 0 ? 'Paid' : ($charge->accountBill->saidPaid() ? 'Accounts paid it by UPI, payment not entered yet' : ($charge->paid_by === \App\Models\MaterialReceivedCharge::BY_ENGINEER ? $charge->paid_by : 'Not paid yet'))) : (\App\Models\MaterialReceivedCharge::PAYER_LABELS[$charge->paid_by] ?? null)])->filter()->implode('. ') }}</span></td>
                                 <td class="sheet-num">{{ $money($charge->amount) }}</td>
                             </tr>
                         @endforeach
@@ -172,6 +172,14 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 {{ $billImages->isEmpty() ? 'lg:grid-cols-3' : '' }}">
                         <div class="min-w-0 space-y-4 {{ $billImages->isEmpty() ? 'lg:col-span-2' : '' }}">
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                @if($billVendors->isNotEmpty())
+                                    <label class="text-sm font-semibold text-brand sm:col-span-3">Vendor printed on the bill
+                                        <select name="vendor_id" @required(! $materialReceived->vendor_name) class="mt-1 {{ $input }} pr-8">
+                                            <option value="">{{ $materialReceived->vendor_name ?: 'Choose the vendor' }}</option>
+                                            @foreach($billVendors as $id => $name)<option value="{{ $id }}" @selected(old('vendor_id') == $id)>{{ $name }}</option>@endforeach
+                                        </select>
+                                    </label>
+                                @endif
                                 <label class="text-sm font-semibold text-brand">Bill number
                                     <input type="text" name="bill_number" maxlength="100" required class="mt-1 {{ $input }}" value="{{ old('bill_number', $materialReceived->bill_number) }}">
                                 </label>
@@ -202,7 +210,7 @@
                                             <label class="text-xs font-semibold text-brand">Paid by
                                                 <select class="mt-0.5 {{ $input }} pr-8" :name="`separate[${index}][paid_by]`" x-model="charge.paid_by">
                                                     <option value="">Choose</option>
-                                                    @foreach(\App\Models\MaterialReceivedCharge::PAYERS as $payer)<option>{{ $payer }}</option>@endforeach
+                                                    @foreach(\App\Models\MaterialReceivedCharge::PAYER_LABELS as $payer => $payerLabel)<option value="{{ $payer }}">{{ $payerLabel }}</option>@endforeach
                                                 </select>
                                             </label>
                                             <button type="button" class="action-icon action-icon-danger" title="Remove this charge" aria-label="Remove this charge" @click="separate.splice(index, 1)">&times;</button>

@@ -768,6 +768,15 @@
                     />
                 </div>
 
+                @if(($labour ?? null)?->exists)
+                    <x-rds.input
+                        name="rate_starts_on"
+                        label="New rate applies from (empty: today)"
+                        type="date"
+                        value="{{ old('rate_starts_on') }}"
+                    />
+                @endif
+
                 <x-rds.select
                     name="ot_calculation_type"
                     label="OT Calculation Type"

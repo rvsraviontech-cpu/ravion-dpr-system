@@ -269,6 +269,9 @@ class UpdateLabourRequest extends FormRequest
                 'max:9999999999.99',
             ],
 
+            // Empty: the new rate counts from today.
+            'rate_starts_on' => ['nullable', 'date'],
+
             'current_monthly_rate' => [
                 Rule::requiredIf(
                     fn (): bool => $this->input('wage_basis') === 'monthly'

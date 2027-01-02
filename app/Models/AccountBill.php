@@ -23,16 +23,23 @@ class AccountBill extends Model
 
     public const OTHER = 'Other';
 
-    public const KINDS = [self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER];
+    /** Made when a Labour Payment Register is approved, one for each project. */
+    public const WAGES = 'Labour wages';
+
+    public const KINDS = [self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER, self::WAGES];
+
+    /** The ones a person can add. */
+    public const TYPED_KINDS = [self::VENDOR, self::EXPENSE, self::CONTRACTOR, self::ADVANCE, self::OTHER];
 
     protected $fillable = [
         'kind', 'status', 'vendor_id', 'contractor_id', 'user_id', 'payee_name', 'project_id', 'category',
         'bill_number', 'bill_date', 'due_date', 'description', 'amount', 'paid_amount',
         'approval', 'approved_amount', 'approved_by', 'approved_at', 'approved_by_call', 'call_confirmed_at', 'approval_note',
         'created_by', 'checked_by', 'checked_at', 'reason',
+        'contractor_job_id', 'labour_register_id', 'hold_percent', 'held_amount', 'hold_released_by', 'hold_released_at',
     ];
 
-    protected $attributes = ['status' => 'Open', 'approval' => 'Not needed', 'paid_amount' => 0, 'approved_by_call' => false];
+    protected $attributes = ['status' => 'Open', 'approval' => 'Not needed', 'paid_amount' => 0, 'approved_by_call' => false, 'held_amount' => 0, 'hold_percent' => 0];
 
     protected $casts = [
         'bill_date' => 'date',
@@ -44,6 +51,9 @@ class AccountBill extends Model
         'approved_by_call' => 'boolean',
         'call_confirmed_at' => 'datetime',
         'checked_at' => 'datetime',
+        'hold_percent' => 'decimal:2',
+        'held_amount' => 'decimal:2',
+        'hold_released_at' => 'datetime',
     ];
 
     public function vendor(): BelongsTo
@@ -93,6 +103,27 @@ class AccountBill extends Model
         return $this->hasMany(MaterialReceivedCharge::class);
     }
 
+    /** How a contractor's bill was worked out. */
+    public function parts(): HasMany
+    {
+        return $this->hasMany(AccountBillLine::class)->orderBy('id');
+    }
+
+    public function job(): BelongsTo
+    {
+        return $this->belongsTo(ContractorJob::class, 'contractor_job_id');
+    }
+
+    public function labourDays(): HasMany
+    {
+        return $this->hasMany(ContractorLabourDay::class)->orderBy('work_date');
+    }
+
+    public function labourRegister(): BelongsTo
+    {
+        return $this->belongsTo(WeeklyLabourPaymentRegister::class, 'labour_register_id');
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(AccountPaymentLine::class);
@@ -113,12 +144,20 @@ class AccountBill extends Model
         return round((float) $this->amount - (float) $this->paid_amount, 2);
     }
 
+    /** What may be paid now: held-back money waits until the work is approved. */
+    public function getPayableNowAttribute(): float
+    {
+        return max(0, round($this->balance - (float) $this->held_amount, 2));
+    }
+
     /** One word for the list: what this bill is waiting for. */
     public function getStateAttribute(): string
     {
         return match (true) {
             $this->status !== 'Open' => $this->status,
             $this->balance <= 0 => 'Paid',
+            $this->saidPaid() => 'Enter payment',
+            $this->approval !== 'Waiting' && $this->payable_now <= 0 => 'Held back',
             $this->approval === 'Waiting' => 'Waiting for CEO',
             $this->approval === 'Rejected' => 'Rejected by CEO',
             $this->due_date->lt(today()) => 'Overdue',
@@ -134,6 +173,7 @@ class AccountBill extends Model
             $this->vendor_id !== null => 'vendor-'.$this->vendor_id,
             $this->contractor_id !== null => 'contractor-'.$this->contractor_id,
             $this->user_id !== null => 'user-'.$this->user_id,
+            $this->labour_register_id !== null => 'register-'.$this->labour_register_id,
             default => 'name-'.mb_strtolower(trim($this->payee_name)),
         };
     }
@@ -153,9 +193,21 @@ class AccountBill extends Model
         return $this->receipts()->exists() || $this->charges()->exists();
     }
 
+    /** The receipt says Accounts already paid this charge, but that payment is not entered here. */
+    public function saidPaid(): bool
+    {
+        return $this->kind === self::OTHER && $this->balance > 0 && $this->charges->contains('paid_by', MaterialReceivedCharge::BY_ACCOUNTS);
+    }
+
+    /** Worked out by the ERP, so it is cancelled and made again instead of edited. */
+    public function isWorkedOut(): bool
+    {
+        return $this->labour_register_id !== null || $this->parts()->exists();
+    }
+
     public function canBePaid(): bool
     {
-        return $this->status === 'Open' && $this->balance > 0 && in_array($this->approval, ['Not needed', 'Approved'], true);
+        return $this->status === 'Open' && $this->payable_now > 0 && in_array($this->approval, ['Not needed', 'Approved'], true);
     }
 
     public function scopeUnpaid(Builder $query): void
@@ -163,8 +215,14 @@ class AccountBill extends Model
         $query->where('status', 'Open')->whereColumn('paid_amount', '<', 'amount');
     }
 
+    /** Unpaid, apart from bills where only the held-back part is left. */
+    public function scopeDue(Builder $query): void
+    {
+        $query->unpaid()->whereRaw('paid_amount < amount - held_amount');
+    }
+
     public function scopePayable(Builder $query): void
     {
-        $query->unpaid()->whereIn('approval', ['Not needed', 'Approved']);
+        $query->due()->whereIn('approval', ['Not needed', 'Approved']);
     }
 }
