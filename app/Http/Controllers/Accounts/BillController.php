@@ -8,6 +8,7 @@ use App\Models\AccountBill;
 use App\Models\AccountFile;
 use App\Models\AccountSetting;
 use App\Models\Contractor;
+use App\Models\ExpenseInstruction;
 use App\Models\ContractorJob;
 use App\Models\Project;
 use App\Models\User;
@@ -47,8 +48,9 @@ class BillController extends Controller
                 'Left to pay' => [$left($due()), 'pay'],
                 'Overdue' => [$left($due()->where('due_date', '<', today())), 'overdue'],
                 'Due in 7 days' => [$left($due()->whereBetween('due_date', [today(), today()->addDays(7)])), 'pay'],
-                'Waiting for CEO' => [round((float) AccountBill::query()->forCeo()->get()->sum(fn (AccountBill $bill): float => $bill->kind === AccountBill::VENDOR ? $bill->to_release : $bill->balance), 2), 'waiting'],
+                'Waiting for CEO' => [round((float) AccountBill::query()->forCeo()->get()->sum('to_release'), 2), 'waiting'],
             ],
+            'instructions' => ExpenseInstruction::query()->toNote()->with('creator')->orderBy('id')->get(),
             'toCheck' => AccountBill::query()->where('status', 'To check')->count(),
         ]);
     }
@@ -174,7 +176,7 @@ class BillController extends Controller
             $this->accounts->saveBill($bill, ['status' => 'Open', 'checked_by' => $request->user()->id, 'checked_at' => now(), 'reason' => null]);
         });
 
-        return back()->with('success', "{$bill->number} is checked.".($bill->refresh()->approval === 'Waiting' ? ' It is above the limit, so it now waits for the CEO.' : ' It can be paid now.'));
+        return back()->with('success', "{$bill->number} is checked.".($bill->refresh()->approval === 'Waiting' ? ' It now waits for the CEO’s approval.' : ' It can be paid now.'));
     }
 
     public function sendBack(Request $request, AccountBill $bill): RedirectResponse
@@ -248,7 +250,7 @@ class BillController extends Controller
             'user_id' => ['nullable', Rule::requiredIf($kind === AccountBill::EXPENSE), 'exists:users,id'],
             'payee_name' => ['nullable', Rule::requiredIf($kind === AccountBill::OTHER), 'string', 'max:255'],
             'project_id' => ['nullable', 'exists:projects,id'],
-            'category' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', Rule::requiredIf(in_array($kind, [AccountBill::OTHER, AccountBill::EXPENSE], true)), 'string', 'max:100'],
             'bill_number' => ['nullable', Rule::requiredIf($kind === AccountBill::VENDOR), 'string', 'max:100'],
             'bill_date' => ['required', 'date', 'before_or_equal:today'],
             'due_date' => ['nullable', 'date', 'after_or_equal:bill_date'],
@@ -259,7 +261,7 @@ class BillController extends Controller
             'files.*' => AccountFile::RULES,
         ], [
             'vendor_id.required' => 'Choose the vendor.', 'contractor_id.required' => 'Choose the contractor.',
-            'user_id.required' => 'Choose who spent the money.', 'payee_name.required' => 'Write who is to be paid.',
+            'user_id.required' => 'Choose who spent the money.', 'payee_name.required' => 'Write who is to be paid.', 'category.required' => 'Write what it is for, such as Electricity or Salary.',
             'bill_number.required' => 'Write the number on the vendor’s bill.',
         ] + self::fileMessages());
         unset($data['files']);

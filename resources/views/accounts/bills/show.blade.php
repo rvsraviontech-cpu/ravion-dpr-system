@@ -9,8 +9,10 @@
     $workedOut = $bill->isWorkedOut();
     $open = $bill->status === 'Open';
     $unconfirmed = $open && $bill->approval === 'Approved' && $bill->approved_by_call && ! $bill->call_confirmed_at;
-    // Waiting for the CEO, or for the rest of a vendor's bill.
-    $waits = $open && ($bill->to_release > 0 || ($bill->kind !== 'Vendor bill' && $bill->approval === 'Waiting' && $bill->balance > 0));
+    $waits = $bill->to_release > 0;
+    $rest = $bill->not_approved > 0;
+    // A charge the delivery calls paid: the payment is entered together with who approved it.
+    $alreadyPaid = $waits && $bill->saidPaid();
     $billPhotos = $bill->receipts->flatMap->photos->where('photo_type', 'Bill / Invoice');
 @endphp
 <div class="bright mx-auto max-w-full space-y-5">
@@ -20,7 +22,7 @@
             <p class="mt-1 text-sm text-blue-100">{{ $bill->payee_name }} · {{ $bill->kind }}</p>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            @if($manage && $bill->canBePaid())<a href="{{ route('accounts.payments.create', ['bill' => $bill->id]) }}" class="btn btn-primary max-sm:min-h-11">{{ $bill->saidPaid() ? 'Enter the payment' : 'Record a payment' }}</a>@endif
+            @if($manage && ($bill->canBePaid() || $alreadyPaid))<a href="{{ route('accounts.payments.create', ['bill' => $bill->id] + ($bill->canBePaid() ? [] : ['paid' => 1])) }}" class="btn btn-primary max-sm:min-h-11">{{ $bill->saidPaid() ? 'Enter the payment' : 'Record a payment' }}</a>@endif
             @if($manage && ! $fromReceipt && ! $workedOut && $bill->status !== 'Cancelled')<a href="{{ route('accounts.bills.edit', $bill) }}" class="btn btn-secondary max-sm:min-h-11">Edit</a>@endif
             <a href="{{ route('accounts.bills.index') }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
         </div>
@@ -155,8 +157,8 @@
                     @if($open && $bill->held_amount > 0)
                         <div class="flex justify-between gap-2"><dt>Held back ({{ (float) $bill->hold_percent }}%)</dt><dd class="font-semibold">{{ rupees($bill->held_amount) }}</dd></div>
                         <div class="flex justify-between gap-2"><dt>Can be paid now</dt><dd class="font-semibold">{{ rupees($bill->payable_now) }}</dd></div>
-                    @elseif($open && $bill->isReleased() && $bill->balance > 0)
-                        <div class="flex justify-between gap-2"><dt>Waits for the CEO</dt><dd class="font-semibold">{{ rupees($bill->to_release) }}</dd></div>
+                    @elseif($open && $bill->approval !== 'Not needed' && $bill->balance > 0)
+                        <div class="flex justify-between gap-2"><dt>{{ $waits || $bill->kind === 'Vendor bill' ? 'Waits for the CEO' : 'Not approved' }}</dt><dd class="font-semibold">{{ rupees($waits ? $bill->to_release : $bill->not_approved) }}</dd></div>
                         <div class="flex justify-between gap-2"><dt>Can be paid now</dt><dd class="font-semibold">{{ rupees($bill->payable_now) }}</dd></div>
                     @elseif($bill->hold_released_at)
                         <p class="text-gray-700">Held amount released on {{ $bill->hold_released_at->format('d M Y') }}.</p>
@@ -171,6 +173,7 @@
             @if($bill->status === 'To check' && $manage)
                 <section class="panel space-y-3">
                     <h2 class="panel-title">Check this expense</h2>
+                    <p class="text-sm text-gray-700">{{ $bill->approval === 'Not needed' ? 'Entered as materials, so it can be paid without the CEO. If it is not for materials, press Edit and correct "What for" first.' : 'Once it is correct, it goes to the CEO for approval.' }}</p>
                     <form method="POST" action="{{ route('accounts.bills.check', $bill) }}">@csrf @method('PATCH')<button class="btn btn-success w-full min-h-11">It is correct</button></form>
                     @include('accounts._reason', ['action' => route('accounts.bills.send-back', $bill), 'button' => 'Send back', 'label' => 'What should be corrected?'])
                 </section>
@@ -188,18 +191,23 @@
                     @if($bill->approval === 'Approved' && $bill->kind === 'Vendor bill' && ! $bill->approved_by_call)
                         @if($bill->approval_note)<p class="text-sm text-gray-700">{{ $bill->approval_note }}</p>@endif
                     @elseif($bill->approval === 'Approved')
-                        <p class="text-sm text-green-800">{{ $bill->approved_by_call ? 'Approved by phone' : 'Approved by '.$bill->approver?->name }}, {{ $bill->approved_at->format('d M Y, h:i A') }}.</p>
+                        <p class="text-sm text-green-800">{{ rupees($bill->approved_amount) }} {{ $bill->approved_by_call ? 'approved by phone' : 'approved by '.$bill->approver?->name }}, {{ $bill->approved_at->format('d M Y, h:i A') }}.</p>
+                        @if(! $bill->approved_by_call && $bill->approval_note)<p class="rounded-md bg-gold-soft px-2 py-1.5 text-sm font-semibold text-brand">{{ $bill->approval_note }}</p>@endif
+                        @if($rest && $manage)
+                            <p class="text-sm text-gray-700">{{ rupees($bill->not_approved) }} is not approved. Correct the bill if it is not to be paid, or ask for it.</p>
+                            @unless($unconfirmed)<form method="POST" action="{{ route('accounts.bills.ask-again', $bill) }}">@csrf @method('PATCH')<button class="btn btn-secondary w-full max-sm:min-h-11">Ask the CEO for the rest</button></form>@endunless
+                        @endif
                         @if($bill->approved_by_call)<p class="text-sm text-gray-700">{{ $bill->approval_note }}{{ $bill->call_confirmed_at ? ' Confirmed by '.$bill->approver?->name.', '.$bill->call_confirmed_at->format('d M Y').'.' : ' Not confirmed by the CEO yet.' }}</p>@endif
                     @elseif($bill->approval === 'Rejected')
                         <p class="text-sm text-red-800">Rejected by {{ $bill->approver?->name }}, {{ $bill->approved_at?->format('d M Y') }}: {{ $bill->approval_note }}</p>
                         @if($manage && $open)<form method="POST" action="{{ route('accounts.bills.ask-again', $bill) }}">@csrf @method('PATCH')<button class="btn btn-secondary w-full">Ask the CEO again</button></form>@endif
                     @elseif($open)
-                        <p class="text-sm text-gray-700">Above {{ rupees(config('accounts.approval_limit')) }}, so the CEO has to {{ $bill->kind === 'Vendor bill' ? 'release' : 'approve' }} it before it is paid.</p>
+                        <p class="text-sm text-gray-700">The CEO has to {{ $bill->kind === 'Vendor bill' ? 'release' : 'approve' }} it before it is paid.</p>
                     @else
                         <p class="text-sm text-gray-700">It goes to the CEO once the expense is checked.</p>
                     @endif
 
-                    @if($open && $approver && $bill->to_release > 0)
+                    @if($approver && $waits && $bill->kind === 'Vendor bill')
                         <form method="POST" action="{{ route('accounts.releases.store') }}" class="space-y-2">
                             @csrf
                             <input type="hidden" name="left[{{ $bill->id }}]" value="{{ $bill->to_release }}">
@@ -207,7 +215,7 @@
                             <button class="btn btn-success w-full min-h-11">Release this amount</button>
                         </form>
                         @if($bill->approval === 'Waiting')@include('accounts._reason', ['action' => route('accounts.approvals.reject', $bill), 'button' => 'Reject', 'label' => 'Why? The accountant sees this.'])@endif
-                    @elseif($open && $approver && $bill->approval === 'Waiting')
+                    @elseif($approver && $waits)
                         @include('accounts._approve')
                     @endif
                     @if($unconfirmed && $approver)

@@ -45,7 +45,7 @@ class PaymentController extends Controller
     {
         $bill = AccountBill::findOrFail($request->integer('bill'));
 
-        // A vendor who is already paid: the CEO's approval by phone is noted with the payment.
+        // Already paid: the CEO's approval by phone is noted with the payment.
         $already = $request->boolean('paid') && $bill->to_release > 0;
 
         if (! $bill->canBePaid() && ! $already) {
@@ -92,8 +92,8 @@ class PaymentController extends Controller
             if (filled($data['call_note'] ?? null)) {
                 foreach (AccountBill::query()->whereKey(array_keys(array_filter($data['amounts'])))->orderBy('id')->lockForUpdate()->get() as $bill) {
                     $short = round((float) $data['amounts'][$bill->id] - $bill->payable_now, 2);
-                    if ($bill->kind === AccountBill::VENDOR && $short > 0 && $bill->to_release > 0) {
-                        $this->accounts->release([$bill->id => $short], $request->user(), $data['call_note'], byCall: true);
+                    if ($short > 0 && $bill->to_release > 0) {
+                        $this->accounts->approve($bill, $request->user(), byCall: true, note: $data['call_note'], amount: $short);
                     }
                 }
             }

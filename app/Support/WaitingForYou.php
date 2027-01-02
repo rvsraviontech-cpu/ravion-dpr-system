@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AccountBill;
 use App\Models\AccountPayment;
 use App\Models\ContractorJob;
+use App\Models\ExpenseInstruction;
 use App\Models\MaterialReceived;
 use App\Models\User;
 
@@ -25,7 +26,7 @@ class WaitingForYou
         if ($can('accounts.approve')) {
             $add('Urgent payments', AccountBill::query()->forCeo()->whereNotNull('urgent_at')->count(), route(AccountBill::query()->toRelease()->whereNotNull('urgent_at')->exists() ? 'accounts.releases.index' : 'accounts.approvals.index'));
             $add('Vendor bills to release', AccountBill::query()->toRelease()->count(), route('accounts.releases.index'));
-            $add('Payments to approve', AccountBill::query()->unpaid()->where('approval', 'Waiting')->where('kind', '!=', AccountBill::VENDOR)->count(), route('accounts.approvals.index'));
+            $add('Payments to approve', AccountBill::query()->toApprove()->count(), route('accounts.approvals.index'));
             $add('Phone approvals to confirm', AccountBill::query()->where('status', 'Open')->where('approval', 'Approved')->where('approved_by_call', true)->whereNull('call_confirmed_at')->count(), route('accounts.approvals.index').'#calls');
         }
 
@@ -47,6 +48,7 @@ class WaitingForYou
                     ->where(fn ($query) => $query->whereNull('accountant_verification_status')->orWhere('accountant_verification_status', 'Pending'))->count(),
                     route('material-received.index', ['status' => 'Approved', 'accountant_status' => 'Pending']));
             }
+            $add('Instructions from the CEO', ExpenseInstruction::query()->toNote()->count(), route('accounts.bills.index'));
             $add('Expenses to check', AccountBill::query()->where('status', 'To check')->count(), route('accounts.bills.index', ['tab' => 'check']));
             $add('Vendor payments released by the CEO', AccountBill::query()->payable()->where('kind', AccountBill::VENDOR)->where('approval', 'Approved')->count(), route('accounts.balances'));
             $add('Payments due this week', AccountBill::query()->payable()->where('due_date', '<=', today()->addDays(7))->count(), route('accounts.bills.index', ['tab' => 'pay']));

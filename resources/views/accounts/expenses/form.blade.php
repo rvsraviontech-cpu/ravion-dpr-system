@@ -35,6 +35,7 @@
                     <option value="">Choose</option>
                     @foreach(config('accounts.categories') as $category)<option @selected(old('category', $expense->category) === $category)>{{ $category }}</option>@endforeach
                 </select>
+                <span class="text-xs font-normal text-gray-600">Choose Materials only for things bought for the work, such as nails or cement. Other expenses go to the CEO for approval.</span>
             </label>
             <label class="{{ $label }} sm:col-span-2">What was it for?
                 <textarea name="description" rows="2" maxlength="1000" required class="{{ $field }}">{{ old('description', $expense->description) }}</textarea>
