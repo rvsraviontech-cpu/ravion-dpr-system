@@ -30,7 +30,7 @@ class MaterialVerificationController extends Controller
             'project',
             'block',
             'floor',
-            'unit',
+            'projectUnit',
             'materialCategory',
             'material',
             'contractor',
