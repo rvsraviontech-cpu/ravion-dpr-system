@@ -614,6 +614,8 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::post('payments', [AccountPaymentController::class, 'store'])->name('payments.store');
         Route::post('payments/{payment}/files', [AccountPaymentController::class, 'addFiles'])->name('payments.files');
         Route::patch('payments/{payment}/cancel', [AccountPaymentController::class, 'cancel'])->name('payments.cancel');
+        Route::post('monthly/bills', [MonthlyExpenseController::class, 'add'])->name('monthly.add');
+        Route::post('monthly/types', [MonthlyExpenseController::class, 'addType'])->name('monthly.add-type');
         Route::patch('monthly/instructions/{instruction}/noted', [MonthlyExpenseController::class, 'note'])->name('monthly.note');
         Route::post('odoo/sheets', [OdooHistoryController::class, 'import'])->name('odoo.import');
         Route::post('odoo/move', [OdooHistoryController::class, 'moveSeveral'])->name('odoo.move-several');

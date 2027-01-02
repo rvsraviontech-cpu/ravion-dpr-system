@@ -263,7 +263,7 @@ class AccountsTest extends TestCase
         $this->bill(500, ['kind' => 'Engineer expense', 'user_id' => $this->engineer->id, 'category' => 'Fuel'] + $december);
         $this->billed($this->receipt(1), 'S-1', 1, 1500, [['name' => 'Hamali', 'amount' => 150, 'paid_to' => 'Team', 'paid_by' => 'Not paid yet']]);
 
-        $page = $this->actingAs($this->ceo)->get(route('accounts.monthly.index', ['month' => '2026-12', 'topic' => 'Electricity Bills']))->assertOk()->assertSee('Write an instruction')->assertDontSee('Add a bill');
+        $page = $this->actingAs($this->ceo)->get(route('accounts.monthly.index', ['month' => '2026-12', 'topic' => 'Electricity Bills']))->assertOk()->assertSee('Write an instruction')->assertDontSee('Add a bill')->assertDontSee('New expense type');
         $this->assertSame(['Salaries', 'Rent', 'Groceries Bills', 'Phone Bill', 'Internet Bill', 'Electricity Bills', 'Software Bills', 'Miscellaneous Bills'], $page->viewData('rows')->pluck('topic')->all());
         $rows = $page->viewData('rows')->keyBy('topic');
         $this->assertEquals([5000, 2, 1000], [$rows['Electricity Bills']['amount'], $rows['Electricity Bills']['count'], $rows['Electricity Bills']['waiting']]);
@@ -649,6 +649,44 @@ class AccountsTest extends TestCase
         $this->assertSame('Waiting', $this->monthly('Internet Bill', 100)->approval);
         $this->billed($this->receipt(1), 'S-1', 10, 300);
         $this->assertSame('Not needed', AccountBill::where('kind', 'Vendor bill')->sole()->approval);
+    }
+
+    public function test_several_monthly_bills_are_added_under_their_type(): void
+    {
+        $this->travelTo('2027-01-02 12:00');
+        $this->monthly('Rent', 15000, ['payee_name' => 'Siddipet office', 'bill_date' => '2026-12-05', 'project_id' => 1]);
+        $this->monthly('Rent', 12000, ['payee_name' => 'Siddipet office', 'bill_date' => '2026-11-05']);
+        $this->monthly('Rent', 9000, ['payee_name' => 'Old godown', 'bill_date' => '2026-08-05']);
+        $lines = fn (string $month) => $this->get(route('accounts.monthly.index', ['month' => $month]))->assertOk()->viewData('rows')->firstWhere('topic', 'Rent')['lines'];
+        $this->assertSame([['name' => 'Siddipet office', 'project_id' => 1, 'amount' => 15000.0, 'note' => 'Last ₹15,000.00, 05 Dec 2026']], $lines('2027-01'));
+
+        $add = fn (array $rows, array $values = []) => $this->post(route('accounts.monthly.add'), $values + ['month' => '2027-01', 'topic' => 'Rent', 'bill_date' => '2027-01-02', 'rows' => $rows]);
+        $office = ['name' => 'Siddipet office', 'amount' => 15500, 'project_id' => '', 'due_date' => '2027-01-05', 'files' => [$this->photo()]];
+        $add([['name' => '', 'amount' => '']])->assertSessionHasErrors('rows');
+        $add([$office, ['name' => 'Godown', 'amount' => '']])->assertSessionHasErrors('rows.1.amount');
+        $add([$office], ['bill_date' => '2026-12-31'])->assertSessionHasErrors('bill_date');
+        $add([$office], ['bill_date' => '2027-01-03'])->assertSessionHasErrors('bill_date');
+        $add([$office], ['topic' => 'Cement'])->assertSessionHasErrors('topic');
+        // One wrong line: nothing is saved, and what was typed is still there.
+        $add([$office, ['name' => ' siddipet  OFFICE', 'amount' => 1]])->assertSessionHasErrors('rows.1.name');
+        $this->assertSame(3, AccountBill::count());
+        $this->get(route('accounts.monthly.index'))->assertOk()->assertSee('15500');
+
+        $add([$office, ['name' => '', 'amount' => ''], ['name' => 'Godown', 'amount' => 800]])->assertSessionHas('success', '2 bills under Rent, ₹16,300.00, are saved and wait for the CEO’s approval.');
+        $this->assertSame([['Siddipet office', 'Waiting', '2027-01-05', 1], ['Godown', 'Waiting', '2027-01-09', 0]], AccountBill::query()->whereDate('bill_date', '2027-01-02')->orderBy('id')->get()
+            ->map(fn (AccountBill $bill): array => [$bill->payee_name, $bill->approval, $bill->due_date->format('Y-m-d'), $bill->files()->count()])->all());
+        $this->assertSame([], $lines('2027-01'));
+        $add([$office])->assertSessionHasErrors('rows.0.name');
+
+        // A missing type is added below the list.
+        $type = fn (string $name) => $this->post(route('accounts.monthly.add-type'), ['month' => '2027-01', 'new_type' => $name]);
+        $type('rents')->assertSessionHasErrors('new_type');
+        $type('water bill')->assertRedirect(route('accounts.monthly.index', ['month' => '2027-01', 'topic' => 'Water bill']));
+        $add([['name' => 'Tanker', 'amount' => 900]], ['topic' => 'Water bill'])->assertSessionHas('success', 'The bill of Tanker under Water bill, ₹900.00, is saved and waits for the CEO’s approval.');
+
+        $this->actingAs($this->ceo)->get(route('accounts.monthly.index', ['topic' => 'Rent']))->assertOk()->assertSee('Godown')->assertDontSee('+ Add a bill');
+        $add([['name' => 'x', 'amount' => 1]])->assertForbidden();
+        $type('Gardening')->assertForbidden();
     }
 
     private function user(string $role, ?string $name = null): User

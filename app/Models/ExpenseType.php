@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\KeepsEveryChange;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /** A type of monthly bill, such as Salaries or Rent. The accountant adds one when it is missing. */
 class ExpenseType extends Model
@@ -28,6 +29,21 @@ class ExpenseType extends Model
 
         return self::like($name) ?? self::query()->orderBy('id')->get()
             ->first(fn (self $type): bool => min(strlen($key), strlen(self::key($type->name))) >= 5 && levenshtein($key, self::key($type->name)) <= 1);
+    }
+
+    /** A new type, unless the list has it already under nearly the same name. */
+    public static function add(string $name, User $user): self
+    {
+        $name = Str::ucfirst(Str::squish($name));
+
+        if (self::key($name) === '') {
+            throw ValidationException::withMessages(['new_type' => 'Write what kind of bill it is, such as Water Bill.']);
+        }
+        if ($near = self::near($name)) {
+            throw ValidationException::withMessages(['new_type' => "\"{$near->name}\" is already in the list. Choose it there."]);
+        }
+
+        return self::create(['name' => $name, 'created_by' => $user->id]);
     }
 
     /** What is left of a name without "bill" and the like, in the singular. */
