@@ -8,6 +8,7 @@ use App\Models\ExpenseInstruction;
 use App\Models\ExpenseType;
 use App\Models\Project;
 use App\Services\MonthlyExpenseService;
+use App\Services\SalaryService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,8 @@ class MonthlyExpenseController extends Controller
         $rows = ExpenseType::query()->orderBy('id')->pluck('name')->map(fn (string $type): array => [
             'topic' => $type,
             'bills' => $now->where('category', $type)->sortBy('bill_date')->values(),
-            'lines' => $lines->get($type, []),
+            // Salaries list the employees themselves.
+            'lines' => $type === SalaryService::type() ? [] : $lines->get($type, []),
             'before' => round((float) $before->where('category', $type)->sum('amount'), 2),
         ] + $this->sums($now->where('category', $type)));
 
@@ -65,7 +67,7 @@ class MonthlyExpenseController extends Controller
         $request->merge(['rows' => array_filter((array) $request->input('rows'), fn ($row): bool => is_array($row) && (filled($row['name'] ?? null) || filled($row['amount'] ?? null)))]);
         $last = $month->endOfMonth()->min(today())->format('Y-m-d');
         $data = $request->validate([
-            'topic' => ['required', Rule::exists('expense_types', 'name')],
+            'topic' => ['required', Rule::exists('expense_types', 'name'), Rule::notIn([SalaryService::type()])],
             'bill_date' => ['required', 'date', 'after_or_equal:'.$month->format('Y-m-d'), 'before_or_equal:'.$last],
             'rows' => ['required', 'array', 'max:200'],
             'rows.*.name' => ['required', 'string', 'max:255'],
@@ -75,6 +77,7 @@ class MonthlyExpenseController extends Controller
             'rows.*.files' => ['nullable', 'array', 'max:5'],
             'rows.*.files.*' => AccountFile::RULES,
         ], [
+            'topic.not_in' => SalaryService::BY_EMPLOYEE,
             'rows.required' => 'Choose a line, or write a name and an amount.',
             'rows.*.name.required' => 'Write the name beside every amount.',
             'rows.*.amount.required' => 'Write the amount beside every name.', 'rows.*.amount.gt' => 'Every amount must be more than zero.',

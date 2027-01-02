@@ -27,6 +27,8 @@ class SalaryService
 
     public const NOT_EMPLOYED = 'Not employed';
 
+    public const BY_EMPLOYEE = 'Salaries are sent from the list of employees. Add the person under HR, Employees first.';
+
     /** What the types of day are called in a sentence. */
     private const WORDS = [
         EmployeeAttendance::PRESENT => 'present', EmployeeAttendance::HALF => 'half day', EmployeeAttendance::HOLIDAY => 'holiday',

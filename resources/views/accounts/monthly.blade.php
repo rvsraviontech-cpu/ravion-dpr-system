@@ -4,7 +4,7 @@
 @php
     $key = $month->format('Y-m');
     $last = $month->subMonth()->format('M Y');
-    $opened = old('rows') !== null ? old('topic') : $open;
+    $opened = old('rows') !== null || old('employees') !== null ? old('topic') : $open;
 @endphp
 <div class="bright mx-auto max-w-full space-y-5">
     <div class="page-hero flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

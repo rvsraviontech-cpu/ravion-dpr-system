@@ -22,6 +22,7 @@
                 get total() { return this.chosen.reduce((sum, row) => sum + this.pay(row), 0) },
                 money(value) { return '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
     @csrf
+    <input type="hidden" name="topic" value="{{ Salary::type() }}">
     <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
     @if($toCome)<p class="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand">{{ $month->format('F') }} is not over, so this is the salary so far. It can be sent on the last day, or earlier when the days to come are marked in the <a href="{{ $attendance }}" class="font-semibold text-accent hover:underline">attendance</a>.</p>@endif
     <div class="divide-y divide-blue-200 rounded-lg border border-blue-200 bg-white text-sm">
@@ -47,7 +48,7 @@
                 <div class="col-start-2 text-xs text-gray-600 lg:col-start-auto lg:text-right">Monthly salary<span class="ml-1 text-gray-900 lg:ml-0 lg:block lg:text-sm">{{ rupees($row['salary']) }}</span></div>
                 <div class="col-start-2 flex flex-wrap items-center gap-2 lg:col-start-auto lg:block lg:text-right">
                     <span class="font-bold text-brand" @if($open) x-text="money(pay(rows[{{ $id }}]))" @endif>{{ rupees($row['bill']?->amount ?? $row['amount']) }}</span>
-                    @if($row['bill'])<a href="{{ route('accounts.bills.show', $row['bill']) }}" class="lg:mt-1 lg:block">@include('accounts._state', ['state' => $row['bill']->state])</a>@endif
+                    @if($row['bill'])<a href="{{ route('accounts.bills.show', $row['bill']) }}" class="lg:mt-1 lg:block">@include('accounts._state', ['state' => $row['bill']->state])</a>@if($row['bill']->canBePaid() && auth()->user()->hasPermission('accounts.manage')) <a href="{{ route('accounts.payments.create', ['bill' => $row['bill']->id]) }}" class="font-semibold text-accent hover:underline">Pay</a>@endif @endif
                 </div>
             </div>
         @endforeach

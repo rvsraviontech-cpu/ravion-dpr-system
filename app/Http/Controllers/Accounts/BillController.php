@@ -18,6 +18,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Services\AccountsService;
+use App\Services\SalaryService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -295,7 +296,7 @@ class BillController extends Controller
             'projects' => $this->projects(),
             'accounts' => MoneyAccount::query()->where('is_active', true)->orderBy('id')->get(),
             'methods' => AccountPayment::METHODS,
-            'types' => ExpenseType::query()->orderBy('id')->pluck('name'),
+            'types' => ExpenseType::query()->orderBy('id')->pluck('name')->reject(fn (string $name): bool => $name === SalaryService::type() && $bill->category !== $name),
             // What belongs to Monthly Expenses is not offered for another kind of bill.
             'categories' => collect(config('accounts.categories'))->reject(fn (string $name): bool => ExpenseType::like($name) !== null),
             'vendors' => Vendor::query()->where('is_active', true)->orderBy('vendor_name')->get(['id', 'vendor_name', 'credit_days']),
@@ -341,7 +342,7 @@ class BillController extends Controller
             'expense_type.required' => 'Choose the bill type.', 'new_type.required' => 'Write the name of the new bill type.',
             'bill_number.required' => 'Write the number on the vendor’s bill.',
         ] + self::fileMessages());
-        $data = $this->withType($data, $kind);
+        $data = $this->withType($data, $kind, $bill);
 
         // Only the payee that fits the kind counts.
         $payee = ['vendor_id' => null, 'contractor_id' => null, 'user_id' => null, 'payee_name' => null];
@@ -385,7 +386,7 @@ class BillController extends Controller
     }
 
     /** The type of a monthly bill, added to the list when it is new, is kept as what the bill is for. */
-    private function withType(array $data, string $kind): array
+    private function withType(array $data, string $kind, AccountBill $bill): array
     {
         $type = $data['expense_type'] ?? null;
         $new = Str::squish($data['new_type'] ?? '');
@@ -411,6 +412,11 @@ class BillController extends Controller
         }
         if ($type !== 'new') {
             $name = ExpenseType::query()->where('name', $type)->value('name') ?? throw ValidationException::withMessages(['expense_type' => 'Choose the bill type from the list.']);
+
+            // One that was entered by hand before can still be corrected.
+            if ($name === SalaryService::type() && $bill->category !== $name) {
+                throw ValidationException::withMessages(['expense_type' => SalaryService::BY_EMPLOYEE]);
+            }
 
             return ['category' => $name] + $data;
         }
