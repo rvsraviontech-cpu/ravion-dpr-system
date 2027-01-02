@@ -132,7 +132,7 @@ class BillController extends Controller
     {
         $kind = in_array($request->input('kind'), AccountBill::TYPED_KINDS, true) ? $request->input('kind') : AccountBill::SITE;
 
-        return $this->form(new AccountBill(['kind' => $kind, 'bill_date' => today(), 'due_date' => today()]));
+        return $this->form(new AccountBill(['kind' => $kind, 'category' => $kind === AccountBill::MONTHLY ? $request->input('type') : null, 'bill_date' => today(), 'due_date' => today()]));
     }
 
     public function store(Request $request): RedirectResponse
@@ -414,14 +414,8 @@ class BillController extends Controller
 
             return ['category' => $name] + $data;
         }
-        if (ExpenseType::key($new) === '') {
-            throw ValidationException::withMessages(['new_type' => 'Write what kind of bill it is, such as Water Bill.']);
-        }
-        if ($near = ExpenseType::near($new)) {
-            throw ValidationException::withMessages(['new_type' => "\"{$near->name}\" is already in the list. Choose it there."]);
-        }
 
-        return ['category' => ExpenseType::create(['name' => Str::ucfirst($new), 'created_by' => auth()->id()])->name] + $data;
+        return ['category' => ExpenseType::add($new, auth()->user())->name] + $data;
     }
 
     public static function fileMessages(): array
