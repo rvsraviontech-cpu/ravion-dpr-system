@@ -8,7 +8,10 @@
             <h1>{{ $name }}</h1>
             <p class="mt-1 text-sm text-blue-100">Cost {{ rupees($entries->sum('amount')) }}{{ ($row['contract'] ?? 0) > 0 ? ', contract value '.rupees($row['contract']) : '' }}</p>
         </div>
-        <a href="{{ route('accounts.costs.index', ['from' => $from, 'to' => $to]) }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('accounts.spending.index', ['project' => $projectId, 'from' => $from, 'to' => $to]) }}" class="btn btn-secondary max-sm:min-h-11">By trade category</a>
+            <a href="{{ route('accounts.costs.index', ['from' => $from, 'to' => $to]) }}" class="btn btn-secondary max-sm:min-h-11">Back</a>
+        </div>
     </div>
 
     <section class="panel">@include('accounts.costs._period')</section>

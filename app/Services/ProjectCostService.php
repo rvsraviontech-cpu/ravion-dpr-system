@@ -38,10 +38,10 @@ class ProjectCostService
             };
             // One vendor bill can cover deliveries to several projects.
             $parts = $bill->receipts->isEmpty() ? [[$bill->project_id, (float) $bill->amount]]
-                : $bill->receipts->groupBy('project_id')->map(fn (Collection $receipts, $id): array => [$id ?: null, (float) $receipts->sum('grand_total')])->values()->all();
+                : $bill->receipts->groupBy('project_id')->map(fn (Collection $receipts, $id): array => [$id ?: null, (float) $receipts->sum('grand_total'), $receipts])->values()->all();
 
-            foreach ($parts as [$projectId, $amount]) {
-                $entries->push(['project_id' => $projectId, 'group' => $group, 'amount' => $amount, 'date' => $bill->bill_date, 'bill' => $bill,
+            foreach ($parts as $part) {
+                $entries->push(['project_id' => $part[0], 'group' => $group, 'amount' => $part[1], 'receipts' => $part[2] ?? null, 'date' => $bill->bill_date, 'bill' => $bill,
                     'name' => $bill->payee_name, 'text' => collect([$bill->category, $bill->bill_number ? 'bill '.$bill->bill_number : null])->filter()->implode(', ')]);
             }
         }
@@ -71,6 +71,7 @@ class ProjectCostService
         foreach ($dispatches as $dispatch) {
             $amount = 0.0;
             $unpriced = [];
+            $lines = [];
 
             foreach ($dispatch->items as $item) {
                 $quantity = (float) $item->accepted_quantity;
@@ -84,12 +85,21 @@ class ProjectCostService
                 }
                 $billed = $billed->whereHas('materialReceived', fn ($receipt) => $receipt->whereNotNull('grand_total')->whereDate('received_date', '<=', $dispatch->dispatch_date))->latest('id')->first();
 
-                $billed ? $amount += round($quantity * (float) $billed->line_amount / (float) $billed->accepted_quantity, 2) : $unpriced[] = $item->product_name;
+                if (! $billed) {
+                    $unpriced[] = $item->product_name;
+
+                    continue;
+                }
+
+                $value = round($quantity * (float) $billed->line_amount / (float) $billed->accepted_quantity, 2);
+                $amount += $value;
+                $lines[] = ['item' => $item, 'quantity' => $quantity, 'amount' => $value];
             }
 
             $text = $unpriced ? 'No bill found for '.implode(', ', $unpriced) : 'Valued at the last bill';
-            foreach ([[$dispatch->project_id, $amount, 'Material from another site'], [$dispatch->source_project_id, -$amount, 'Material sent to another site']] as [$projectId, $value, $name]) {
-                $entries->push(['project_id' => $projectId, 'group' => 'materials', 'amount' => $value, 'date' => $dispatch->dispatch_date, 'bill' => null,
+            foreach ([[$dispatch->project_id, 1, 'Material from another site'], [$dispatch->source_project_id, -1, 'Material sent to another site']] as [$projectId, $sign, $name]) {
+                $entries->push(['project_id' => $projectId, 'group' => 'materials', 'amount' => $sign * $amount,
+                    'lines' => array_map(fn (array $line): array => ['item' => $line['item'], 'quantity' => $sign * $line['quantity'], 'amount' => $sign * $line['amount']], $lines), 'date' => $dispatch->dispatch_date, 'bill' => null,
                     'name' => "{$name}, {$dispatch->dispatch_number}", 'text' => $text, 'unpriced' => $unpriced !== []]);
             }
         }

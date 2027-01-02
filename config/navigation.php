@@ -320,6 +320,18 @@ return [
                 'icon' => 'scale',
             ],
             [
+                'title' => 'Spending Report',
+                'route' => 'accounts.spending.index',
+                'permission' => 'project_costs.view',
+                'icon' => 'document',
+            ],
+            [
+                'title' => 'Item Prices',
+                'route' => 'accounts.prices.index',
+                'permission' => 'project_costs.view',
+                'icon' => 'currency',
+            ],
+            [
                 'title' => 'My Expenses',
                 'route' => 'accounts.expenses.index',
                 'permission' => 'accounts.expenses',

@@ -297,6 +297,8 @@
                     ['accounts.contracts.index', 'contractor_jobs.view', 'Contracts', 'Awarded work, billed and left'],
                     ['accounts.contractors.index', 'contractor_jobs.view', 'Contractor Bills', 'Labour days, work and held amounts'],
                     ['accounts.costs.index', 'project_costs.view', 'Project Cost', 'What each project costs'],
+                    ['accounts.spending.index', 'project_costs.view', 'Spending Report', 'By project and trade category'],
+                    ['accounts.prices.index', 'project_costs.view', 'Item Prices', 'How the price of each item changes'],
                     ['accounts.expenses.index', 'accounts.expenses', 'My Expenses', 'Paid with your own money'],
                 ] as [$accountsRoute, $accountsPermission, $accountsTitle, $accountsText])
                     @if(auth()->user()?->hasPermission($accountsPermission))

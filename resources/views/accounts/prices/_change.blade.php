@@ -1,0 +1,2 @@
+{{-- Needs $change and $percent: null when there is no bill before. --}}
+@if($change === null)<span class="text-gray-500">First bill</span>@elseif($change == 0)<span class="text-gray-600">Same</span>@else<span class="whitespace-nowrap font-semibold {{ $change > 0 ? 'text-red-700' : 'text-green-700' }}"><span aria-hidden="true">{{ $change > 0 ? '▲' : '▼' }}</span><span class="sr-only">{{ $change > 0 ? 'Up' : 'Down' }}</span> {{ rupees(abs($change)) }}@if($percent !== null) ({{ abs($percent) }}%)@endif</span>@endif
