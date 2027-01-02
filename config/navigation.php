@@ -385,6 +385,37 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | HR
+    |--------------------------------------------------------------------------
+    */
+
+    [
+        'title' => 'HR',
+        'icon' => 'users',
+        'items' => [
+            [
+                'title' => 'Employees',
+                'route' => 'hr.employees.index',
+                'permission' => 'employees.view',
+                'icon' => 'users',
+            ],
+            [
+                'title' => 'Employee Attendance',
+                'route' => 'hr.attendance.index',
+                'permission' => 'employees.view',
+                'icon' => 'calendar',
+            ],
+            [
+                'title' => 'Salary Rules',
+                'route' => 'hr.rules.edit',
+                'permission' => 'employees.manage',
+                'icon' => 'settings',
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | PLANNING
     |--------------------------------------------------------------------------
     */

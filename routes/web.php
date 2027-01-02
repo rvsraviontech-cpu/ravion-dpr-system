@@ -118,6 +118,10 @@ use App\Http\Controllers\MachineryEquipmentAllocationController;
 use App\Http\Controllers\MachineryDailyUsageController;
 use App\Http\Controllers\MaterialVariantController;
 use App\Http\Controllers\WorkDoneReviewController;
+use App\Http\Controllers\Hr\EmployeeAttendanceController;
+use App\Http\Controllers\Hr\EmployeeController;
+use App\Http\Controllers\Hr\SalaryController;
+use App\Http\Controllers\Hr\SalaryRuleController;
 
 
 
@@ -579,6 +583,26 @@ Route::patch(
 Route::post('material-received/{materialReceived}/bill-photos', [MaterialReceivedController::class, 'addBillPhotos'])
     ->middleware('permission:material_received.create|material_received.edit|material_received.approve|material_received.accountant_verify')
     ->name('material-received.bill-photos');
+
+/* ROUTE SECTION: HR */
+Route::prefix('hr')->name('hr.')->group(function (): void {
+    Route::middleware('permission:employees.manage')->group(function (): void {
+        Route::get('employees/create', [EmployeeController::class, 'create'])->name('employees.create');
+        Route::post('employees', [EmployeeController::class, 'store'])->name('employees.store');
+        Route::get('employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
+        Route::put('employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        Route::post('attendance', [EmployeeAttendanceController::class, 'store'])->name('attendance.store');
+        Route::post('salaries', [SalaryController::class, 'store'])->name('salaries.store');
+        Route::post('salaries/{employee}/link', [SalaryController::class, 'link'])->name('salaries.link');
+        Route::get('rules', [SalaryRuleController::class, 'edit'])->name('rules.edit');
+        Route::patch('rules', [SalaryRuleController::class, 'update'])->name('rules.update');
+    });
+    Route::middleware('permission:employees.view')->group(function (): void {
+        Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::get('employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show')->whereNumber('employee');
+        Route::get('attendance', [EmployeeAttendanceController::class, 'index'])->name('attendance.index');
+    });
+});
 
 /* ROUTE SECTION: ACCOUNTS */
 Route::prefix('accounts')->name('accounts.')->group(function (): void {

@@ -13,6 +13,9 @@ class AccountSetting extends Model
 
     public const APPROVAL_LIMIT = 'approval_limit';
 
+    /** How salaries are worked out, with what counts until someone changes it. */
+    public const SALARY_RULES = ['hr_day_base' => 'month', 'hr_weekly_off' => '0', 'hr_weekly_off_paid' => '1', 'hr_paid_leave' => '1.5', 'hr_leave_carried' => 'year', 'hr_use_kept_from' => null];
+
     protected $fillable = ['name', 'value'];
 
     /** What the Audit Trail calls it. */
@@ -25,6 +28,12 @@ class AccountSetting extends Model
     public static function approvalLimit(): float
     {
         return (float) (self::query()->where('name', self::APPROVAL_LIMIT)->value('value') ?? 2000);
+    }
+
+    /** @return array<string, string|null> */
+    public static function salaryRules(): array
+    {
+        return self::query()->whereIn('name', array_keys(self::SALARY_RULES))->pluck('value', 'name')->all() + self::SALARY_RULES;
     }
 
     /** The usual weekday for paying vendors, 0 for Sunday. Empty: no fixed day. It never stops a payment on another day. */

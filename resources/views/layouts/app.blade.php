@@ -301,6 +301,8 @@
                     ['accounts.spending.index', 'project_costs.view', 'Spending Report', 'By project and trade category'],
                     ['accounts.prices.index', 'project_costs.view', 'Item Prices', 'How the price of each item changes'],
                     ['accounts.approval-limit.edit', 'accounts.approve', 'Approval Limit', 'Above this amount the CEO approves'],
+                    ['hr.employees.index', 'employees.view', 'Employees', 'Salaries and personal details'],
+                    ['hr.attendance.index', 'employees.view', 'Employee Attendance', 'Days worked this month'],
                     ['accounts.expenses.index', 'accounts.expenses', 'My Expenses', 'Paid with your own money'],
                 ] as [$accountsRoute, $accountsPermission, $accountsTitle, $accountsText])
                     @if(auth()->user()?->hasPermission($accountsPermission))

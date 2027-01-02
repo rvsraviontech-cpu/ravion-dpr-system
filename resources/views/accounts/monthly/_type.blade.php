@@ -1,5 +1,10 @@
 {{-- One type of monthly expense: its totals, and when it is open its bills and the lines to add. --}}
 @php
+    // Salaries come from the employees in HR, so none is added by hand.
+    $salaries = $row['topic'] === \App\Services\SalaryService::type();
+    $staff = $salaries && auth()->user()->hasPermission('employees.view');
+    $canAdd = $canAdd && ! $salaries;
+    $bills = $staff ? $row['bills']->whereNull('employee_id') : $row['bills'];
     $mine = $canAdd && old('rows') !== null && old('topic') === $row['topic'];
     $line = fn (array $values, bool $offered, bool $on): array => $values + ['name' => '', 'amount' => '', 'project_id' => '', 'due_date' => '', 'note' => '', 'offered' => $offered, 'on' => $on, 'files' => 0];
     $blank = $line([], false, true);
@@ -28,12 +33,14 @@
     </button>
 
     <div x-show="open" @unless($startOpen) x-cloak @endunless class="space-y-4 border-t border-blue-200 bg-white p-3 sm:pl-9">
-        @if($row['bills']->isNotEmpty())
+        @if($staff)@include('hr.salaries._rows')@endif
+        @if($bills->isNotEmpty())
+            @if($staff)<h3 class="text-sm font-semibold text-brand">Salaries entered without an employee</h3>@endif
             <div class="overflow-x-auto">
                 <table class="sheet">
                     <thead><tr><th>Name</th><th class="max-sm:hidden">Details</th><th class="max-sm:hidden">Project</th><th class="max-sm:hidden">Bill date</th><th class="max-sm:hidden">Pay by</th><th class="sheet-num">Amount</th><th>Status</th></tr></thead>
                     <tbody>
-                        @foreach($row['bills'] as $bill)
+                        @foreach($bills as $bill)
                             <tr>
                                 <td><a href="{{ route('accounts.bills.show', $bill) }}" class="font-semibold text-accent hover:underline">{{ $bill->payee_name }}</a></td>
                                 <td class="max-sm:hidden">{{ collect([$bill->bill_number ? 'Bill '.$bill->bill_number : null, $bill->description, $bill->files->isNotEmpty() ? 'Photo added' : null])->filter()->implode(' · ') ?: '-' }}</td>
@@ -47,7 +54,7 @@
                     </tbody>
                 </table>
             </div>
-        @elseif(! $canAdd)
+        @elseif(! $canAdd && ! $staff)
             <p class="text-sm text-gray-600">No bill in {{ $month->format('F Y') }}.</p>
         @endif
 

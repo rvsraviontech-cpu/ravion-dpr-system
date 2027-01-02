@@ -7,6 +7,8 @@
     $amounts = $bills->mapWithKeys(fn ($row) => [$row->id => old('amounts.'.$row->id, old('amounts') === null && ($all || $row->is($bill)) ? ($row->is($bill) && $part !== null ? $part : ($already ? $row->due_now : $row->payable_now)) : '')]);
     $most = fn ($row) => $already ? $row->due_now : $row->payable_now;
     $vendor = $bill->vendor;
+    // Where the money goes: the bank details of the vendor, or of the employee when it is a salary.
+    $payTo = $vendor ?? (auth()->user()->hasPermission('employees.view') ? $bill->employee : null);
     $methods = [...\App\Models\AccountPayment::METHODS, ...($advanceLeft > 0 ? [\App\Models\AccountPayment::FROM_ADVANCE] : [])];
 @endphp
 <div class="bright mx-auto max-w-5xl space-y-5">
@@ -45,11 +47,11 @@
             <p class="mt-3 flex items-baseline justify-between rounded-lg bg-brand-soft px-3 py-2 font-bold text-brand"><span>Total paid</span> <span class="text-lg" x-text="money(total)"></span></p>
         </section>
 
-        @if($vendor && ($vendor->account_number || $vendor->upi_id))
+        @if($payTo && ($payTo->account_number || $payTo->upi_id))
             <section class="panel">
                 <h2 class="panel-title">Pay to</h2>
                 <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
-                    @foreach(['Account name' => $vendor->account_holder, 'Bank' => $vendor->bank_name, 'Account number' => $vendor->account_number, 'IFSC' => $vendor->ifsc_code, 'UPI ID' => $vendor->upi_id] as $name => $value)
+                    @foreach(['Account name' => $payTo->account_holder, 'Bank' => $payTo->bank_name, 'Account number' => $payTo->account_number, 'IFSC' => $payTo->ifsc_code, 'UPI ID' => $payTo->upi_id] as $name => $value)
                         @if($value)<div class="min-w-0"><dt class="text-xs text-gray-600">{{ $name }}</dt><dd class="break-words font-semibold text-brand">{{ $value }}</dd></div>@endif
                     @endforeach
                 </dl>

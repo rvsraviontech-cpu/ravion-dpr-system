@@ -62,6 +62,9 @@ class PermissionCatalogue
             'contract_extras' => 'Extra Work on Contracts',
             'project_costs' => 'Project Cost, Spending & Item Prices',
         ],
+        'HR' => [
+            'employees' => 'Employees, Attendance & Salaries',
+        ],
         'Planning & Reports' => [
             'tomorrow_plans' => 'Tomorrow Plan',
             'weekly_plans' => 'Weekly Plan',
