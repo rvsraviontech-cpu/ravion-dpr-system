@@ -58,7 +58,7 @@ class OdooHistoryTest extends TestCase
         ]);
         DB::table('roles')->insert([['name' => 'Accountant'], ['name' => 'CEO'], ['name' => 'Engineer']]);
         foreach (['2027_01_02_100000_create_accounts_tables', '2027_01_02_150000_create_contractor_work_tables', '2027_01_02_220000_create_vendor_releases',
-            '2027_01_02_240000_send_every_expense_to_the_ceo', '2027_01_03_100000_create_odoo_history'] as $migration) {
+            '2027_01_02_240000_send_every_expense_to_the_ceo', '2027_01_03_120000_create_odoo_history'] as $migration) {
             (require database_path("migrations/{$migration}.php"))->up();
         }
 

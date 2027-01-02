@@ -24,6 +24,19 @@ class AccountsExport extends DefaultValueBinder implements FromArray, ShouldAuto
 {
     private function __construct(private array $headings, private array $rows, private array $moneyColumns) {}
 
+    /** What every client owes. The money paid out is added for those who may see project costs. */
+    public static function collections(Collection $rows, bool $withCost): self
+    {
+        return new self(
+            ['Project', 'Client', 'Agreed', 'Received', 'Due now', 'Of it late', 'Days late', 'Left in all', ...($withCost ? ['Paid out', 'Our money in it', 'Bills not paid yet'] : [])],
+            $rows->map(fn (array $row): array => [
+                $row['project']->project_name, $row['project']->client_name, $row['total'], $row['received'], $row['due'], $row['late_amount'], $row['late'], $row['left'],
+                ...($withCost ? [$row['paid_out'], $row['own'], $row['unpaid']] : []),
+            ])->all(),
+            ['C', 'D', 'E', 'F', 'H', 'I', 'J', 'K'],
+        );
+    }
+
     public static function bills(Collection $bills): self
     {
         return new self(

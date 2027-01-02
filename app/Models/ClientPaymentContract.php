@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\KeepsEveryChange;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ClientPaymentContract extends Model
 {
+    use KeepsEveryChange;
+
     protected $table = 'client_payment_contracts';
 
     protected $fillable = [
@@ -18,6 +21,7 @@ class ClientPaymentContract extends Model
         'agreed_amount',
         'approved_variations',
         'payment_terms',
+        'paid_out_before',
         'status',
         'revision',
         'created_by',
@@ -30,8 +34,15 @@ class ClientPaymentContract extends Model
             'agreement_date' => 'date',
             'agreed_amount' => 'decimal:2',
             'approved_variations' => 'decimal:2',
+            'paid_out_before' => 'decimal:2',
             'revision' => 'integer',
         ];
+    }
+
+    /** What the client pays in all: the agreement and the additional amounts. */
+    public function getTotalAttribute(): float
+    {
+        return round((float) $this->agreed_amount + (float) $this->approved_variations, 2);
     }
 
     public function milestones(): HasMany

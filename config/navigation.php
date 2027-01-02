@@ -302,6 +302,12 @@ return [
                 'icon' => 'scale',
             ],
             [
+                'title' => 'Client Collections',
+                'route' => 'accounts.collections.index',
+                'permission' => 'client_collections.view',
+                'icon' => 'currency',
+            ],
+            [
                 'title' => 'Contracts',
                 'route' => 'accounts.contracts.index',
                 'permission' => 'contractor_jobs.view',
