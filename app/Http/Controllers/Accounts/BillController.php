@@ -268,9 +268,9 @@ class BillController extends Controller
         $payee['payee_name'] = $name;
         $data = $payee + $data;
         $data['bill_number'] = filled($data['bill_number'] ?? null) ? trim($data['bill_number']) : null;
-        $data['due_date'] ??= $kind === AccountBill::VENDOR
-            ? now()->parse($data['bill_date'])->addDays(max(0, (int) Vendor::find($data['vendor_id'])->credit_days))
-            : $data['bill_date'];
+        $data['due_date'] ??= now()->parse($data['bill_date'])->addDays($kind === AccountBill::VENDOR
+            ? max(0, (int) Vendor::find($data['vendor_id'])->credit_days)
+            : config('accounts.days_to_pay'));
 
         $moved = (new AccountBill($payee))->payee_key !== $bill->payee_key;
         if ($bill->exists && (float) $bill->paid_amount > 0 && ($moved || $kind !== $bill->kind)) {

@@ -34,7 +34,11 @@ class ReceiptBillService
             $fromOrder = ! $saved && (float) $item->rate > 0;
             $rate = $saved || $fromOrder ? $item->rate : $last?->rate;
             $quantity = (float) $item->accepted_quantity;
-            $discount = $saved ? (float) $item->discount_amount : 0.0;
+            $discount = match (true) {
+                $saved => (float) $item->discount_amount,
+                $fromOrder => round($quantity * (float) $rate * (float) $item->purchaseOrderItem?->discount_percent / 100, 2),
+                default => 0.0,
+            };
 
             return [
                 'id' => $item->id,
@@ -46,7 +50,7 @@ class ReceiptBillService
                 'amount' => match (true) {
                     $saved => round((float) $item->line_amount - (float) $item->tax_amount, 2),
                     $rate === null => '',
-                    default => round($quantity * (float) $rate, 2),
+                    default => round($quantity * (float) $rate - $discount, 2),
                 },
                 'tax' => (float) ($saved || $fromOrder ? $item->tax_percent : $last?->tax_percent) ?: '',
                 'last_rate' => $last ? (float) $last->rate : null,

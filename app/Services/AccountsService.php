@@ -193,7 +193,7 @@ class AccountsService
                 'project_id' => $receipt->project_id,
                 'category' => $charge->name,
                 'bill_date' => $date,
-                'due_date' => $date,
+                'due_date' => $date->copy()->addDays(config('accounts.days_to_pay')),
                 'description' => "{$charge->name} for delivery ".($receipt->receipt_number ?: '#'.$receipt->id),
                 'amount' => $charge->amount,
             ] + ($bill->exists ? [] : ['created_by' => auth()->id()]));

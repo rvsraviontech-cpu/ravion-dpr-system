@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\AuditHelper;
 use App\Models\BrandMaster;
+use App\Models\MaterialReceived;
+use App\Models\MaterialReceivedItem;
 use App\Models\MaterialRequirementItem;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
 use App\Models\Vendor;
 use App\Services\MaterialRequirementCancellation;
 use App\Services\RequirementSupplyService;
+use App\Support\ProjectAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -335,15 +339,7 @@ class PurchaseOrderController extends Controller
                     $brand = BrandMaster::query()->find($requirementItem->brand_master_id);
                 }
 
-                $rate = round((float) ($payload['rate'] ?? 0), 4);
-                $discountPercent = round((float) ($payload['discount_percent'] ?? 0), 4);
-                $taxPercent = round((float) ($payload['tax_percent'] ?? 0), 4);
-
-                $gross = round($orderedQty * $rate, 2);
-                $discountAmount = round($gross * ($discountPercent / 100), 2);
-                $taxable = round($gross - $discountAmount, 2);
-                $taxAmount = round($taxable * ($taxPercent / 100), 2);
-                $lineAmount = round($taxable + $taxAmount, 2);
+                $line = $this->amounts($orderedQty, $payload);
 
                 $itemRemarks = trim((string) ($payload['remarks'] ?? ''));
 
@@ -366,13 +362,7 @@ class PurchaseOrderController extends Controller
                     'unit_code' => $requirementItem->unit?->unit_code,
                     'ordered_quantity' => $orderedQty,
                     'received_quantity' => 0,
-                    'rate' => $rate,
-                    'discount_percent' => $discountPercent,
-                    'discount_amount' => $discountAmount,
-                    'taxable_amount' => $taxable,
-                    'tax_percent' => $taxPercent,
-                    'tax_amount' => $taxAmount,
-                    'line_amount' => $lineAmount,
+                    ...collect($line)->except('gross')->all(),
                     'sort_order' => $index + 1,
                     'remarks' => $itemRemarks ?: null,
                 ]);
@@ -383,11 +373,11 @@ class PurchaseOrderController extends Controller
                     'received_quantity' => 0,
                 ]);
 
-                $subtotal += $gross;
-                $discountTotal += $discountAmount;
-                $taxableTotal += $taxable;
-                $taxTotal += $taxAmount;
-                $grandTotal += $lineAmount;
+                $subtotal += $line['gross'];
+                $discountTotal += $line['discount_amount'];
+                $taxableTotal += $line['taxable_amount'];
+                $taxTotal += $line['tax_amount'];
+                $grandTotal += $line['line_amount'];
             }
 
             $otherCharges = round((float) ($validated['other_charges'] ?? 0), 2);
@@ -424,16 +414,83 @@ class PurchaseOrderController extends Controller
         return view('purchase-orders.show', compact('purchaseOrder'));
     }
 
+    /** Only the rates can change on an order that is made; quantities stay as ordered. */
     public function edit(PurchaseOrder $purchaseOrder): View
     {
-        abort_unless($purchaseOrder->isEditable(), 422, 'This Purchase Order can no longer be edited.');
+        $this->authorizeRates($purchaseOrder);
 
-        return view('purchase-orders.edit', compact('purchaseOrder'));
+        return view('purchase-orders.edit', ['purchaseOrder' => $purchaseOrder->load('items')]);
     }
 
     public function update(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
-        abort(501, 'Purchase Order editing will be enabled when the full procurement workflow is activated.');
+        $data = $request->validate([
+            'items' => ['required', 'array'],
+            'items.*.rate' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'items.*.discount_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'items.*.tax_percent' => ['nullable', 'numeric', 'between:0,100'],
+            'other_charges' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+        ]);
+
+        DB::transaction(function () use ($purchaseOrder, $data): void {
+            $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($purchaseOrder->id);
+            $this->authorizeRates($order);
+            $values = fn (): array => $order->only(['subtotal', 'discount_amount', 'tax_amount', 'other_charges', 'grand_total'])
+                + ['items' => $order->items()->get(['id', 'product_name', 'rate', 'discount_percent', 'tax_percent', 'line_amount'])->toArray()];
+            $old = $values();
+            $lines = [];
+
+            foreach ($order->items()->get() as $item) {
+                $typed = $data['items'][$item->id] ?? [];
+                $lines[] = $line = $this->amounts((float) $item->ordered_quantity, $typed);
+                $item->update(collect($line)->except('gross')->all());
+
+                // Deliveries not billed yet start from the new rate. A saved bill keeps what the vendor charged.
+                MaterialReceivedItem::query()
+                    ->where('purchase_order_item_id', $item->id)
+                    ->whereIn('material_received_id', MaterialReceived::acrossProjects()->whereNull('grand_total')->select('id'))
+                    ->update(['rate' => $line['rate'], 'tax_percent' => $line['tax_percent']]);
+            }
+
+            $lines = collect($lines);
+            $other = round((float) ($data['other_charges'] ?? 0), 2);
+            $order->update([
+                'subtotal' => round($lines->sum('gross'), 2),
+                'discount_amount' => round($lines->sum('discount_amount'), 2),
+                'taxable_amount' => round($lines->sum('taxable_amount'), 2),
+                'tax_amount' => round($lines->sum('tax_amount'), 2),
+                'other_charges' => $other,
+                'grand_total' => round($lines->sum('line_amount') + $other, 2),
+            ]);
+
+            AuditHelper::log('Purchase Orders', 'Rates Changed', 'PurchaseOrder', $order->id, "Rates of {$order->po_number} changed.", $old, $values());
+        });
+
+        return redirect()
+            ->route('purchase-orders.show', $purchaseOrder)
+            ->with('success', 'Rates saved.');
+    }
+
+    private function authorizeRates(PurchaseOrder $purchaseOrder): void
+    {
+        abort_if(ProjectAccess::isLimitedToAssignedProjects(), 403);
+        abort_unless($purchaseOrder->ratesCanChange(), 422, 'The rates of this Purchase Order can no longer be changed.');
+    }
+
+    private function amounts(float $quantity, array $typed): array
+    {
+        $rate = round((float) ($typed['rate'] ?? 0), 4);
+        $discountPercent = round((float) ($typed['discount_percent'] ?? 0), 4);
+        $taxPercent = round((float) ($typed['tax_percent'] ?? 0), 4);
+        $gross = round($quantity * $rate, 2);
+        $discount = round($gross * ($discountPercent / 100), 2);
+        $taxable = round($gross - $discount, 2);
+        $tax = round($taxable * ($taxPercent / 100), 2);
+
+        return [
+            'gross' => $gross, 'rate' => $rate, 'discount_percent' => $discountPercent, 'discount_amount' => $discount,
+            'taxable_amount' => $taxable, 'tax_percent' => $taxPercent, 'tax_amount' => $tax, 'line_amount' => round($taxable + $tax, 2),
+        ];
     }
 
     public function destroy(PurchaseOrder $purchaseOrder): RedirectResponse

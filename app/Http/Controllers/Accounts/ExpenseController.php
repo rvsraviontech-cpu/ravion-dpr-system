@@ -9,6 +9,7 @@ use App\Services\AccountsService;
 use App\Support\ProjectAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -30,7 +31,7 @@ class ExpenseController extends Controller
 
     public function create(): View
     {
-        return view('accounts.expenses.form', ['expense' => new AccountBill(['bill_date' => today()]), 'projects' => ProjectAccess::availableProjects()]);
+        return view('accounts.expenses.form', ['expense' => new AccountBill(['bill_date' => today()]), 'projects' => $this->projects(), 'officeAllowed' => ! $this->siteStaff()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -52,7 +53,7 @@ class ExpenseController extends Controller
     {
         $this->authorizeOwn($request, $expense);
 
-        return view('accounts.expenses.form', ['expense' => $expense->load('files'), 'projects' => ProjectAccess::availableProjects()]);
+        return view('accounts.expenses.form', ['expense' => $expense->load('files'), 'projects' => $this->projects(), 'officeAllowed' => ! $this->siteStaff()]);
     }
 
     public function update(Request $request, AccountBill $expense): RedirectResponse
@@ -69,6 +70,17 @@ class ExpenseController extends Controller
         return redirect()->route('accounts.expenses.index')->with('success', 'Expense sent to the accountant.');
     }
 
+    /** Site staff spend for a site they work on; the office may also spend for itself. */
+    private function siteStaff(): bool
+    {
+        return in_array(auth()->user()->role?->name, ['Engineer', 'Site Engineer', 'Site Supervisor'], true);
+    }
+
+    private function projects(): Collection
+    {
+        return $this->siteStaff() ? auth()->user()->projects()->active()->orderBy('project_name')->get() : ProjectAccess::availableProjects();
+    }
+
     private function authorizeOwn(Request $request, AccountBill $expense): void
     {
         abort_unless($expense->user_id === $request->user()->id && $expense->kind === AccountBill::EXPENSE, 404);
@@ -80,7 +92,7 @@ class ExpenseController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999'],
             'bill_date' => ['required', 'date', 'before_or_equal:today'],
-            'project_id' => ['required', Rule::in(ProjectAccess::allowedProjectIds())],
+            'project_id' => [$this->siteStaff() ? 'required' : 'nullable', Rule::in($this->projects()->pluck('id'))],
             'category' => ['required', Rule::in(config('accounts.categories'))],
             'description' => ['required', 'string', 'max:1000'],
             'files' => [$photoNeeded ? 'required' : 'nullable', 'array', 'max:5'],
@@ -91,6 +103,6 @@ class ExpenseController extends Controller
         ] + ['files.required' => 'Add a photo of the bill. If there is none, take a photo of the payment.'] + BillController::fileMessages());
         unset($data['files']);
 
-        return $data + ['due_date' => $data['bill_date']];
+        return $data + ['due_date' => now()->parse($data['bill_date'])->addDays(config('accounts.days_to_pay'))];
     }
 }

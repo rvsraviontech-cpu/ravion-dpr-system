@@ -2,6 +2,8 @@
 
 @section('content')
 
+<x-waiting-for-you />
+
 <x-rds.page-header title="CEO Dashboard" subtitle="Reporting and open issues by project." />
 
 <div class="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">

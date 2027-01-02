@@ -2,6 +2,8 @@
 
 @section('content')
 
+<x-waiting-for-you />
+
 <h1 class="mb-6 text-2xl font-bold text-gray-900">
     PMO Dashboard
 </h1>

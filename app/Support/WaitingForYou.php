@@ -37,7 +37,7 @@ class WaitingForYou
                     route('material-received.index', ['status' => 'Approved', 'accountant_status' => 'Pending']));
             }
             $add('Expenses to check', AccountBill::query()->where('status', 'To check')->count(), route('accounts.bills.index', ['tab' => 'check']));
-            $add('Payments due now', AccountBill::query()->payable()->where('due_date', '<=', today())->count(), route('accounts.bills.index', ['tab' => 'pay']));
+            $add('Payments due this week', AccountBill::query()->payable()->where('due_date', '<=', today()->addDays(7))->count(), route('accounts.bills.index', ['tab' => 'pay']));
             $add('Bills the CEO rejected', AccountBill::query()->unpaid()->where('approval', 'Rejected')->count(), route('accounts.bills.index', ['tab' => 'pay']));
             $add('Payments without proof', AccountPayment::query()->where('status', 'Paid')->whereIn('method', ['UPI', 'Bank transfer'])->doesntHave('files')->count(), route('accounts.payments.index', ['proof' => 'missing']));
         }

@@ -9,6 +9,8 @@
     subtitle="Everything you can open in Ravion ERP."
 />
 
+<x-waiting-for-you />
+
 @if($sections === [])
     <x-rds.empty-state
         title="No pages are assigned to your role yet"

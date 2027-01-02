@@ -195,7 +195,7 @@
     }
 
     .page-hero h1 {
-        @apply text-white;
+        @apply text-xl font-semibold text-white;
     }
 
     .page-hero .btn-primary {

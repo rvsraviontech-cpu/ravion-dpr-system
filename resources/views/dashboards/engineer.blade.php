@@ -2,6 +2,8 @@
 
 @section('content')
 
+<x-waiting-for-you />
+
 @php
     $todayDprStatus = $todayDpr?->status ?? null;
 

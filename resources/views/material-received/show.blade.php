@@ -520,6 +520,20 @@
             </div>
         </div>
 
+        @if(
+            in_array($materialReceived->status, ['Submitted', 'Approved'], true)
+            && $materialReceived->receipt_source !== \App\Models\MaterialReceived::SOURCE_DISPATCH
+            && ($canEdit || $user->hasPermission('material_received.approve') || $user->hasPermission('material_received.accountant_verify'))
+        )
+            @error('bill_photos')<p class="mb-2 text-sm text-red-700">{{ $message }}</p>@enderror
+            @error('bill_photos.*')<p class="mb-2 text-sm text-red-700">{{ $message }}</p>@enderror
+            <form method="POST" action="{{ route('material-received.bill-photos', $materialReceived) }}" enctype="multipart/form-data" class="mb-4 max-w-md print:hidden">
+                @csrf
+                @include('accounts._upload', ['name' => 'bill_photos', 'send' => true,
+                    'label' => $materialReceived->photos->where('photo_type', 'Bill / Invoice')->isEmpty() ? 'Add the photo of the vendor\'s bill' : 'Add another bill photo'])
+            </form>
+        @endif
+
         @if($materialReceived->photos->isNotEmpty())
 
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
