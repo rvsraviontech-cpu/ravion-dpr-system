@@ -16,9 +16,11 @@ class MaterialReceivedCharge extends Model
     public const ROUND_OFF = 'Round-off';
 
     /** Who paid a charge that is not on the vendor's bill. */
-    public const PAYERS = ['Accounts by UPI', 'Engineer, to be paid back', 'Not paid yet'];
+    public const PAYERS = ['Accounts by UPI', self::BY_ENGINEER, 'Not paid yet'];
 
-    protected $fillable = ['name', 'paid_separately', 'amount', 'tax_percent', 'tax_amount', 'paid_to', 'paid_by'];
+    public const BY_ENGINEER = 'Engineer, to be paid back';
+
+    protected $fillable = ['name', 'paid_separately', 'amount', 'tax_percent', 'tax_amount', 'paid_to', 'paid_by', 'account_bill_id'];
 
     protected $casts = [
         'paid_separately' => 'boolean',

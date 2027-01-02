@@ -2,6 +2,8 @@
 
 @section('content')
 
+<x-waiting-for-you />
+
 <x-rds.page-header title="Accountant Dashboard" subtitle="Supplier bills, purchase orders and labour payments." />
 
 <div class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">

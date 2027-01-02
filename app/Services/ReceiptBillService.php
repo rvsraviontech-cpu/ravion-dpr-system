@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ReceiptBillService
 {
+    public function __construct(private AccountsService $accounts) {}
+
     private const SAME_PRODUCT = ['material_type_id', 'material_variant_id', 'material_specification_id', 'material_grade_id', 'brand_master_id', 'unit_master_id'];
 
     /** Material from our own store or another site has no vendor bill. Old receipts have no item rows to price. */
@@ -32,7 +34,11 @@ class ReceiptBillService
             $fromOrder = ! $saved && (float) $item->rate > 0;
             $rate = $saved || $fromOrder ? $item->rate : $last?->rate;
             $quantity = (float) $item->accepted_quantity;
-            $discount = $saved ? (float) $item->discount_amount : 0.0;
+            $discount = match (true) {
+                $saved => (float) $item->discount_amount,
+                $fromOrder => round($quantity * (float) $rate * (float) $item->purchaseOrderItem?->discount_percent / 100, 2),
+                default => 0.0,
+            };
 
             return [
                 'id' => $item->id,
@@ -44,7 +50,7 @@ class ReceiptBillService
                 'amount' => match (true) {
                     $saved => round((float) $item->line_amount - (float) $item->tax_amount, 2),
                     $rate === null => '',
-                    default => round($quantity * (float) $rate, 2),
+                    default => round($quantity * (float) $rate - $discount, 2),
                 },
                 'tax' => (float) ($saved || $fromOrder ? $item->tax_percent : $last?->tax_percent) ?: '',
                 'last_rate' => $last ? (float) $last->rate : null,
@@ -124,6 +130,7 @@ class ReceiptBillService
 
         $receipt->update([
             'bill_number' => trim($data['bill_number']),
+            'bill_date' => $data['bill_date'] ?? $receipt->bill_date ?? $receipt->received_date,
             'subtotal' => $subtotal,
             'tax_amount' => $tax,
             'other_charges' => $other,
@@ -131,9 +138,26 @@ class ReceiptBillService
         ]);
 
         // Charges paid separately are not on the vendor's bill, so they stay out of the totals above.
-        $receipt->charges()->delete();
-        $receipt->charges()->createMany($charges->concat($this->charges($data['separate'] ?? [], true)));
+        $receipt->charges()->where('paid_separately', false)->delete();
+        $receipt->charges()->createMany($charges);
+        $this->saveSeparate($receipt, $this->charges($data['separate'] ?? [], true));
         $receipt->unsetRelation('charges');
+
+        $this->accounts->syncReceipt($receipt);
+    }
+
+    /** Each of these is owed on its own in Accounts, so a charge that stays keeps its row. */
+    private function saveSeparate(MaterialReceived $receipt, Collection $typed): void
+    {
+        $saved = $receipt->charges()->where('paid_separately', true)->get()->keyBy('id');
+
+        foreach ($typed as $row) {
+            $charge = $saved->pull((int) $row['id']);
+            unset($row['id']);
+            $charge ? $charge->update($row) : $receipt->charges()->create($row);
+        }
+
+        $saved->each(fn (MaterialReceivedCharge $charge) => $this->accounts->dropCharge($charge));
     }
 
     /** Rows left without an amount are not charges. */
@@ -146,6 +170,7 @@ class ReceiptBillService
                 $percent = $separately ? 0.0 : round((float) ($row['tax'] ?? 0), 4);
 
                 return [
+                    ...($separately ? ['id' => $row['id'] ?? 0] : []),
                     'name' => trim($row['name']),
                     'paid_separately' => $separately,
                     'amount' => $amount,

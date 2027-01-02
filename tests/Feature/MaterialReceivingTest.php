@@ -44,7 +44,7 @@ class MaterialReceivingTest extends TestCase
         $this->createSimpleTables([
             'users' => [['name', 'email', 'password', 'account_status', 'remember_token'], ['role_id', 'must_change_password']],
             'roles' => [['name'], []],
-            'permissions' => [['name'], []],
+            'permissions' => [['name', 'module', 'description'], []],
             'permission_role' => [[], ['permission_id', 'role_id']],
             'audit_logs' => [['module', 'action', 'record_type', 'description', 'ip_address', 'user_agent', 'old_values', 'new_values'], ['user_id', 'record_id']],
             'projects' => [['project_name', 'status', 'location'], []],
@@ -52,7 +52,7 @@ class MaterialReceivingTest extends TestCase
             'project_blocks' => [['name'], ['project_id']],
             'project_floors' => [['name'], ['project_id', 'project_block_id', 'sequence']],
             'project_units' => [['name'], ['project_id', 'project_block_id', 'project_floor_id']],
-            'vendors' => [['vendor_name'], []],
+            'vendors' => [['vendor_name', 'mobile'], ['credit_days']],
             'contractors' => [['contractor_name'], []],
             'unit_masters' => [['unit_name', 'unit_code', 'symbol'], []],
             'material_types' => [['material_type_name', 'master_status', 'material_group'], ['unit_master_id', 'is_legacy']],
@@ -64,8 +64,8 @@ class MaterialReceivingTest extends TestCase
             'material_variant_brands' => [[], ['material_variant_id', 'brand_master_id']],
             'material_requirements' => [['status', 'required_date', 'priority'], ['project_id']],
             'material_requirement_items' => [['specification_text'], ['material_requirement_id', ...self::MATERIAL, 'required_quantity', 'fulfilled_quantity', 'sort_order']],
-            'purchase_orders' => [['po_number', 'status', 'vendor_name'], ['project_id', 'vendor_id']],
-            'purchase_order_items' => [['product_name', 'specification_text'], ['purchase_order_id', ...self::MATERIAL, 'ordered_quantity', ...self::QUANTITIES, 'rate', 'tax_percent', 'sort_order']],
+            'purchase_orders' => [['po_number', 'status', 'vendor_name', 'project_name'], ['project_id', 'vendor_id', 'subtotal', 'discount_amount', 'taxable_amount', 'tax_amount', 'other_charges', 'grand_total']],
+            'purchase_order_items' => [['product_name', 'specification_text'], ['purchase_order_id', ...self::MATERIAL, 'ordered_quantity', ...self::QUANTITIES, 'rate', 'discount_percent', 'discount_amount', 'taxable_amount', 'tax_percent', 'tax_amount', 'line_amount', 'sort_order']],
             'purchase_order_item_allocations' => [[], ['purchase_order_item_id', 'material_requirement_item_id', 'allocated_quantity', ...self::QUANTITIES]],
             'material_dispatches' => [['dispatch_number', 'status', 'source_type', 'dispatch_from', 'project_name', 'dispatch_date', 'dispatched_at'], ['project_id', 'source_project_id', 'dispatched_by']],
             'material_dispatch_items' => [['product_name', 'specification_text'], ['material_dispatch_id', ...self::MATERIAL, 'dispatched_quantity', ...self::QUANTITIES, 'sort_order']],
@@ -84,6 +84,7 @@ class MaterialReceivingTest extends TestCase
             'material_consumeds' => [['status', 'consumed_date'], ['project_id']],
             'material_consumed_items' => [[], ['material_consumed_id', ...self::MATERIAL, 'quantity_consumed', 'wastage_quantity', 'sort_order']],
         ]);
+        (require database_path('migrations/2027_01_02_100000_create_accounts_tables.php'))->up();
 
         $this->engineer = $this->user('Engineer', ['material_received.view', 'material_received.create']);
         $this->pmo = $this->user('PMO', ['material_received.view', 'material_received.approve', 'material_dispatches.create', 'material_dispatches.dispatch', 'material_dispatches.view']);
@@ -327,6 +328,40 @@ class MaterialReceivingTest extends TestCase
     }
 
     /* ------------------------------------------------------------ Helpers */
+
+    public function test_rates_are_entered_on_a_placed_order_and_reach_its_unbilled_delivery(): void
+    {
+        $order = $this->order(60);
+        $this->receive(['receipt_source' => 'PO', 'purchase_order_id' => $order->id], ['source_line_id' => 1, 'quantity_received' => 40])->assertSessionHas('success');
+        $rates = ['items' => [1 => ['rate' => 400, 'discount_percent' => 10, 'tax_percent' => 28]], 'other_charges' => 500];
+
+        $this->actingAs($this->engineer)->put(route('purchase-orders.update', $order), $rates)->assertForbidden();
+        $accountant = $this->user('Accountant', ['accounts.manage', 'purchase_orders.view', 'material_received.view', 'material_received.accountant_verify']);
+        $this->actingAs($accountant)->get(route('purchase-orders.edit', $order))->assertOk()->assertSee('Save rates');
+        $this->put(route('purchase-orders.update', $order), $rates)->assertSessionHas('success');
+
+        $this->assertEquals([24000, 2400, 6048, 28148], array_values($order->fresh()->only(['subtotal', 'discount_amount', 'tax_amount', 'grand_total'])));
+        $this->assertEquals([400, 28], array_values((array) DB::table('material_received_items')->first(['rate', 'tax_percent'])));
+        $rows = app(\App\Services\ReceiptBillService::class)->rows(MaterialReceived::with('items.purchaseOrderItem')->first());
+        $this->assertEquals([1600, 14400, 28], [$rows[0]['discount'], $rows[0]['amount'], $rows[0]['tax']], 'The bill form starts from the order, with its discount.');
+
+        DB::table('purchase_orders')->update(['status' => 'Cancelled']);
+        $this->put(route('purchase-orders.update', $order), $rates)->assertStatus(422);
+    }
+
+    public function test_a_bill_photo_is_added_after_the_delivery_is_approved(): void
+    {
+        Storage::fake('public');
+        $this->approvedStock(1, 5);
+        DB::table('material_receiveds')->update(['receipt_source' => 'DIRECT']);
+        $receipt = MaterialReceived::query()->firstOrFail();
+
+        $this->assertSame(1, MaterialReceived::query()->billPhotoMissing()->count());
+        $this->actingAs($this->engineer)->get(route('material-received.show', $receipt))->assertOk()->assertSee('Add the photo of the vendor');
+        $this->post(route('material-received.bill-photos', $receipt), ['bill_photos' => [UploadedFile::fake()->image('bill.jpg')]])->assertSessionHas('success');
+        $this->assertSame('Bill / Invoice', DB::table('material_received_photos')->value('photo_type'));
+        $this->assertSame(0, MaterialReceived::query()->billPhotoMissing()->count());
+    }
 
     private function user(string $role, array $permissions): User
     {

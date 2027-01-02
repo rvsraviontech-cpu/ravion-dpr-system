@@ -35,6 +35,10 @@
                 Back
             </a>
 
+            @if ($purchaseOrder->ratesCanChange() && ! \App\Support\ProjectAccess::isLimitedToAssignedProjects() && (auth()->user()->hasPermission('purchase_orders.edit') || auth()->user()->hasPermission('accounts.manage')))
+                <a href="{{ route('purchase-orders.edit', $purchaseOrder) }}" class="btn btn-secondary">{{ (float) $purchaseOrder->grand_total > 0 ? 'Change Rates' : 'Enter Rates' }}</a>
+            @endif
+
             @if ($purchaseOrder->status === \App\Models\PurchaseOrder::STATUS_DRAFT && auth()->user()->hasPermission('purchase_orders.place_order'))
                 <form method="POST"
                       action="{{ route('purchase-orders.place-order', $purchaseOrder) }}"

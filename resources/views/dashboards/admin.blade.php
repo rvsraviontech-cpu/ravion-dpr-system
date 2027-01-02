@@ -2,6 +2,8 @@
 
 @section('content')
 
+<x-waiting-for-you />
+
 <x-rds.page-header
     title="Admin Dashboard"
     subtitle="What needs attention across projects, people and materials."

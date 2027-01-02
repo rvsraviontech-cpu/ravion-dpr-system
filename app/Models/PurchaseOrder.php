@@ -136,6 +136,12 @@ class PurchaseOrder extends Model
         return $this->belongsTo(User::class, 'cancelled_by');
     }
 
+    /** Vendors often give the rates after the order is placed, so they can be entered until it is closed. */
+    public function ratesCanChange(): bool
+    {
+        return ! in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_REJECTED, self::STATUS_CLOSED], true);
+    }
+
     public function isEditable(): bool
     {
         return in_array($this->status, [

@@ -289,6 +289,19 @@
                     </a>
                 @endif
 
+                @foreach([
+                    ['accounts.approvals.index', 'accounts.approve', 'Payments to Approve', 'Bills above the limit'],
+                    ['accounts.bills.index', 'accounts.view', 'Bills to Pay', 'What the company owes'],
+                    ['accounts.expenses.index', 'accounts.expenses', 'My Expenses', 'Paid with your own money'],
+                ] as [$accountsRoute, $accountsPermission, $accountsTitle, $accountsText])
+                    @if(auth()->user()?->hasPermission($accountsPermission))
+                        <a href="{{ route($accountsRoute) }}" class="rounded-xl border border-gray-200 p-4">
+                            <div class="font-semibold text-gray-900">{{ $accountsTitle }}</div>
+                            <div class="mt-1 text-xs text-gray-500">{{ $accountsText }}</div>
+                        </a>
+                    @endif
+                @endforeach
+
                 @if(Route::has('profile.edit'))
                     <a
                         href="{{ route('profile.edit') }}"
