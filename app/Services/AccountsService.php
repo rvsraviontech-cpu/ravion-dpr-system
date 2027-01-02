@@ -32,7 +32,7 @@ class AccountsService
      */
     public function saveBill(AccountBill $bill, array $values, bool $onDelivery = false): AccountBill
     {
-        $before = (new AccountBill)->forceFill($bill->only(['kind', 'vendor_id', 'contractor_id', 'user_id', 'labour_register_id', 'payee_name']));
+        $before = (new AccountBill)->forceFill($bill->only(['kind', 'vendor_id', 'contractor_id', 'user_id', 'employee_id', 'labour_register_id', 'payee_name']));
         $bill->fill($values);
 
         if (! $bill->hold_released_at) {

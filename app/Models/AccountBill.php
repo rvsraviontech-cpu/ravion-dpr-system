@@ -54,7 +54,7 @@ class AccountBill extends Model
     public const SOON = 3;
 
     protected $fillable = [
-        'kind', 'status', 'vendor_id', 'contractor_id', 'user_id', 'payee_name', 'project_id', 'from_project_id', 'category',
+        'kind', 'status', 'vendor_id', 'contractor_id', 'user_id', 'employee_id', 'payee_name', 'project_id', 'from_project_id', 'category',
         'bill_number', 'bill_date', 'due_date', 'pay_by_chosen', 'description', 'amount', 'paid_amount',
         'approval', 'approved_amount', 'approved_by', 'approved_at', 'approved_by_call', 'call_confirmed_at', 'approval_note',
         'created_by', 'checked_by', 'checked_at', 'reason',
@@ -94,6 +94,12 @@ class AccountBill extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Whose salary this is. */
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
     }
 
     public function project(): BelongsTo
@@ -279,6 +285,7 @@ class AccountBill extends Model
             $this->vendor_id !== null => 'vendor-'.$this->vendor_id,
             $this->contractor_id !== null => 'contractor-'.$this->contractor_id,
             $this->user_id !== null => 'user-'.$this->user_id,
+            $this->employee_id !== null => 'employee-'.$this->employee_id,
             $this->labour_register_id !== null => 'register-'.$this->labour_register_id,
             default => 'name-'.mb_strtolower(trim($this->payee_name)),
         };

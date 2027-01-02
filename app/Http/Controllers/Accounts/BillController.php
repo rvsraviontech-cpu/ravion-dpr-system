@@ -97,7 +97,7 @@ class BillController extends Controller
             'kind' => match (true) {
                 $bills->first()->vendor_id !== null => 'Vendor',
                 $bills->first()->contractor_id !== null => 'Contractor',
-                $bills->first()->user_id !== null => 'Staff',
+                $bills->first()->user_id !== null || $bills->first()->employee_id !== null => 'Staff',
                 default => 'Other',
             },
             'bills' => $bills->count(),
