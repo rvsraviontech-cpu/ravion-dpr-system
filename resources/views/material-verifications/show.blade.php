@@ -29,7 +29,7 @@
         <dd>{{ $materialReceived->floor?->name ?? '-' }}</dd>
 
         <dt>Unit</dt>
-        <dd>{{ $materialReceived->unit?->name ?? '-' }}</dd>
+        <dd>{{ $materialReceived->projectUnit?->name ?? '-' }}</dd>
         <dt>Material</dt>
         <dd>{{ $materialReceived->material?->material_name ?? $materialReceived->material_name ?? '-' }}</dd>
         <dt>Category</dt>

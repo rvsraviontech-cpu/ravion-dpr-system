@@ -210,7 +210,7 @@
             'Received Time' => $materialReceived->received_time ? \Illuminate\Support\Carbon::parse($materialReceived->received_time)->format('h:i A') : null,
             'Block' => $materialReceived->block?->name,
             'Floor' => $materialReceived->floor?->name,
-            'Unit' => $materialReceived->unit?->name,
+            'Unit' => $materialReceived->projectUnit?->name,
             'Storage Location' => $materialReceived->storage_location,
             'Contractor Supply' => $materialReceived->supplied_by_contractor
                 ? collect(['Yes', $materialReceived->contractor?->contractor_name])->filter()->implode(', ') : 'No',

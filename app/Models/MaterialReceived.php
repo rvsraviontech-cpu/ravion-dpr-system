@@ -203,9 +203,10 @@ class MaterialReceived extends Model
         );
     }
 
+    /** Read this one: on old receipts the column "unit" holds the material's unit, such as Bags, and hides unit(). */
     public function projectUnit(): BelongsTo
     {
-        return $this->unit();
+        return $this->belongsTo(ProjectUnit::class, 'project_unit_id');
     }
 
     public function vendor(): BelongsTo
