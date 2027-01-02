@@ -13,17 +13,20 @@
             <h1>Monthly Expenses</h1>
             <p class="mt-1 text-sm text-blue-100">{{ rupees($total['amount']) }} of bills dated in {{ $month->format('F Y') }}, paid or not.</p>
         </div>
-        <form method="GET" class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+        @if(auth()->user()->hasPermission('accounts.manage'))<a href="{{ route('accounts.bills.create', ['kind' => \App\Models\AccountBill::MONTHLY]) }}" class="btn btn-primary max-sm:min-h-11 max-sm:w-full">Add a bill</a>@endif
+        <form method="GET" class="flex items-center gap-2 max-sm:w-full">
             <a href="{{ route('accounts.monthly.index', ['month' => $month->subMonth()->format('Y-m')]) }}" class="btn btn-secondary max-sm:min-h-11" aria-label="Month before">&lsaquo;</a>
             <input type="month" name="month" value="{{ $key }}" aria-label="Month" onchange="this.form.submit()" class="min-w-0 flex-1 rounded-lg border-blue-300 text-sm text-gray-900 max-sm:min-h-11">
             <a href="{{ route('accounts.monthly.index', ['month' => $month->addMonth()->format('Y-m')]) }}" class="btn btn-secondary max-sm:min-h-11" aria-label="Month after">&rsaquo;</a>
         </form>
+        </div>
     </div>
 
     @include('accounts._messages')
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        @foreach(['All expenses' => $total['amount'], 'Paid' => $total['paid'], 'Waiting for approval' => $total['waiting'], $last => $total['before']] as $label => $amount)
+        @foreach(['All monthly bills' => $total['amount'], 'Paid' => $total['paid'], 'Waiting for approval' => $total['waiting'], $last => $total['before']] as $label => $amount)
             <div class="panel"><span class="block text-xs font-semibold text-gray-600">{{ $label }}</span><span class="mt-1 block text-lg font-bold text-brand sm:text-xl">{{ rupees($amount) }}</span></div>
         @endforeach
     </div>
@@ -31,9 +34,6 @@
     @include('accounts._instructions')
 
     <section class="panel">
-        @if($rows->isEmpty())
-            <p class="rounded-lg bg-brand-soft px-4 py-8 text-center text-sm text-brand">No expenses in {{ $month->format('F Y') }}.</p>
-        @else
             <div class="space-y-2 sm:hidden">
                 @foreach($rows as $row)
                     <a href="{{ $url($row) }}" class="block rounded-lg border p-3 text-sm {{ $open === $row ? 'border-accent bg-brand-soft' : 'border-blue-200' }}">
@@ -44,7 +44,7 @@
             </div>
             <div class="hidden overflow-x-auto sm:block">
                 <table class="sheet">
-                    <thead><tr><th>Expense</th><th class="sheet-num">Bills</th><th class="sheet-num">Amount</th><th class="sheet-num">Paid</th><th class="sheet-num">Waiting for approval</th><th class="sheet-num">{{ $last }}</th></tr></thead>
+                    <thead><tr><th>Bill type</th><th class="sheet-num">Bills</th><th class="sheet-num">Amount</th><th class="sheet-num">Paid</th><th class="sheet-num">Waiting for approval</th><th class="sheet-num">{{ $last }}</th></tr></thead>
                     <tbody>
                         @foreach($rows as $row)
                             <tr @class(['font-semibold' => $open === $row])>
@@ -57,8 +57,6 @@
                     </tbody>
                 </table>
             </div>
-        @endif
-        @if($advances->isNotEmpty())<p class="mt-3 text-sm text-gray-700">Advances to contractors, not counted above: {{ rupees($advances->sum('amount')) }}. They are taken off the contractors' bills.</p>@endif
     </section>
 
     @if($open && $open['bills']->isNotEmpty())
@@ -92,7 +90,7 @@
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-[14rem_minmax(0,1fr)_auto] sm:items-end">
                 <label class="block text-sm font-semibold text-brand">About
                     <select name="topic" class="mt-1 w-full rounded-lg border-blue-300 text-sm font-normal text-gray-900">
-                        <option value="">All expenses</option>
+                        <option value="">All monthly bills</option>
                         @foreach($rows as $row)<option @selected(old('topic', $open['topic'] ?? '') === $row['topic'])>{{ $row['topic'] }}</option>@endforeach
                     </select></label>
                 <label class="block text-sm font-semibold text-brand">Instruction

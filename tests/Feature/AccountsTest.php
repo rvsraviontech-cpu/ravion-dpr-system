@@ -7,6 +7,7 @@ use App\Models\AccountFile;
 use App\Models\AccountPayment;
 use App\Models\AccountSetting;
 use App\Models\ExpenseInstruction;
+use App\Models\ExpenseType;
 use App\Models\MaterialReceived;
 use App\Models\Permission;
 use App\Models\Role;
@@ -84,6 +85,7 @@ class AccountsTest extends TestCase
         DB::table('permissions')->insert(array_map(fn (string $name): array => ['name' => $name, 'is_active' => 1], ['vendors.view', 'weekly_labour_payments.view', 'weekly_labour_payments.mark_paid', 'weekly_labour_payments.approve']));
         (require database_path('migrations/2027_01_02_220000_create_vendor_releases.php'))->up();
         (require database_path('migrations/2027_01_02_240000_send_every_expense_to_the_ceo.php'))->up();
+        (require database_path('migrations/2027_01_03_140000_create_expense_types.php'))->up();
         Role::where('name', 'Engineer')->first()->permissions()->attach(Permission::create(['name' => 'material_received.view', 'is_active' => true])->id);
 
         $this->accountant = $this->user('Accountant');
@@ -219,9 +221,9 @@ class AccountsTest extends TestCase
 
     public function test_the_ceo_approves_several_at_once_and_can_lower_an_amount(): void
     {
-        [$power, $net, $phone] = [$this->bill(5000, ['category' => 'Electricity']), $this->bill(900, ['category' => 'Internet']), $this->bill(300, ['category' => 'Phone'])];
+        [$power, $net, $phone] = [$this->monthly('Electricity Bills', 5000), $this->monthly('Internet Bill', 900), $this->monthly('Phone Bill', 300)];
         $left = [$power->id => 5000, $net->id => 900, $phone->id => 300];
-        $this->actingAs($this->ceo)->get(route('accounts.approvals.index'))->assertOk()->assertSee('Electricity')->assertSee('6,200.00');
+        $this->actingAs($this->ceo)->get(route('accounts.approvals.index'))->assertOk()->assertSee('Electricity Bills')->assertSee('6,200.00');
         $this->approve([$power->id => 5001, $net->id => 900], $left)->assertSessionHasErrors('amounts');
         $this->patch(route('accounts.approvals.approve'), ['amounts' => $left, 'left' => $left])->assertSessionHasErrors('bills');
         $this->assertSame('Waiting', $net->fresh()->approval);
@@ -247,22 +249,25 @@ class AccountsTest extends TestCase
         $this->assertSame('Paid', $power->fresh()->state);
     }
 
-    public function test_the_ceo_sees_a_months_expenses_by_kind_and_gives_instructions(): void
+    public function test_monthly_expenses_hold_only_their_own_bill_types(): void
     {
         $december = ['bill_date' => '2026-12-15'];
-        $this->approved($this->bill(4000, ['category' => 'Electricity'] + $december));
-        $this->bill(1000, ['category' => 'electricity '] + $december);
-        $this->bill(600, ['category' => 'Internet', 'bill_date' => '2026-11-30']);
+        $this->approved($this->monthly('Electricity Bills', 4000, $december));
+        $this->monthly('Electricity Bills', 1000, $december);
+        $this->monthly('Internet Bill', 600, ['bill_date' => '2026-11-30']);
+        // None of these belongs here.
+        $this->bill(8000, $december);
         $this->bill(7000, ['kind' => 'Contractor advance', 'contractor_id' => 1] + $december);
-        $this->billed($this->receipt(1), 'S-1', 1, 1500);
+        $this->bill(500, ['kind' => 'Engineer expense', 'user_id' => $this->engineer->id, 'category' => 'Fuel'] + $december);
+        $this->billed($this->receipt(1), 'S-1', 1, 1500, [['name' => 'Hamali', 'amount' => 150, 'paid_to' => 'Team', 'paid_by' => 'Not paid yet']]);
 
-        $page = $this->actingAs($this->ceo)->get(route('accounts.monthly.index', ['month' => '2026-12', 'topic' => 'Electricity']))->assertOk()->assertSee('Write an instruction');
+        $page = $this->actingAs($this->ceo)->get(route('accounts.monthly.index', ['month' => '2026-12', 'topic' => 'Electricity Bills']))->assertOk()->assertSee('Write an instruction')->assertDontSee('Add a bill');
+        $this->assertSame(['Salaries', 'Rent', 'Groceries Bills', 'Phone Bill', 'Internet Bill', 'Electricity Bills', 'Software Bills', 'Miscellaneous Bills'], $page->viewData('rows')->pluck('topic')->all());
         $rows = $page->viewData('rows')->keyBy('topic');
-        $this->assertEquals([5000, 2, 1000], [$rows['Electricity']['amount'], $rows['Electricity']['count'], $rows['Electricity']['waiting']]);
-        $this->assertEquals([1500, 0, 600], [$rows['Materials (vendor bills)']['amount'], $rows['Internet']['amount'], $rows['Internet']['before']]);
-        $this->assertEquals([6500, 7000], [$page->viewData('total')['amount'], $page->viewData('advances')->sum('amount')]);
+        $this->assertEquals([5000, 2, 1000], [$rows['Electricity Bills']['amount'], $rows['Electricity Bills']['count'], $rows['Electricity Bills']['waiting']]);
+        $this->assertEquals([0, 600, 5000], [$rows['Internet Bill']['amount'], $rows['Internet Bill']['before'], $page->viewData('total')['amount']]);
 
-        $this->post(route('accounts.monthly.store'), ['month' => '2026-12', 'topic' => 'Electricity', 'text' => 'Switch off the site lights by 7 pm'])->assertSessionHas('success');
+        $this->post(route('accounts.monthly.store'), ['month' => '2026-12', 'topic' => 'Electricity Bills', 'text' => 'Switch off the site lights by 7 pm'])->assertSessionHas('success');
         $this->actingAs($this->accountant)->post(route('accounts.monthly.store'), ['month' => '2026-12', 'text' => 'x'])->assertForbidden();
         $this->assertSame(1, collect(WaitingForYou::for($this->accountant))->pluck('count', 'label')['Instructions from the CEO']);
         $this->get(route('accounts.bills.index'))->assertOk()->assertSee('Switch off the site lights by 7 pm')->assertSee('December 2026');
@@ -271,6 +276,39 @@ class AccountsTest extends TestCase
         $this->get(route('accounts.bills.index'))->assertDontSee('Switch off the site lights');
         $this->actingAs($this->ceo)->get(route('accounts.monthly.index', ['month' => '2026-12']))->assertOk()->assertSee('Noted by Accountant');
         $this->actingAs($this->engineer)->get(route('accounts.monthly.index'))->assertForbidden();
+    }
+
+    public function test_a_missing_bill_type_is_added_from_the_form_only_once(): void
+    {
+        $this->get(route('accounts.bills.create', ['kind' => 'Monthly expense']))->assertOk()->assertSee('Add a monthly bill')->assertSee('Groceries Bills')->assertSee('name="files[]"', false)->assertDontSee('What is it?');
+        $add = fn (string $name) => $this->post(route('accounts.bills.store'), ['kind' => 'Monthly expense', 'expense_type' => 'new', 'new_type' => $name] + $this->other(50));
+        foreach (['', 'Bills', 'salary', 'Phone bills', 'Electrcity', 'internet'] as $name) {
+            $add($name)->assertSessionHasErrors('new_type');
+        }
+        $this->post(route('accounts.bills.store'), ['kind' => 'Monthly expense', 'expense_type' => 'Cement'] + $this->other(50))->assertSessionHasErrors('expense_type');
+        $add(' water   bill')->assertSessionHas('success');
+        $bill = AccountBill::sole();
+        $this->assertSame(['Monthly expense', 'Water bill', 'Waiting'], [$bill->kind, $bill->category, $bill->approval]);
+        $this->monthly('Water bill', 70);
+        $this->assertSame(9, ExpenseType::count());
+        $this->get(route('accounts.bills.edit', $bill))->assertOk()->assertSee('Water bill');
+
+        // The same type under "Other" would be missing in Monthly Expenses.
+        $this->post(route('accounts.bills.store'), ['category' => 'Electricity'] + $this->other(50))->assertSessionHasErrors('category');
+    }
+
+    public function test_expenses_from_before_move_to_their_bill_type(): void
+    {
+        $bills = collect(['Salary', 'rent ', 'Electricity and water', 'Internet', 'Other', 'Fuel', 'Hamali'])->mapWithKeys(fn (string $name): array => [$name => $this->bill(100)->id]);
+        foreach ($bills as $name => $id) {
+            DB::table('account_bills')->where('id', $id)->update(['category' => $name]);
+        }
+        DB::table('material_received_charges')->insert(['name' => 'Other', 'account_bill_id' => $charge = $this->bill(90)->id]);
+        DB::table('account_bills')->where('id', $charge)->update(['category' => 'Other']);
+        Schema::drop('expense_types');
+        (require database_path('migrations/2027_01_03_140000_create_expense_types.php'))->up();
+        $this->assertSame(['Salaries', 'Rent', 'Electricity Bills', 'Internet Bill', 'Miscellaneous Bills'], AccountBill::where('kind', 'Monthly expense')->orderBy('id')->pluck('category')->all());
+        $this->assertSame(['Fuel', 'Hamali', 'Other'], AccountBill::where('kind', 'Other')->orderBy('id')->pluck('category')->all());
     }
 
     public function test_unpaid_small_expenses_from_before_now_wait_for_the_ceo(): void
@@ -535,7 +573,12 @@ class AccountsTest extends TestCase
 
     private function other(float $amount): array
     {
-        return ['kind' => 'Other', 'payee_name' => 'Landlord', 'category' => 'Rent', 'bill_date' => '2026-12-31', 'due_date' => null, 'amount' => $amount];
+        return ['kind' => 'Other', 'payee_name' => 'Landlord', 'category' => 'Storage', 'bill_date' => '2026-12-31', 'due_date' => null, 'amount' => $amount];
+    }
+
+    private function monthly(string $type, float $amount, array $values = []): AccountBill
+    {
+        return $this->bill($amount, $values + ['kind' => 'Monthly expense', 'expense_type' => $type]);
     }
 
     private function bill(float $amount, array $values = []): AccountBill

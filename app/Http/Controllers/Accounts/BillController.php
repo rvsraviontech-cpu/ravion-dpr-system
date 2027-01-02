@@ -9,6 +9,7 @@ use App\Models\AccountFile;
 use App\Models\AccountSetting;
 use App\Models\Contractor;
 use App\Models\ExpenseInstruction;
+use App\Models\ExpenseType;
 use App\Models\ContractorJob;
 use App\Models\Project;
 use App\Models\User;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -230,6 +232,9 @@ class BillController extends Controller
         return view('accounts.bills.form', [
             'bill' => $bill,
             'projects' => $this->projects(),
+            'types' => ExpenseType::query()->orderBy('id')->pluck('name'),
+            // What belongs to Monthly Expenses is not offered for another kind of bill.
+            'categories' => collect(config('accounts.categories'))->reject(fn (string $name): bool => ExpenseType::like($name) !== null),
             'vendors' => Vendor::query()->where('is_active', true)->orderBy('vendor_name')->get(['id', 'vendor_name', 'credit_days']),
             'contractors' => Contractor::query()->orderBy('contractor_name')->get(['id', 'contractor_name', 'hold_percent']),
             'users' => User::query()->where('account_status', 'Active')->orderBy('name')->get(['id', 'name']),
@@ -249,7 +254,9 @@ class BillController extends Controller
             'vendor_id' => ['nullable', Rule::requiredIf($kind === AccountBill::VENDOR), 'exists:vendors,id'],
             'contractor_id' => ['nullable', Rule::requiredIf(in_array($kind, [AccountBill::CONTRACTOR, AccountBill::ADVANCE], true)), 'exists:contractors,id'],
             'user_id' => ['nullable', Rule::requiredIf($kind === AccountBill::EXPENSE), 'exists:users,id'],
-            'payee_name' => ['nullable', Rule::requiredIf($kind === AccountBill::OTHER), 'string', 'max:255'],
+            'payee_name' => ['nullable', Rule::requiredIf(in_array($kind, [AccountBill::MONTHLY, AccountBill::OTHER], true)), 'string', 'max:255'],
+            'expense_type' => ['nullable', Rule::requiredIf($kind === AccountBill::MONTHLY), 'string', 'max:100'],
+            'new_type' => ['nullable', Rule::requiredIf($kind === AccountBill::MONTHLY && $request->input('expense_type') === 'new'), 'string', 'max:60'],
             'project_id' => ['nullable', 'exists:projects,id'],
             'category' => ['nullable', Rule::requiredIf(in_array($kind, [AccountBill::OTHER, AccountBill::EXPENSE], true)), 'string', 'max:100'],
             'bill_number' => ['nullable', Rule::requiredIf($kind === AccountBill::VENDOR), 'string', 'max:100'],
@@ -262,17 +269,18 @@ class BillController extends Controller
             'files.*' => AccountFile::RULES,
         ], [
             'vendor_id.required' => 'Choose the vendor.', 'contractor_id.required' => 'Choose the contractor.',
-            'user_id.required' => 'Choose who spent the money.', 'payee_name.required' => 'Write who is to be paid.', 'category.required' => 'Write what it is for, such as Electricity or Salary.',
+            'user_id.required' => 'Choose who spent the money.', 'payee_name.required' => 'Write who is to be paid.', 'category.required' => 'Write what it is for, such as Machinery hire.',
+            'expense_type.required' => 'Choose the bill type.', 'new_type.required' => 'Write the name of the new bill type.',
             'bill_number.required' => 'Write the number on the vendor’s bill.',
         ] + self::fileMessages());
-        unset($data['files']);
+        $data = $this->withType($data, $kind);
 
         // Only the payee that fits the kind counts.
         $payee = ['vendor_id' => null, 'contractor_id' => null, 'user_id' => null, 'payee_name' => null];
         [$field, $name] = match ($kind) {
             AccountBill::VENDOR => ['vendor_id', Vendor::find($data['vendor_id'])->vendor_name],
             AccountBill::EXPENSE => ['user_id', User::find($data['user_id'])->name],
-            AccountBill::OTHER => ['payee_name', $data['payee_name']],
+            AccountBill::MONTHLY, AccountBill::OTHER => ['payee_name', $data['payee_name']],
             default => ['contractor_id', Contractor::find($data['contractor_id'])->contractor_name],
         };
         $payee[$field] = $data[$field];
@@ -306,6 +314,34 @@ class BillController extends Controller
         }
 
         return $data;
+    }
+
+    /** The type of a monthly bill, added to the list when it is new, is kept as what the bill is for. */
+    private function withType(array $data, string $kind): array
+    {
+        $type = $data['expense_type'] ?? null;
+        $new = Str::squish($data['new_type'] ?? '');
+        unset($data['files'], $data['expense_type'], $data['new_type']);
+
+        if ($kind === AccountBill::OTHER && $monthly = ExpenseType::like($data['category'])) {
+            throw ValidationException::withMessages(['category' => "\"{$monthly->name}\" is part of Monthly Expenses. Choose Monthly expense above."]);
+        }
+        if ($kind !== AccountBill::MONTHLY) {
+            return $data;
+        }
+        if ($type !== 'new') {
+            $name = ExpenseType::query()->where('name', $type)->value('name') ?? throw ValidationException::withMessages(['expense_type' => 'Choose the bill type from the list.']);
+
+            return ['category' => $name] + $data;
+        }
+        if (ExpenseType::key($new) === '') {
+            throw ValidationException::withMessages(['new_type' => 'Write what kind of bill it is, such as Water Bill.']);
+        }
+        if ($near = ExpenseType::near($new)) {
+            throw ValidationException::withMessages(['new_type' => "\"{$near->name}\" is already in the list. Choose it there."]);
+        }
+
+        return ['category' => ExpenseType::create(['name' => Str::ucfirst($new), 'created_by' => auth()->id()])->name] + $data;
     }
 
     public static function fileMessages(): array

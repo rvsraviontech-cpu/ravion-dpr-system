@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Helpers\AuditHelper;
 use App\Models\AccountBill;
+use App\Models\ExpenseType;
 use App\Models\Contractor;
 use App\Models\OdooEntry;
 use App\Models\Project;
@@ -67,6 +68,10 @@ class OdooHistoryService
             }
 
             [, $kind, $category] = self::COSTS[$choices['cost']];
+            // Salaries, rent and the like belong to Monthly Expenses.
+            if ($kind === AccountBill::OTHER && $type = ExpenseType::like($choices['category'] ?? null)) {
+                [$kind, $category] = [AccountBill::MONTHLY, $type->name];
+            }
             $date = $choices['date'] ?? null ?: $entry->cost_date->format('Y-m-d');
             $payee = $this->payee($entry, $choices['payee'] ?? null);
             $open = $left;
