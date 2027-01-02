@@ -14,6 +14,8 @@ use App\Http\Controllers\Accounts\ExpenseController as AccountExpenseController;
 use App\Http\Controllers\Accounts\FileController as AccountFileController;
 use App\Http\Controllers\Accounts\MoneyAccountController;
 use App\Http\Controllers\Accounts\MonthlyExpenseController;
+use App\Http\Controllers\Accounts\ClientCollectionController;
+use App\Http\Controllers\Accounts\ClientReceiptController;
 use App\Http\Controllers\Accounts\PaymentController as AccountPaymentController;
 use Illuminate\Support\Facades\Route;
 
@@ -672,8 +674,25 @@ Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::get('item-prices/{item}', [ItemPriceController::class, 'show'])->name('prices.show')->whereNumber('item');
     });
 
+    Route::middleware('permission:client_collections.view')->group(function (): void {
+        Route::get('collections', [ClientCollectionController::class, 'index'])->name('collections.index');
+        Route::get('collections/excel', [ClientCollectionController::class, 'export'])->name('collections.export');
+        Route::get('collections/{project}', [ClientCollectionController::class, 'show'])->name('collections.show')->whereNumber('project');
+    });
+    Route::middleware('permission:client_collections.complete')->group(function (): void {
+        Route::patch('collections/stages/{stage}/complete', [ClientCollectionController::class, 'complete'])->name('collections.complete');
+        Route::patch('collections/stages/{stage}/reopen', [ClientCollectionController::class, 'reopen'])->name('collections.reopen');
+    });
+    Route::middleware('permission:client_collections.receive')->group(function (): void {
+        Route::get('collections/{project}/receive', [ClientReceiptController::class, 'create'])->name('collections.receive')->whereNumber('project');
+        Route::post('collections/{project}/receive', [ClientReceiptController::class, 'store'])->name('collections.store')->whereNumber('project');
+        Route::patch('collections/{project}/paid-before', [ClientCollectionController::class, 'paidBefore'])->name('collections.paid-before')->whereNumber('project');
+        Route::post('client-receipts/{receipt}/files', [ClientReceiptController::class, 'addFiles'])->name('collections.files');
+        Route::patch('client-receipts/{receipt}/cancel', [ClientReceiptController::class, 'cancel'])->name('collections.cancel');
+    });
+
     Route::resource('expenses', AccountExpenseController::class)->only(['index', 'create', 'store', 'edit', 'update'])->middleware('permission:accounts.expenses');
-    Route::get('files/{file}', AccountFileController::class)->name('files.show')->middleware('permission:accounts.view|accounts.expenses');
+    Route::get('files/{file}', AccountFileController::class)->name('files.show')->middleware('permission:accounts.view|accounts.expenses|client_collections.view');
 });
 
     // Read-only Material Bible category-first browsing for Material Requirements.
@@ -952,12 +971,6 @@ Route::post(
     '/{project}/milestones/{milestone}/split',
     'splitMilestone'
 )->name('milestones.split');
-
-// Record a full or partial client payment
-Route::post(
-    '/{project}/milestones/{milestone}/receipts',
-    'storeReceipt'
-)->name('receipts.store');
 
 // Verify a recorded payment receipt
 Route::post(

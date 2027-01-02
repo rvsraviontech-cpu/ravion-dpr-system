@@ -57,6 +57,7 @@ class PermissionCatalogue
         ],
         'Accounts' => [
             'accounts' => 'Bills & Payments',
+            'client_collections' => 'Client Collections',
             'contractor_jobs' => 'Contracts & Contractor Bills',
             'contract_extras' => 'Extra Work on Contracts',
             'project_costs' => 'Project Cost, Spending & Item Prices',
@@ -136,6 +137,8 @@ class PermissionCatalogue
         'report_pm_verify' => 'Report PM verify',
         'accountant_verify' => 'Verify bills',
         'expenses' => 'Own expenses',
+        'complete' => 'Mark stages complete',
+        'receive' => 'Record money received',
     ];
 
     private const ACTION_ORDER = [

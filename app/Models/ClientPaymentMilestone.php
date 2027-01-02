@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\KeepsEveryChange;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ClientPaymentMilestone extends Model
 {
+    use KeepsEveryChange;
+
     protected $table = 'client_payment_milestones';
 
     protected $fillable = [
@@ -21,6 +24,7 @@ class ClientPaymentMilestone extends Model
         'scheduled_percent',
         'planned_due_date',
         'certified_on',
+        'certified_by',
         'due_date',
         'status',
         'sort_order',
@@ -56,6 +60,12 @@ class ClientPaymentMilestone extends Model
     public function receipts(): HasMany
     {
         return $this->hasMany(ClientPaymentReceipt::class, 'milestone_id');
+    }
+
+    /** Who marked the stage complete. */
+    public function certifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'certified_by');
     }
 
     public function workStage(): BelongsTo

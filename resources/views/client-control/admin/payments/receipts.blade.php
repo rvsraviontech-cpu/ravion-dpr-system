@@ -32,6 +32,6 @@ $money = fn($n) => '₹'.number_format((float)$n,2);
     </tbody></table></div>
     @if($receipts instanceof \Illuminate\Pagination\LengthAwarePaginator)<div class="p-4 border-t">{{ $receipts->links() }}</div>@endif
   </div>
-  <p class="text-xs text-slate-500">Verified receipts cannot be rejected from this screen. Corrections to verified payments require a separate authorized reversal workflow.</p>
+  <p class="text-xs text-slate-500">Verified receipts cannot be rejected from this screen. A wrong one is cancelled with a reason in Accounts, Client Collections.</p>
 </div>
 @endsection

@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\KeepsEveryChange;
 use Illuminate\Database\Eloquent\Model;
 
-/** An account that bills are paid from. */
+/** An account that bills are paid from and clients pay into. */
 class MoneyAccount extends Model
 {
     use KeepsEveryChange;
